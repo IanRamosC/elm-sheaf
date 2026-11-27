@@ -1,5 +1,5 @@
 {
-  "protocolVersion": 5,
+  "protocolVersion": 6,
   "build": {
     "origin": "https://example.com",
     "basePath": "/blog",
@@ -204,7 +204,8 @@
             ]
           }
         ]
-      }
+      },
+      "wordCount": 2
     }
   ]
 }

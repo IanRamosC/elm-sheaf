@@ -2,7 +2,7 @@ module Sheaf.Internal.Protocol exposing
     ( Request, Build, BuildMode(..), GroupSlug, Document, Date
     , DocumentImage, LocalImage, ImageVariant
     , Span, Position, FieldPosition
-    , Node(..), Container, Alignment(..), Highlight, Token
+    , Node(..), Container, Alignment(..), CodeOptions, LineKind(..), Highlight, Token
     , requestDecoder
     , Response, Metadata, Page, Feed, FeedItem, SitemapEntry, Diagnostic, Severity(..), encodeResponse
     )
@@ -18,7 +18,7 @@ It is not exposed by the package.
 @docs Request, Build, BuildMode, GroupSlug, Document, Date
 @docs DocumentImage, LocalImage, ImageVariant
 @docs Span, Position, FieldPosition
-@docs Node, Container, Alignment, Highlight, Token
+@docs Node, Container, Alignment, CodeOptions, LineKind, Highlight, Token
 @docs requestDecoder
 @docs Response, Metadata, Page, Feed, FeedItem, SitemapEntry, Diagnostic, Severity, encodeResponse
 
@@ -78,6 +78,7 @@ type alias GroupSlug =
 
 
 {-| One Markdown file, with its reserved frontmatter keys already resolved.
+`wordCount` counts the words of its body's text and code.
 -}
 type alias Document =
     { id : String
@@ -93,6 +94,7 @@ type alias Document =
     , aliases : List String
     , image : Maybe DocumentImage
     , tree : Node
+    , wordCount : Int
     }
 
 
@@ -165,7 +167,7 @@ type alias FieldPosition =
 -}
 protocolVersion : Int
 protocolVersion =
-    5
+    6
 
 
 {-| Decodes the host's request, which must speak this protocol version.
@@ -255,6 +257,7 @@ documentDecoder =
         |> andMap (Decode.field "aliases" (Decode.list Decode.string))
         |> andMap (optionalField "image" documentImageDecoder)
         |> andMap (Decode.field "tree" nodeDecoder)
+        |> andMap (Decode.field "wordCount" Decode.int)
 
 
 documentImageDecoder : Decoder DocumentImage
@@ -449,7 +452,7 @@ type Node
     | Strong Container
     | Delete Container
     | InlineCode { position : Span, value : String }
-    | Code { position : Span, lang : Maybe String, value : String, highlight : Highlight }
+    | Code { position : Span, lang : Maybe String, value : String, options : CodeOptions, highlight : Highlight }
     | Blockquote Container
     | ListBlock { position : Span, ordered : Bool, start : Maybe Int, spread : Bool, children : List Node }
     | ListItem { position : Span, checked : Maybe Bool, children : List Node }
@@ -471,6 +474,24 @@ type Node
 -}
 type alias Container =
     { position : Span, children : List Node }
+
+
+{-| What the options after a code fence's language ask for: the lines to mark,
+insert or delete, each once and in order, and whether to number the lines.
+-}
+type alias CodeOptions =
+    { lines : List { line : Int, kind : LineKind }
+    , lineNumbers : Bool
+    }
+
+
+{-| How a line of a code block is shown: marked (`{…}`), inserted (`ins={…}`)
+or deleted (`del={…}`).
+-}
+type LineKind
+    = Marked
+    | Inserted
+    | Deleted
 
 
 {-| A code block as Shiki highlighted it: the style of the whole block, and
@@ -536,10 +557,11 @@ nodeOfType type_ =
                 (Decode.field "value" Decode.string)
 
         "code" ->
-            Decode.map4 (\position lang value highlight -> Code { position = position, lang = lang, value = value, highlight = highlight })
+            Decode.map5 (\position lang value options highlight -> Code { position = position, lang = lang, value = value, options = options, highlight = highlight })
                 positionField
                 (optionalField "lang" Decode.string)
                 (Decode.field "value" Decode.string)
+                (Decode.field "options" codeOptionsDecoder)
                 (Decode.field "highlight" highlightDecoder)
 
         "blockquote" ->
@@ -653,6 +675,40 @@ attributesField =
 containerDecoder : Decoder Container
 containerDecoder =
     Decode.map2 Container positionField childrenField
+
+
+codeOptionsDecoder : Decoder CodeOptions
+codeOptionsDecoder =
+    Decode.map2 CodeOptions
+        (Decode.field "lines"
+            (Decode.list
+                (Decode.map2 (\line kind -> { line = line, kind = kind })
+                    (Decode.field "line" Decode.int)
+                    (Decode.field "kind" lineKindDecoder)
+                )
+            )
+        )
+        (Decode.field "lineNumbers" Decode.bool)
+
+
+lineKindDecoder : Decoder LineKind
+lineKindDecoder =
+    Decode.string
+        |> Decode.andThen
+            (\kind ->
+                case kind of
+                    "mark" ->
+                        Decode.succeed Marked
+
+                    "ins" ->
+                        Decode.succeed Inserted
+
+                    "del" ->
+                        Decode.succeed Deleted
+
+                    _ ->
+                        Decode.fail ("Unknown code line kind \"" ++ kind ++ "\"")
+            )
 
 
 highlightDecoder : Decoder Highlight

@@ -438,6 +438,30 @@ describe("build", () => {
   );
 
   test(
+    "marks and numbers the lines a code fence's options name",
+    async () => {
+      const root = copyFixture("minimal");
+      writeFileSync(
+        join(root, "content/posts/2026-11-24-code.md"),
+        "---\ntitle: Code\n---\n\n```elm {2} showLineNumbers\nx = 1\ny = 2\n```\n",
+      );
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual([]);
+      const page = readFileSync(
+        join(root, "dist/posts/code/index.html"),
+        "utf8",
+      );
+      expect(page).toContain('<pre class="shiki line-numbers" style=');
+      expect(page).toMatch(
+        /<span class="line">.*<\/span>\n<mark class="line">/,
+      );
+    },
+    SLOW,
+  );
+
+  test(
     "reports an unknown language in a draft too",
     async () => {
       const root = copyFixture("minimal");

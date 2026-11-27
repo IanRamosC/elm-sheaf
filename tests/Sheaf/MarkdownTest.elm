@@ -114,6 +114,7 @@ blockTests =
                     { position = at 1
                     , lang = Just "elm"
                     , value = "a < b && \"c\"\n\tx\n"
+                    , options = noOptions
                     , highlight =
                         { style = blockStyle
                         , lines =
@@ -134,12 +135,44 @@ blockTests =
                         )
         , test "an empty code block has no lines" <|
             \_ ->
-                Code { position = at 1, lang = Just "elm", value = "", highlight = { style = blockStyle, lines = [] } }
+                Code { position = at 1, lang = Just "elm", value = "", options = noOptions, highlight = { style = blockStyle, lines = [] } }
                     |> rendersTo ("<pre class=\"shiki\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code class=\"language-elm\"></code></pre>")
         , test "a code block without a language has no language class" <|
             \_ ->
-                Code { position = at 1, lang = Nothing, value = "x", highlight = { style = blockStyle, lines = [ [ { content = "x", style = "" } ] ] } }
+                Code { position = at 1, lang = Nothing, value = "x", options = noOptions, highlight = { style = blockStyle, lines = [ [ { content = "x", style = "" } ] ] } }
                     |> rendersTo ("<pre class=\"shiki\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code><span class=\"line\"><span>x</span></span></code></pre>")
+        , test "a code block marks, inserts and deletes the lines its options name" <|
+            \_ ->
+                Code
+                    { position = at 1
+                    , lang = Nothing
+                    , value = "a\nb\nc\nd"
+                    , options =
+                        { lines = [ { line = 1, kind = Protocol.Marked }, { line = 2, kind = Protocol.Inserted }, { line = 3, kind = Protocol.Deleted } ]
+                        , lineNumbers = False
+                        }
+                    , highlight = { style = blockStyle, lines = List.map (\line -> [ { content = line, style = "" } ]) [ "a", "b", "c", "d" ] }
+                    }
+                    |> rendersTo
+                        (String.concat
+                            [ "<pre class=\"shiki\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code>"
+                            , "<mark class=\"line\"><span>a</span></mark>\n"
+                            , "<ins class=\"line\"><span>b</span></ins>\n"
+                            , "<del class=\"line\"><span>c</span></del>\n"
+                            , "<span class=\"line\"><span>d</span></span>"
+                            , "</code></pre>"
+                            ]
+                        )
+        , test "a code block with line numbers says so in its class" <|
+            \_ ->
+                Code
+                    { position = at 1
+                    , lang = Nothing
+                    , value = "x"
+                    , options = { lines = [], lineNumbers = True }
+                    , highlight = { style = blockStyle, lines = [ [ { content = "x", style = "" } ] ] }
+                    }
+                    |> rendersTo ("<pre class=\"shiki line-numbers\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code><span class=\"line\"><span>x</span></span></code></pre>")
         , test "a block quote" <|
             \_ ->
                 Blockquote { position = at 1, children = [ paragraph [ text "q" ] ] }
@@ -149,6 +182,11 @@ blockTests =
                 ThematicBreak { position = at 1 }
                     |> rendersTo "<hr>"
         ]
+
+
+noOptions : Protocol.CodeOptions
+noOptions =
+    { lines = [], lineNumbers = False }
 
 
 blockStyle : String
@@ -597,10 +635,10 @@ allNodesHtml =
         , "<img src=\"/blog/_sheaf/images/36454e773ed1eac0-600.png\" srcset=\"/blog/_sheaf/images/36454e773ed1eac0-480.png 480w, /blog/_sheaf/images/36454e773ed1eac0-600.png 600w\" sizes=\"(min-width: 600px) 600px, 100vw\""
         , " width=\"600\" height=\"400\" alt=\"A cat\" loading=\"lazy\" decoding=\"async\" title=\"Cat\"></picture> note"
         , "<sup><a href=\"#user-content-fn-note\" id=\"user-content-fnref-note\" data-footnote-ref>1</a></sup></p>"
-        , "<pre class=\"shiki\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code class=\"language-elm\"><span class=\"line\">"
+        , "<pre class=\"shiki line-numbers\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code class=\"language-elm\"><mark class=\"line\">"
         , "<span style=\"color:#6F42C1;--shiki-dark:#B392F0\">x</span><span style=\"color:#24292E;--shiki-dark:#E1E4E8\"> </span>"
         , "<span style=\"color:#D73A49;--shiki-dark:#F97583\">=</span><span style=\"color:#24292E;--shiki-dark:#E1E4E8\"> </span>"
-        , "<span style=\"color:#005CC5;--shiki-dark:#79B8FF\">1</span></span></code></pre>"
+        , "<span style=\"color:#005CC5;--shiki-dark:#79B8FF\">1</span></mark></code></pre>"
         , "<pre class=\"shiki\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code><span class=\"line\"><span>plain</span></span></code></pre>"
         , "<blockquote><p>quoted</p></blockquote>"
         , "<ol start=\"3\"><li class=\"task-list-item\"><input type=\"checkbox\" checked disabled> done</li>"

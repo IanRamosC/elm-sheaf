@@ -16,7 +16,7 @@ import Sheaf.Html.Attributes as Attributes
 import Sheaf.Internal.Component as Component exposing (Component, Kind(..))
 import Sheaf.Internal.Html as Internal
 import Sheaf.Internal.Image as Image
-import Sheaf.Internal.Protocol exposing (Alignment(..), Highlight, Node(..), Span, Token)
+import Sheaf.Internal.Protocol exposing (Alignment(..), CodeOptions, Highlight, LineKind(..), Node(..), Span, Token)
 import Sheaf.Internal.Results as Results
 import Sheaf.Ref as Ref exposing (Ref)
 
@@ -89,9 +89,9 @@ type alias Rendered =
 {-| Turn a body into HTML, or every problem in it, not just the first.
 
 Code blocks become Shiki's markup, `pre.shiki > code.language-<lang>` with
-a `span.line` per line, headings get their `id` and a link to themselves,
-task-list items get a disabled checkbox and footnotes are laid out as GitHub
-does.
+a `span.line` per line, or a `mark`, `ins` or `del` for a line the fence's
+options name. Headings get their `id` and a link to themselves, task-list
+items get a disabled checkbox and footnotes are laid out as GitHub does.
 
 -}
 render : Context -> Body -> Result (List Problem) (List Html)
@@ -177,7 +177,7 @@ renderNode scope node =
             Ok [ Html.code [] [ Html.text code.value ] ]
 
         Code block ->
-            Ok [ codeBlock block.lang block.highlight ]
+            Ok [ codeBlock block.lang block.options block.highlight ]
 
         Blockquote container ->
             element (Html.blockquote []) (renderNodes scope container.children)
@@ -311,9 +311,14 @@ withTitle title attributes =
 {-| The markup of Shiki's `codeToHtml`, so that Shiki's documented CSS for
 light and dark themes applies. Lines are joined by newlines, with none after
 the last, as Shiki does.
+
+A line the options mark, insert or delete is a `mark`, `ins` or `del` instead
+of a `span`, still with the class `line`, and line numbers add the class
+`line-numbers` to the `pre`.
+
 -}
-codeBlock : Maybe String -> Highlight -> Html
-codeBlock language highlight =
+codeBlock : Maybe String -> CodeOptions -> Highlight -> Html
+codeBlock language options highlight =
     let
         languageClass : List Html.Attribute
         languageClass =
@@ -323,18 +328,48 @@ codeBlock language highlight =
 
                 Nothing ->
                     []
+
+        kinds : Dict Int LineKind
+        kinds =
+            Dict.fromList (List.map (\{ line, kind } -> ( line, kind )) options.lines)
+
+        codeLine : Int -> List Token -> Html
+        codeLine index tokens =
+            lineElement (Dict.get (index + 1) kinds) [ Attributes.class "line" ] (List.map codeToken tokens)
     in
     Html.pre
-        [ Attributes.class "shiki"
+        [ Attributes.class
+            (if options.lineNumbers then
+                "shiki line-numbers"
+
+             else
+                "shiki"
+            )
         , Attributes.attribute "style" highlight.style
         , Attributes.attribute "tabindex" "0"
         ]
         [ Html.code languageClass
             (highlight.lines
-                |> List.map (\tokens -> Html.span [ Attributes.class "line" ] (List.map codeToken tokens))
+                |> List.indexedMap codeLine
                 |> List.intersperse (Html.text "\n")
             )
         ]
+
+
+lineElement : Maybe LineKind -> List Html.Attribute -> List Html -> Html
+lineElement kind =
+    case kind of
+        Just Marked ->
+            Html.node "mark"
+
+        Just Inserted ->
+            Html.node "ins"
+
+        Just Deleted ->
+            Html.del
+
+        Nothing ->
+            Html.span
 
 
 codeToken : Token -> Html

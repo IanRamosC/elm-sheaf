@@ -14,7 +14,13 @@ export type Node = { position: Span } & (
   | { type: "strong"; children: Node[] }
   | { type: "delete"; children: Node[] }
   | { type: "inlineCode"; value: string }
-  | { type: "code"; lang?: string; value: string; highlight?: Highlight }
+  | {
+      type: "code";
+      lang?: string;
+      value: string;
+      options: CodeOptions;
+      highlight?: Highlight;
+    }
   | { type: "blockquote"; children: Node[] }
   | {
       type: "list";
@@ -76,6 +82,19 @@ export type ImageVariant = {
   mediaType: string;
   files: { path: string; width: number }[];
 };
+
+/**
+ * What the options after a code fence's language ask for: the lines to mark
+ * (`{…}`), to show as inserted (`ins={…}`) or deleted (`del={…}`), each once
+ * and in order, and whether to number the lines (`showLineNumbers`). A fence
+ * without options has no lines and no numbers.
+ */
+export type CodeOptions = {
+  lines: { line: number; kind: CodeLineKind }[];
+  lineNumbers: boolean;
+};
+
+export type CodeLineKind = "mark" | "ins" | "del";
 
 /**
  * A code block as Shiki highlights it for the light and dark themes: the

@@ -2,13 +2,14 @@ import type { DocumentDate } from "../content/dates";
 import type { SourceDocument } from "../content/document";
 import type { BuildMode } from "../content/load";
 import type { GroupSlug } from "../content/slug";
+import { countWords, textOf } from "../content/words";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import type { Stylesheet } from "../emit/fingerprint";
 import type { LocalImage, Node } from "../markdown/tree";
 import { err, ok, type Result } from "../result";
 
 /** Bumped whenever the JSON exchanged with the Elm worker changes shape. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export type BuildInfo = {
   siteUrl: string;
@@ -49,6 +50,8 @@ export type RequestDocument = {
   aliases: string[];
   image?: DocumentImage;
   tree: Node;
+  /** The words of the body's text and code; see `textOf`. */
+  wordCount: number;
 };
 
 export type Request = {
@@ -150,6 +153,7 @@ export function encodeRequest(
       aliases: source.aliases,
       ...(image && { image }),
       tree,
+      wordCount: countWords(textOf(tree)),
     })),
   };
 }

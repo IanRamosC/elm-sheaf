@@ -94,7 +94,7 @@ describe("encodeRequest", () => {
     expect(request.build.origin).toBe("https://example.com");
   });
 
-  test("speaks protocol version 5, without the site URL, and sends every document's aliases", () => {
+  test("speaks protocol version 6, without the site URL, and sends every document's aliases", () => {
     const expected = fixture("minimal-request") as Request;
     const request = encodeRequest(
       buildOf(expected),
@@ -104,10 +104,30 @@ describe("encodeRequest", () => {
       expected.stylesheets,
     );
 
-    expect(request.protocolVersion).toBe(5);
+    expect(request.protocolVersion).toBe(6);
     expect(request.build).not.toHaveProperty("siteUrl");
     expect(request.documents.map((document) => document.aliases)).toEqual([
       ["/2019/hello/", "/hello.html"],
+    ]);
+  });
+
+  test("counts the words of a document's text, inline code and code blocks", () => {
+    const [expected] = sourcesOf(fixture("minimal-request") as Request);
+    if (expected === undefined) throw new Error("fixture has no document");
+    const parsed = parseMarkdown({
+      ...expected.source,
+      body: 'One [two](https://example.com/three "Four") `five` ![Six](a.png)\n\n```\nseven eight\n```\n',
+    });
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+    const request = encodeRequest(
+      buildOf(fixture("minimal-request") as Request),
+      ["posts"],
+      [{ source: expected.source, tree: parsed.value }],
+      [],
+      [],
+    );
+    expect(request.documents.map((document) => document.wordCount)).toEqual([
+      5,
     ]);
   });
 });

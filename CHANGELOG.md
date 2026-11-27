@@ -8,6 +8,9 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Added
 
+- Code fences can mark lines (`{1,3-5}`), show inserted and deleted lines
+  (`ins={4}`, `del={2}`) and number them (`showLineNumbers`).
+- Templates get a document's word count and `Document.readingTime`.
 - The blog preset writes RSS and Atom feeds for each tag and links them from
   the tag's pages.
 - `Feed.groupedBy` writes an RSS and an Atom feed for each group of a

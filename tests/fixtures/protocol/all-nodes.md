@@ -3,7 +3,7 @@
 Plain *em* **strong** ~~del~~ `x < y`\
 [ext](https://example.com "Example") [setup](posts:hello-world#setup) ![A cat](a.png "Cat") note[^note]
 
-```elm
+```elm {1} showLineNumbers
 x = 1
 ```
 

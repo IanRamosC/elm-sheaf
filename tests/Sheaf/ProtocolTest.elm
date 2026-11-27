@@ -149,7 +149,7 @@ requestTests =
         , test "rejects another protocol version" <|
             \_ ->
                 ProtocolFixtures.minimalRequest
-                    |> String.replace "\"protocolVersion\": 5" "\"protocolVersion\": 4"
+                    |> String.replace "\"protocolVersion\": 6" "\"protocolVersion\": 5"
                     |> decodeRequest
                     |> Result.mapError (always ())
                     |> Expect.equal (Err ())

@@ -171,6 +171,7 @@ titles.
 | `LINK TO DRAFT` | A published page links to a draft or a future-dated document. |
 | `NO PAGE FOR LINK` | A link to a document whose collection has no `Route.eachItem` route, or to a group with no `Route.groupedBy` route for its pattern. |
 | `RAW HTML` | The Markdown contains HTML. |
+| `BAD CODE OPTIONS` | A code fence's options after the language can't be read, or name a line the block doesn't have. |
 | `UNKNOWN LANGUAGE` | A code block's language isn't one Sheaf can highlight: Shiki doesn't know it, or it's one of the GPL-3.0 grammars Sheaf leaves out. |
 | `UNKNOWN COMPONENT` | A directive names a component the site doesn't declare. |
 | `WRONG COMPONENT KIND` | A leaf component is used as a container, or the reverse. |

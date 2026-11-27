@@ -125,6 +125,7 @@ type alias Source =
     , aliases : List String
     , image : Maybe Value
     , body : List Value
+    , wordCount : Int
     }
 
 
@@ -141,6 +142,7 @@ post slug =
     , aliases = []
     , image = Nothing
     , body = [ paragraph [ textNode "Hi" ] ]
+    , wordCount = 1
     }
 
 
@@ -187,7 +189,7 @@ requestWithStylesheets stylesheets =
 requestWith : { basePath : String, slugs : List ( String, String, String ), stylesheets : List ( String, String ) } -> List String -> List Source -> Value
 requestWith { basePath, slugs, stylesheets } collections sources =
     Encode.object
-        [ ( "protocolVersion", Encode.int 5 )
+        [ ( "protocolVersion", Encode.int 6 )
         , ( "build"
           , Encode.object
                 [ ( "origin", Encode.string "https://example.com" )
@@ -251,6 +253,7 @@ encodeSource source =
          , ( "frontmatterPositions", Encode.list (encodePosition source.keyPositions) source.positions )
          , ( "aliases", Encode.list Encode.string source.aliases )
          , ( "tree", markdownNode "root" [ ( "children", Encode.list identity source.body ) ] )
+         , ( "wordCount", Encode.int source.wordCount )
          ]
             ++ optional "image" source.image
         )

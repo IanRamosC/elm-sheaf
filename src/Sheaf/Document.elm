@@ -1,8 +1,8 @@
-module Sheaf.Document exposing (Document, Heading, Neighbour)
+module Sheaf.Document exposing (Document, Heading, Neighbour, readingTime)
 
 {-| A document of a collection, as an item template receives it.
 
-@docs Document, Heading, Neighbour
+@docs Document, Heading, Neighbour, readingTime
 
 -}
 
@@ -24,6 +24,9 @@ import Sheaf.Ref exposing (Ref)
     [`Sheaf.Image`](Sheaf-Image).
   - `headings` are the headings of its body, in order; see
     [`Heading`](#Heading).
+  - `wordCount` is the number of words in its body, code included; its
+    frontmatter, URLs and image descriptions are not counted. See
+    [`readingTime`](#readingTime).
   - `previous` and `next` are the documents before and after it in its
     collection's reading order; see [`Neighbour`](#Neighbour).
   - `body` is its Markdown, rendered, with links to other documents resolved.
@@ -37,6 +40,7 @@ type alias Document meta =
     , meta : meta
     , image : Maybe Image
     , headings : List Heading
+    , wordCount : Int
     , previous : Maybe (Neighbour meta)
     , next : Maybe (Neighbour meta)
     , body : List Html
@@ -102,3 +106,21 @@ type alias Neighbour meta =
     , date : Maybe Date
     , meta : meta
     }
+
+
+{-| How many minutes a document takes to read, at 200 words a minute, rounded
+up, and at least 1:
+
+    text (String.fromInt (Document.readingTime document) ++ " min read")
+
+For another rate, divide [`wordCount`](#Document) yourself.
+
+-}
+readingTime : Document meta -> Int
+readingTime document =
+    max 1 ((document.wordCount + wordsPerMinute - 1) // wordsPerMinute)
+
+
+wordsPerMinute : Int
+wordsPerMinute =
+    200

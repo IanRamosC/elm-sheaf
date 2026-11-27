@@ -352,6 +352,7 @@ decode ((Site.Collection { frontmatter }) as collection) { document, previous, n
                 , meta = meta
                 , image = Maybe.map Image.fromProtocol document.image
                 , headings = Markdown.headings document.tree
+                , wordCount = document.wordCount
                 , previous = Maybe.andThen (summarize collection) previous
                 , next = Maybe.andThen (summarize collection) next
                 , body = body

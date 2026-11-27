@@ -6,6 +6,7 @@ import RenderFixtures exposing (Source, bodyAt, draft, error, headAt, leafDirect
 import Sheaf
 import Sheaf.Collection as Collection
 import Sheaf.Date as Date
+import Sheaf.Document as Document
 import Sheaf.Feed as Feed
 import Sheaf.Head as Head
 import Sheaf.Html as Html
@@ -105,6 +106,23 @@ pageTests =
                         ]
                     |> bodyAt "posts/hello-world/index.html"
                     |> Expect.equal (Just "2026-11-23")
+        , test "gives the template the word count the host sends" <|
+            \_ ->
+                let
+                    long : Source
+                    long =
+                        post "hello-world"
+                in
+                request [ "posts" ] [ { long | wordCount = 450 } ]
+                    |> render
+                        [ Route.eachItem "/posts/:slug/"
+                            posts
+                            (\document ->
+                                page [ Html.text (String.fromInt document.wordCount ++ " " ++ String.fromInt (Document.readingTime document)) ]
+                            )
+                        ]
+                    |> bodyAt "posts/hello-world/index.html"
+                    |> Expect.equal (Just "450 3")
         , test "does not render excluded documents" <|
             \_ ->
                 request [ "posts" ] [ post "hello-world", draft "secret-plans" ]
@@ -411,7 +429,7 @@ linkProblemTests =
                         }
         , test "a link to a collection without an item route has no page" <|
             \_ ->
-                request [ "notes" ] [ { collection = "notes", slug = "hello", date = Nothing, updated = Nothing, excluded = False, frontmatter = [], positions = [], keyPositions = [], aliases = [], image = Nothing, body = [] } ]
+                request [ "notes" ] [ { collection = "notes", slug = "hello", date = Nothing, updated = Nothing, excluded = False, frontmatter = [], positions = [], keyPositions = [], aliases = [], image = Nothing, body = [], wordCount = 0 } ]
                     |> render [ homeLinkingTo "notes/hello" ]
                     |> .diagnostics
                     |> List.filter (\diagnostic -> diagnostic.title == "NO PAGE FOR LINK")
@@ -981,7 +999,7 @@ badRequestTests =
                 Encode.object [ ( "protocolVersion", Encode.int 1 ) ]
                     |> render []
                     |> .diagnostics
-                    |> List.map (.message >> (\message -> String.contains "protocol version 1" message && String.contains "speaks 5" message))
+                    |> List.map (.message >> (\message -> String.contains "protocol version 1" message && String.contains "speaks 6" message))
                     |> Expect.equal [ True ]
         ]
 

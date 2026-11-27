@@ -1,5 +1,5 @@
 {
-  "protocolVersion": 5,
+  "protocolVersion": 6,
   "build": {
     "origin": "https://example.com",
     "basePath": "/blog",
@@ -581,6 +581,15 @@
             },
             "lang": "elm",
             "value": "x = 1",
+            "options": {
+              "lines": [
+                {
+                  "line": 1,
+                  "kind": "mark"
+                }
+              ],
+              "lineNumbers": true
+            },
             "highlight": {
               "style": "background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8",
               "lines": [
@@ -622,6 +631,10 @@
               }
             },
             "value": "plain",
+            "options": {
+              "lines": [],
+              "lineNumbers": false
+            },
             "highlight": {
               "style": "background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8",
               "lines": [
@@ -1352,7 +1365,8 @@
             ]
           }
         ]
-      }
+      },
+      "wordCount": 32
     }
   ]
 }

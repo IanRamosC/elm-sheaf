@@ -201,6 +201,84 @@ describe("parseMarkdown", () => {
   });
 });
 
+describe("parseMarkdown code options", () => {
+  const noOptions = { lines: [], lineNumbers: false };
+
+  test("a fence without options has none", () => {
+    expect(firstOfType(parse("```elm\nx = 1\n```\n"), "code")).toMatchObject({
+      lang: "elm",
+      options: noOptions,
+    });
+  });
+
+  test("reads the options after the language", () => {
+    const code = firstOfType(
+      parse("```elm {2} showLineNumbers\na\nb\n```\n"),
+      "code",
+    );
+    expect(code.lang).toBe("elm");
+    expect(code.options).toEqual({
+      lines: [{ line: 2, kind: "mark" }],
+      lineNumbers: true,
+    });
+  });
+
+  test("a fence of only options has no language", () => {
+    const code = firstOfType(parse("``` {2}\na\nb\n```\n"), "code");
+    expect(code.lang).toBeUndefined();
+    expect(code.options.lines).toEqual([{ line: 2, kind: "mark" }]);
+  });
+
+  test("options written against the language are still options", () => {
+    const code = firstOfType(parse("```elm{2}\na\nb\n```\n"), "code");
+    expect(code.lang).toBe("elm");
+    expect(code.options.lines).toEqual([{ line: 2, kind: "mark" }]);
+  });
+
+  test("a blank last line inside the fence is a line", () => {
+    const code = firstOfType(parse("```elm {3}\na\nb\n\n```\n"), "code");
+    expect(code.options.lines).toEqual([{ line: 3, kind: "mark" }]);
+  });
+
+  test("reports a line past the end of the block on the fence line", () => {
+    const [error] = parseErrors("Intro.\n\n```elm {9}\na\nb\n```\n", 3);
+    expect(error).toEqual({
+      severity: "error",
+      title: "BAD CODE OPTIONS",
+      message: "Line 9 is past the end of this 2-line block.",
+      sourcePath: "content/posts/a.md",
+      span: { start: { line: 5, column: 9 }, end: { line: 5, column: 10 } },
+      hint: "Write options after the language, such as `elm {2,4-5} ins={7} del={6} showLineNumbers`.",
+    });
+  });
+
+  test("an empty block has no line to mark", () => {
+    const [error] = parseErrors("```elm {1}\n```\n");
+    expect(error?.message).toBe("Line 1 is past the end of this 0-line block.");
+  });
+
+  test("locates a bad option in a fence inside a quote or a list", () => {
+    const [quoted] = parseErrors("> ```elm {2} foo\n> a\n> b\n> ```\n");
+    expect(quoted?.span).toEqual({
+      start: { line: 1, column: 14 },
+      end: { line: 1, column: 17 },
+    });
+    const [listed] = parseErrors("- item\n\n  ```  {2} foo\n  a\n  b\n  ```\n");
+    expect(listed?.span).toEqual({
+      start: { line: 3, column: 12 },
+      end: { line: 3, column: 15 },
+    });
+  });
+
+  test("reports every bad fence", () => {
+    const errors = parseErrors("```elm {0}\na\n```\n\n```elm bad\na\n```\n");
+    expect(errors.map((error) => error.title)).toEqual([
+      "BAD CODE OPTIONS",
+      "BAD CODE OPTIONS",
+    ]);
+  });
+});
+
 describe("parseMarkdown directives", () => {
   test("parses a container with its attributes in source order", () => {
     const tree = parse(':::callout{kind="warning" .wide}\nTake care.\n:::\n');

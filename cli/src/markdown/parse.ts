@@ -1,4 +1,4 @@
-import type { Nodes, Parents } from "mdast";
+import type { Code, Nodes, Parents } from "mdast";
 import { definitions } from "mdast-util-definitions";
 import {
   type ContainerDirective,
@@ -13,8 +13,9 @@ import { normalizeUri } from "micromark-util-sanitize-uri";
 import type { SourceDocument } from "../content/document";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import { err, ok, type Result } from "../result";
+import { parseCodeOptions } from "./code-options";
 import { HeadingIds } from "./heading-id";
-import type { DirectiveAttribute, Node } from "./tree";
+import type { CodeOptions, DirectiveAttribute, Node } from "./tree";
 
 type SourcePosition = NonNullable<Nodes["position"]>;
 type SourcePoint = SourcePosition["start"];
@@ -151,6 +152,40 @@ export function parseMarkdown(
     );
   }
 
+  /**
+   * The options written after the fence's language, read from the source so
+   * that a problem is located at its column, even in a quote or a list.
+   */
+  function codeOptionsOf(node: Code): CodeOptions {
+    const { start } = node.position ?? missingPosition(node);
+    const lineStart = offsetOf(node, start);
+    const lineEnd = document.body.indexOf("\n", lineStart);
+    const fenceLine = document.body
+      .slice(lineStart, lineEnd === -1 ? undefined : lineEnd)
+      .trimEnd();
+    const metaStart = FENCE_BEFORE_META.exec(fenceLine)?.[0].length ?? 0;
+    const lineCount =
+      node.value === "" ? 0 : node.value.split(/\r\n|\r|\n/).length;
+    const options = parseCodeOptions(fenceLine.slice(metaStart), lineCount);
+    if (options.ok) return options.value;
+
+    const { message, offset, length } = options.error;
+    const line = start.line + lineOffset;
+    const column = start.column + metaStart + offset;
+    errors.push(
+      problem(
+        "BAD CODE OPTIONS",
+        {
+          start: { line, column },
+          end: { line, column: column + length },
+        },
+        message,
+        "Write options after the language, such as `elm {2,4-5} ins={7} del={6} showLineNumbers`.",
+      ),
+    );
+    return { lines: [], lineNumbers: false };
+  }
+
   // Returns a list because raw HTML converts to nothing (it is reported instead).
   function convert(node: Nodes): Node[] {
     const position = spanOf(node);
@@ -177,15 +212,18 @@ export function parseMarkdown(
       case "text":
       case "inlineCode":
         return [{ type: node.type, position, value: node.value }];
-      case "code":
+      case "code": {
+        const lang = languageOf(node);
         return [
           {
             type: "code",
             position,
-            ...(node.lang ? { lang: node.lang } : {}),
+            ...(lang ? { lang } : {}),
             value: node.value,
+            options: codeOptionsOf(node),
           },
         ];
+      }
       case "list":
         return [
           {
@@ -333,6 +371,20 @@ export function parseMarkdown(
   if (errors.length > 0 || !tree) return err(errors);
   return ok(tree);
 }
+
+/**
+ * The language of a code block. mdast takes the info string up to the first
+ * space as the language, so options written against it (`elm{2}`), or with no
+ * language at all (`{2}`), are split off here.
+ */
+function languageOf(node: Code): string | undefined {
+  const brace = node.lang?.indexOf("{") ?? -1;
+  return brace === -1 ? (node.lang ?? undefined) : node.lang?.slice(0, brace);
+}
+
+// A code fence up to its options: the fence, then the language, which ends at
+// a space or at the `{` of options written against it.
+const FENCE_BEFORE_META = /^(?:`{3,}|~{3,})[ \t]*[^ \t{]*[ \t]*/;
 
 /** The text of a heading with emphasis and other markup stripped. */
 function plainText(node: Nodes): string {

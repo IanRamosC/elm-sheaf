@@ -257,6 +257,26 @@ GPL-3.0 and Sheaf is BSD-3-Clause, but a site can
 other grammar. The themes are set in
 [Configuration](configuration.md#highlight).
 
+Options after the language pick out lines, counted from 1. `{…}` marks them,
+`ins={…}` shows them as inserted and `del={…}` as deleted, each taking lines
+and spans such as `{1,3-5}`, and `showLineNumbers` numbers every line:
+
+````markdown
+```elm {1} ins={4} del={3} showLineNumbers
+greet : String -> String
+greet name =
+    "Hello, " ++ name
+    "Hello, " ++ name ++ "!"
+```
+````
+
+A marked line is a `mark` element, an inserted one an `ins` and a deleted one
+a `del`, each with the class `line` like every other line, and line numbers add
+the class `line-numbers` to the `pre`. The starter's stylesheet styles them all.
+Options also work without a language, as in ```` ``` {2} ````. A line that the
+block doesn't have, a line in more than one option, or an option Sheaf doesn't
+know is `BAD CODE OPTIONS`.
+
 ### Components
 
 A component is a Markdown directive rendered by an Elm view you write. A

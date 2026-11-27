@@ -150,6 +150,7 @@ type alias Document meta =
     , meta : meta
     , image : Maybe Image
     , headings : List Heading
+    , wordCount : Int
     , previous : Maybe (Neighbour meta)
     , next : Maybe (Neighbour meta)
     , body : List Html
@@ -188,6 +189,16 @@ tableOfContents document =
 
 A component that drops or repeats its children can leave a table-of-contents
 link with no target, or with two.
+
+`wordCount` is the number of words in the body, code included, but not its
+frontmatter, URLs or image descriptions. `Document.readingTime` turns it into
+minutes at 200 words a minute, rounded up and at least 1:
+
+```elm
+text (String.fromInt (Document.readingTime document) ++ " min read")
+```
+
+For another pace, divide `wordCount` by your own rate.
 
 `previous` and `next` are the documents on either side of this one, for links
 to the older and newer post:
