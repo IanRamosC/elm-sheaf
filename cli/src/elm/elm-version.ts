@@ -8,7 +8,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 const CACHE_FILE = ".sheaf/cache/elm-version.json";
 
@@ -31,8 +31,9 @@ const EXECUTABLE_MAGIC = [
  * compiler can take half a second. The answer is kept for one native
  * executable, keyed by its real path and its file's identity (device, inode,
  * size and change times), so a replaced or updated binary is asked again.
- * A script, such as a shim that picks a compiler, may run a different one
- * each time without changing itself, so it is always asked, as is a binary
+ * A shim that picks a compiler may run a different one each time without
+ * changing itself, so it is always asked: a script, or a native binary not
+ * named `elm`, such as a version manager that `elm` links to. So is a binary
  * that can't be inspected. `ask` runs the compiler.
  */
 export async function elmVersion(
@@ -57,12 +58,19 @@ type CachedVersion = { key: string; version: string };
 async function binaryKey(elm: string): Promise<string | undefined> {
   try {
     const binary = await realpath(elm);
-    if (!(await isNativeExecutable(binary))) return undefined;
+    if (!isNamedElm(binary) || !(await isNativeExecutable(binary))) {
+      return undefined;
+    }
     const { dev, ino, size, mtimeMs, ctimeMs } = await stat(binary);
     return JSON.stringify([binary, dev, ino, size, mtimeMs, ctimeMs]);
   } catch {
     return undefined;
   }
+}
+
+function isNamedElm(path: string): boolean {
+  const name = basename(path).toLowerCase();
+  return name === "elm" || name === "elm.exe";
 }
 
 async function isNativeExecutable(path: string): Promise<boolean> {

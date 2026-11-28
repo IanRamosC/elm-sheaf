@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -87,6 +88,20 @@ describe("elmVersion", () => {
     const siteRoot = scratchDirectory();
     const elm = join(scratchDirectory(), "elm");
     writeFileSync(elm, "#!/bin/sh\necho 0.19.3\n");
+    const { asked, ask } = asker("0.19.3");
+
+    await elmVersion(siteRoot, elm, ask);
+    await elmVersion(siteRoot, elm, ask);
+
+    expect(asked.times).toBe(2);
+  });
+
+  test("always asks a native shim that isn't elm itself, such as a version manager's", async () => {
+    const siteRoot = scratchDirectory();
+    const shims = scratchDirectory();
+    const manager = writeNativeLooking(join(shims, "mise"));
+    const elm = join(shims, "elm");
+    symlinkSync(manager, elm);
     const { asked, ask } = asker("0.19.3");
 
     await elmVersion(siteRoot, elm, ask);
