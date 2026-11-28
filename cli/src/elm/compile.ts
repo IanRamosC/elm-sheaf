@@ -10,6 +10,7 @@ import {
   removeRecord,
   saveRecord,
 } from "./compile-cache";
+import { elmVersion } from "./elm-version";
 
 const REQUIRED_ELM_VERSION = "0.19.3";
 const INSTALL_HINT = `Install Elm ${REQUIRED_ELM_VERSION}: npm install --save-dev elm@${ELM_NPM_VERSION}`;
@@ -107,18 +108,6 @@ async function firstExecutable(
 const ELM_NAMES =
   process.platform === "win32" ? ["elm.exe", "elm.cmd"] : ["elm"];
 
-/** The version each Elm reported, so `dev` asks it once, not on every rebuild. */
-const versions = new Map<string, string>();
-
-async function versionOf(elm: string, siteRoot: string): Promise<string> {
-  const known = versions.get(elm);
-  if (known !== undefined) return known;
-  const { stdout } = await run(elm, ["--version"], siteRoot);
-  const version = stdout.trim();
-  versions.set(elm, version);
-  return version;
-}
-
 /**
  * Finds Elm 0.19.3, looking for the site's own copy in `node_modules/.bin`
  * before `PATH` (`options.path` stands in for it, so tests need not change
@@ -150,7 +139,10 @@ export async function findElm(
     ]);
   }
 
-  const version = await versionOf(found, siteRoot);
+  const version = await elmVersion(siteRoot, found, async () => {
+    const { stdout } = await run(found, ["--version"], siteRoot);
+    return stdout.trim();
+  });
   if (version !== REQUIRED_ELM_VERSION) {
     return err([
       {
