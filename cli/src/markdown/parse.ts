@@ -5,7 +5,7 @@ import {
   directiveFromMarkdown,
   type LeafDirective,
 } from "mdast-util-directive";
-import { fromMarkdown } from "mdast-util-from-markdown";
+import { fromMarkdown, type Options } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { directive } from "micromark-extension-directive";
 import { gfm } from "micromark-extension-gfm";
@@ -20,6 +20,19 @@ import type { CodeOptions, DirectiveAttribute, Node } from "./tree";
 type SourcePosition = NonNullable<Nodes["position"]>;
 type SourcePoint = SourcePosition["start"];
 
+/** The syntax Sheaf reads. It holds no state, so every document shares it. */
+const MARKDOWN_OPTIONS: Options = {
+  // Text directives (`:name[…]`) are not part of Sheaf, so their syntax is
+  // left out and prose such as `12:30` stays plain CommonMark everywhere,
+  // image descriptions and heading ids included.
+  extensions: [gfm(), { flow: directive().flow }],
+  // `verbose` records where a container's opening and closing fences are.
+  mdastExtensions: [
+    gfmFromMarkdown(),
+    directiveFromMarkdown({ verbose: true }),
+  ],
+};
+
 /**
  * Parses a document's body (CommonMark plus GFM tables, task lists,
  * strikethrough, footnotes and autolinks, and container and leaf directives)
@@ -29,17 +42,7 @@ type SourcePoint = SourcePosition["start"];
 export function parseMarkdown(
   document: SourceDocument,
 ): Result<Node, Diagnostic[]> {
-  const root = fromMarkdown(document.body, {
-    // Text directives (`:name[…]`) are not part of Sheaf, so their syntax is
-    // left out and prose such as `12:30` stays plain CommonMark everywhere,
-    // image descriptions and heading ids included.
-    extensions: [gfm(), { flow: directive().flow }],
-    // `verbose` records where a container's opening and closing fences are.
-    mdastExtensions: [
-      gfmFromMarkdown(),
-      directiveFromMarkdown({ verbose: true }),
-    ],
-  });
+  const root = fromMarkdown(document.body, MARKDOWN_OPTIONS);
   const definitionFor = definitions(root);
   const headingIds = new HeadingIds();
   const errors: Diagnostic[] = [];
