@@ -145,6 +145,29 @@ describe("writeSite", () => {
     ]);
   });
 
+  test("rejects when a file to copy is missing, and writes nothing after it", async () => {
+    const root = siteRoot();
+    const pages = Array.from({ length: 50 }, (_, n) => ({
+      kind: "text" as const,
+      path: `page-${n}.html`,
+      content: `${n}`,
+    }));
+
+    await expect(
+      writeSite(
+        join(root, "dist"),
+        [
+          { kind: "copy", path: "missing.png", source: join(root, "gone.png") },
+          ...pages,
+        ],
+        [],
+      ),
+    ).rejects.toThrow("gone.png");
+    // Long enough for writes still running to have written everything.
+    await Bun.sleep(100);
+    expect(readdirSync(join(root, "dist")).length).toBeLessThan(pages.length);
+  });
+
   test("refuses an output path that would leave dist, before touching dist", async () => {
     const root = siteRoot();
     mkdirSync(join(root, "dist"));
