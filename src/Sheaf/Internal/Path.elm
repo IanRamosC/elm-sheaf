@@ -62,18 +62,26 @@ encodeSegments path =
         |> String.join "/"
 
 
+{-| `String.toList` reads a lone low surrogate together with the UTF-16 unit
+before it, as one `Char` whose code is that unit's, so only that first unit is
+encoded and the surrogate after it is kept, like any character outside ASCII.
+-}
 encodeChar : Char -> String
 encodeChar char =
     let
         code : Int
         code =
             Char.toCode char
+
+        written : String
+        written =
+            String.fromChar char
     in
-    if code <= 0x20 || code == 0x7F || String.contains (String.fromChar char) "\"#%<>?[\\]^`{|}" then
-        "%" ++ hexDigit (code // 16) ++ hexDigit (modBy 16 code)
+    if code <= 0x20 || code == 0x7F || String.contains (String.left 1 written) "\"#%<>?[\\]^`{|}" then
+        "%" ++ hexDigit (code // 16) ++ hexDigit (modBy 16 code) ++ String.dropLeft 1 written
 
     else
-        String.fromChar char
+        written
 
 
 hexDigit : Int -> String

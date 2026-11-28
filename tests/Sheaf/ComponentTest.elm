@@ -448,9 +448,10 @@ siteTests =
                         [ Component.leaf "9lives" (Component.succeed ()) (\() -> Html.text "")
                         , Component.leaf "call out" (Component.succeed ()) (\() -> Html.text "")
                         , Component.leaf "video-embed_2" (Component.succeed ()) (\() -> Html.text "")
+                        , Component.leaf ("a" ++ String.fromChar (Char.fromCode 0xDC00)) (Component.succeed ()) (\() -> Html.text "")
                         ]
                     )
-                    |> Expect.equal [ badName "9lives", badName "call out" ]
+                    |> Expect.equal [ badName "9lives", badName "call out", badName ("a" ++ String.fromChar (Char.fromCode 0xDC00)) ]
         , test "withComponents adds components the site's documents use" <|
             \_ ->
                 let

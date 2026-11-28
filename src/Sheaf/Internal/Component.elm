@@ -23,6 +23,7 @@ import Sheaf.Html exposing (Html)
 import Sheaf.Internal.Hint as Hint
 import Sheaf.Internal.Protocol exposing (Diagnostic, Severity(..))
 import Sheaf.Internal.Results as Results
+import Sheaf.Internal.Utf16 as Utf16
 
 
 
@@ -464,7 +465,7 @@ isValidName : String -> Bool
 isValidName name =
     case String.uncons name of
         Just ( first, rest ) ->
-            Char.isAlpha first && String.all (\char -> Char.isAlphaNum char || char == '-' || char == '_') rest
+            Utf16.isOneUnit first && Char.isAlpha first && String.all (\char -> Utf16.isOneUnit char && (Char.isAlphaNum char || char == '-' || char == '_')) rest
 
         Nothing ->
             False

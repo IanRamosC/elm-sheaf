@@ -214,6 +214,7 @@ absoluteUrlTests =
         , becomes "x/../y?a=../b#c" "https://example.com/blog/posts/a/y?a=../b#c"
         , becomes "mailto:a@b.c" "mailto:a@b.c"
         , becomes "https://elm-lang.org/../x" "https://elm-lang.org/../x"
+        , becomes ("a" ++ String.fromChar (Char.fromCode 0xDC00) ++ ":x") ("https://example.com/blog/posts/a/a" ++ String.fromChar (Char.fromCode 0xDC00) ++ ":x")
         , test "a component's link to a document points to its page" <|
             \_ ->
                 request [ "posts" ] [ dated "a" "2026-11-01" |> withBody [ seeAlso "posts/b" ], dated "b" "2026-11-01" ]

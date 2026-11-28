@@ -68,6 +68,14 @@ escapingTests =
             \_ ->
                 Html.toString (text "Plain words, déjà vu and 🌿")
                     |> Expect.equal "Plain words, déjà vu and 🌿"
+        , test "escapes a quote followed by a lone low surrogate in an attribute value" <|
+            \_ ->
+                Html.toString (div [ attribute "data-x" ("\"" ++ loneSurrogate ++ " onmouseover=x a=" ++ loneSurrogate) ] [])
+                    |> Expect.equal ("<div data-x=\"&quot;" ++ loneSurrogate ++ " onmouseover=x a=" ++ loneSurrogate ++ "\"></div>")
+        , test "escapes an angle bracket and an ampersand followed by a lone low surrogate in text" <|
+            \_ ->
+                Html.toString (text ("<" ++ loneSurrogate ++ "&" ++ loneSurrogate))
+                    |> Expect.equal ("&lt;" ++ loneSurrogate ++ "&amp;" ++ loneSurrogate)
         , fuzz Fuzz.string "text never produces angle brackets" <|
             \s ->
                 Html.toString (text s)
@@ -99,6 +107,14 @@ problemTests =
             \_ ->
                 problems (Html.node "my tag" [] [])
                     |> Expect.equal [ InvalidTagName "my tag" ]
+        , test "reports a name with a lone low surrogate, which is not ASCII" <|
+            \_ ->
+                problems (Html.node ("p" ++ loneSurrogate) [ attribute ("a" ++ loneSurrogate) "x" ] [])
+                    |> Expect.equal [ InvalidTagName ("p" ++ loneSurrogate) ]
+        , test "reports an attribute name with a lone low surrogate" <|
+            \_ ->
+                problems (div [ attribute ("a" ++ loneSurrogate) "x" ] [])
+                    |> Expect.equal [ InvalidAttributeName { tag = "div", name = "a" ++ loneSurrogate } ]
         , test "reports style and script built with node" <|
             \_ ->
                 problems (div [] [ Html.node "style" [] [], Html.node "Script" [] [] ])
@@ -178,3 +194,11 @@ documentTests =
                     }
                     |> Expect.equal "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Hi</title></head><body><p>x</p></body></html>"
         ]
+
+
+{-| A UTF-16 unit that only means something after a high surrogate. YAML can
+write one on its own, as `"\uDC00"`.
+-}
+loneSurrogate : String
+loneSurrogate =
+    String.fromChar (Char.fromCode 0xDC00)

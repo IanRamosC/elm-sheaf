@@ -22,6 +22,7 @@ directly.
 -}
 
 import Sheaf.Internal.Path as Path
+import Sheaf.Internal.Utf16 as Utf16
 import Sheaf.Ref exposing (Ref)
 
 
@@ -456,14 +457,16 @@ attributeName attr =
 
 isValidTagName : String -> Bool
 isValidTagName =
-    isName Char.isAlpha (\c -> Char.isAlphaNum c || c == '-')
+    isName
+        (\c -> Utf16.isOneUnit c && Char.isAlpha c)
+        (\c -> Utf16.isOneUnit c && (Char.isAlphaNum c || c == '-'))
 
 
 isValidAttributeName : String -> Bool
 isValidAttributeName =
     isName
-        (\c -> Char.isAlpha c || c == '_' || c == ':')
-        (\c -> Char.isAlphaNum c || c == '-' || c == '_' || c == ':' || c == '.')
+        (\c -> Utf16.isOneUnit c && (Char.isAlpha c || c == '_' || c == ':'))
+        (\c -> Utf16.isOneUnit c && (Char.isAlphaNum c || c == '-' || c == '_' || c == ':' || c == '.'))
 
 
 isName : (Char -> Bool) -> (Char -> Bool) -> String -> Bool
@@ -619,10 +622,15 @@ document page =
 {-| Most text has nothing to escape, so it is returned as it is. The
 ampersands are replaced first, so the entities that follow are not escaped
 again.
+
+The test looks for each character with `String.contains`, which compares
+UTF-16 units: `String.any` would read a character followed by a lone low
+surrogate as one `Char`, and miss it.
+
 -}
 escape : String -> String
 escape string =
-    if String.any needsEscape string then
+    if String.contains "&" string || String.contains "<" string || String.contains ">" string || String.contains "\"" string || String.contains "'" string then
         string
             |> String.replace "&" "&amp;"
             |> String.replace "<" "&lt;"
@@ -632,8 +640,3 @@ escape string =
 
     else
         string
-
-
-needsEscape : Char -> Bool
-needsEscape char =
-    char == '&' || char == '<' || char == '>' || char == '"' || char == '\''

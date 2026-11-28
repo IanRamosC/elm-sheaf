@@ -11,6 +11,7 @@ not need, such as a base with a query, it leaves out.
 -}
 
 import Sheaf.Internal.Path as Path
+import Sheaf.Internal.Utf16 as Utf16
 
 
 {-| The page a URL is written in: its origin, with no trailing slash, and its
@@ -54,7 +55,7 @@ hasScheme url =
         scheme :: _ :: _ ->
             case String.uncons scheme of
                 Just ( first, rest ) ->
-                    Char.isAlpha first && String.all (\c -> Char.isAlphaNum c || c == '+' || c == '.' || c == '-') rest
+                    Utf16.isOneUnit first && Char.isAlpha first && String.all (\c -> Utf16.isOneUnit c && (Char.isAlphaNum c || c == '+' || c == '.' || c == '-')) rest
 
                 Nothing ->
                     False
