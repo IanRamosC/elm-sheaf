@@ -71,7 +71,6 @@ unless the collection is given
 import Sheaf.Collection exposing (Collection)
 import Sheaf.Date exposing (Date)
 import Sheaf.Document exposing (Document, Neighbour)
-import Sheaf.Html exposing (Html)
 import Sheaf.Internal.Date as InternalDate
 import Sheaf.Internal.Frontmatter as Frontmatter exposing (Frontmatter, Problem)
 import Sheaf.Internal.Image as Image
@@ -323,13 +322,13 @@ decodeMeta frontmatter document =
 
 
 {-| Decode a document's frontmatter and its neighbours', then wait for its
-rendered body.
+rendered body and excerpt.
 -}
-decode : Collection meta -> Neighbours -> Result (List Problem) (List Html -> Document meta)
+decode : Collection meta -> Neighbours -> Result (List Problem) (Markdown.Views -> Document meta)
 decode ((Site.Collection { frontmatter }) as collection) { document, previous, next } =
     decodeMeta frontmatter document
         |> Result.map
-            (\meta body ->
+            (\meta { body, excerpt } ->
                 let
                     date : Maybe Date
                     date =
@@ -356,6 +355,7 @@ decode ((Site.Collection { frontmatter }) as collection) { document, previous, n
                 , previous = Maybe.andThen (summarize collection) previous
                 , next = Maybe.andThen (summarize collection) next
                 , body = body
+                , excerpt = excerpt
                 }
             )
 
@@ -386,7 +386,7 @@ decodeAll collection items =
         |> List.map
             (\item ->
                 decode collection { document = item.document, previous = item.previous, next = item.next }
-                    |> Result.map (\toDocument -> toDocument item.body)
+                    |> Result.map (\toDocument -> toDocument { body = item.body, excerpt = item.excerpt })
                     |> Result.mapError (\problems -> [ FrontmatterProblems item.document problems ])
             )
         |> Results.combine

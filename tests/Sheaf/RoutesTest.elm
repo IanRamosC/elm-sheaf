@@ -3,7 +3,7 @@ module Sheaf.RoutesTest exposing (suite)
 import Expect
 import Json.Decode as Decode
 import Json.Encode as Encode
-import RenderFixtures exposing (PostMeta, Source, bodyAt, draft, error, headAt, heading, page, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithSlugs, span, textNode, titles)
+import RenderFixtures exposing (PostMeta, Source, bodyAt, draft, error, headAt, heading, leafDirective, page, paragraph, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithSlugs, span, textNode, titles)
 import Sheaf
 import Sheaf.Collection as Collection exposing (Collection)
 import Sheaf.Document exposing (Document, Heading, Neighbour)
@@ -196,6 +196,26 @@ allItemsTests =
                     |> Expect.all
                         [ paths >> Expect.equal [ "archive/index.html" ]
                         , bodyAt "archive/index.html" >> Expect.equal (Just "e d c b a")
+                        ]
+        , test "lists each post's excerpt, and its page shows the whole body" <|
+            \_ ->
+                let
+                    teaser : Source
+                    teaser =
+                        dated "teaser" "2026-11-02"
+
+                    excerptOf : Document PostMeta -> List Html.Html
+                    excerptOf document =
+                        Maybe.withDefault [ Html.text "none" ] document.excerpt
+                in
+                request [ "posts" ]
+                    [ dated "plain" "2026-11-01"
+                    , { teaser | body = [ paragraph [ textNode "Before" ], leafDirective "more" (span 2 1 7), paragraph [ textNode "After" ] ] }
+                    ]
+                    |> render [ Route.allItems "/" posts (\items -> page (List.concatMap excerptOf items)), postRoute ]
+                    |> Expect.all
+                        [ bodyAt "index.html" >> Expect.equal (Just "<p>Before</p>none")
+                        , bodyAt "posts/teaser/index.html" >> Expect.equal (Just "<article><h1>teaser</h1><p>Before</p><p>After</p></article>")
                         ]
         ]
 
@@ -393,7 +413,7 @@ readingOrderOf order collection sources =
         |> Result.map
             (\decoded ->
                 decoded.documents
-                    |> List.map (\document -> ( document, Ok [] ))
+                    |> List.map (\document -> ( document, Ok { body = [], excerpt = Nothing } ))
                     |> Listing.readingOrder order collection
                     |> Maybe.map (List.map (Tuple.first >> .slug))
             )

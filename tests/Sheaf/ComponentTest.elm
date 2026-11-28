@@ -139,7 +139,7 @@ render components nodes =
     Root { position = at 1, children = nodes }
         |> Markdown.fromNode
         |> Markdown.render { resolve = postsB, components = Internal.byName components }
-        |> Result.map (List.map Html.toString >> String.concat)
+        |> Result.map (.body >> List.map Html.toString >> String.concat)
 
 
 postsB : Ref -> Maybe String
@@ -432,6 +432,14 @@ siteTests =
                         [ siteError "DUPLICATE COMPONENT"
                             "The site has more than one component named `callout`."
                             "Markdown finds a component by its name, so each name can be used once."
+                        ]
+        , test "a component named `more` is reported, since `::more` ends an excerpt" <|
+            \_ ->
+                renderWith (withComponents [ Component.leaf "more" (Component.succeed ()) (\() -> Html.text "") ])
+                    |> Expect.equal
+                        [ siteError "RESERVED COMPONENT"
+                            "The name `more` is reserved: `::more` ends a document's excerpt."
+                            "Give the component another name."
                         ]
         , test "a name Markdown cannot write is reported" <|
             \_ ->

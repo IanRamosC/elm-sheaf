@@ -466,4 +466,18 @@ describe("parseMarkdown directives", () => {
       },
     ]);
   });
+
+  test("reports a label on the excerpt marker as a bad marker", () => {
+    expect(parseErrors("Intro.\n\n::more[Read on]\n")).toEqual([
+      {
+        severity: "error",
+        title: "BAD EXCERPT MARKER",
+        message:
+          "The `::more` that ends the excerpt takes no attributes and no label.",
+        sourcePath: "content/posts/a.md",
+        span: { start: { line: 3, column: 1 }, end: { line: 3, column: 16 } },
+        hint: "Put one `::more` on its own line where the excerpt should end.",
+      },
+    ]);
+  });
 });

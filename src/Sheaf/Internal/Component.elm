@@ -3,7 +3,7 @@ module Sheaf.Internal.Component exposing
     , container, leaf
     , succeed, required, optional, withDefault
     , string, int, oneOf, map, validate
-    , byName, use, siteProblems
+    , byName, use, siteProblems, excerptMarker
     )
 
 {-| Components and the attribute decoders behind `Sheaf.Component`, plus what
@@ -14,7 +14,7 @@ components once per build.
 @docs container, leaf
 @docs succeed, required, optional, withDefault
 @docs string, int, oneOf, map, validate
-@docs byName, use, siteProblems
+@docs byName, use, siteProblems, excerptMarker
 
 -}
 
@@ -428,7 +428,8 @@ describeWritten written =
 -- THE SITE
 
 
-{-| A site's components whose names clash or cannot be written in Markdown.
+{-| A site's components whose names clash, are reserved, or cannot be
+written in Markdown.
 -}
 siteProblems : List Component -> List Diagnostic
 siteProblems components =
@@ -444,7 +445,16 @@ siteProblems components =
                 |> Results.unique
     in
     List.map badName (List.filter (not << isValidName) names)
+        ++ List.map reserved (List.filter (\name -> List.member name names) [ excerptMarker ])
         ++ List.map duplicate duplicates
+
+
+{-| The name of the leaf directive that ends a document's excerpt. It is
+never looked up as a component, so no component can have it.
+-}
+excerptMarker : String
+excerptMarker =
+    "more"
 
 
 {-| Markdown reads a directive's name as a letter, then letters, digits, `-`
@@ -472,6 +482,13 @@ duplicate name =
     siteDiagnostic "DUPLICATE COMPONENT"
         ("The site has more than one component named `" ++ name ++ "`.")
         "Markdown finds a component by its name, so each name can be used once."
+
+
+reserved : String -> Diagnostic
+reserved name =
+    siteDiagnostic "RESERVED COMPONENT"
+        ("The name `" ++ name ++ "` is reserved: `::" ++ name ++ "` ends a document's excerpt.")
+        "Give the component another name."
 
 
 siteDiagnostic : String -> String -> String -> Diagnostic

@@ -308,3 +308,28 @@ shows, and every use is checked against them:
 
 The inline form, `:name[…]`, isn't a component in this version, so text such as
 `12:30` or `foo:bar` is never mistaken for one.
+
+### Excerpts
+
+A line holding only `::more` ends a document's excerpt, the part a home page or
+a list of posts shows before a link to the rest:
+
+```markdown
+Sheaf turns a folder of Markdown into a static site, with templates in Elm.
+
+::more
+
+## Getting started
+```
+
+Templates get the excerpt as `Document.excerpt` (see
+[Templates](templates.md#pages)). On the document's own page, `::more` renders
+as nothing. An excerpt is shown on other pages, so its headings have no `id`
+and no link to themselves, and its footnote references are plain numbers, with
+no footnotes below. Put `::more` before the first section heading, so the
+excerpt reads as an introduction.
+
+There is one `::more` per document, on a line of its own, outside components,
+lists and quotes, and with no attributes or label; anything else is
+`BAD EXCERPT MARKER`. The name `more` is therefore not available for a
+component.

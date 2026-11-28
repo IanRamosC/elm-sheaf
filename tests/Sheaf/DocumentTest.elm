@@ -35,4 +35,5 @@ withWords wordCount =
     , previous = Nothing
     , next = Nothing
     , body = []
+    , excerpt = Nothing
     }

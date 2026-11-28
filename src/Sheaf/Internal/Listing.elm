@@ -12,10 +12,10 @@ the problems that keep a listing from being written.
 -}
 
 import Dict exposing (Dict)
-import Sheaf.Html exposing (Html)
 import Sheaf.Internal.Compare as Compare
 import Sheaf.Internal.Date as Date
 import Sheaf.Internal.Frontmatter as Frontmatter
+import Sheaf.Internal.Markdown exposing (Views)
 import Sheaf.Internal.Path as Path
 import Sheaf.Internal.Pattern as Pattern
 import Sheaf.Internal.Protocol exposing (Diagnostic, Document, Severity(..))
@@ -23,10 +23,11 @@ import Sheaf.Internal.Results as Results
 import Sheaf.Internal.Site exposing (FrontmatterProblems, ListedDocument, Neighbours, Pagination, SortOrder(..))
 
 
-{-| A published document and its rendered body, or the problems of its body.
+{-| A published document and its rendered body and excerpt, or the problems
+of its body.
 -}
 type alias Body =
-    ( Document, Result (List Diagnostic) (List Html) )
+    ( Document, Result (List Diagnostic) Views )
 
 
 {-| The published documents of a collection in order, and whether every one
@@ -65,8 +66,17 @@ listOf order collection bodies =
                 around : Neighbours
                 around =
                     neighboursOf document
+
+                views : Views
+                views =
+                    Result.withDefault { body = [], excerpt = Nothing } body
             in
-            { document = document, previous = around.previous, next = around.next, body = Result.withDefault [] body }
+            { document = document
+            , previous = around.previous
+            , next = around.next
+            , body = views.body
+            , excerpt = views.excerpt
+            }
         )
         listed
     , List.all (\( document, body ) -> canBeListed document && isOk body) listed

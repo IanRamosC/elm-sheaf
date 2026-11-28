@@ -154,6 +154,7 @@ type alias Document meta =
     , previous : Maybe (Neighbour meta)
     , next : Maybe (Neighbour meta)
     , body : List Html
+    , excerpt : Maybe (List Html)
     }
 
 type alias Heading =
@@ -169,7 +170,21 @@ type alias Neighbour meta =
 
 `meta` is what your frontmatter decoder produced, `body` is the rendered
 Markdown, and `image` is the cover from the `image` key (see
-[Static files and images](static-files-and-images.md)).
+[Static files and images](static-files-and-images.md)). `excerpt` is the start
+of the body, up to a line holding only `::more`, or `Nothing` when the document
+has none (see [Excerpts](content.md#excerpts)). A list of posts can show it,
+falling back to a summary:
+
+```elm
+preview : Document PostMeta -> List Html
+preview document =
+    case document.excerpt of
+        Just excerpt ->
+            excerpt ++ [ p [] [ Sheaf.link document.ref [ text "Read more" ] ] ]
+
+        Nothing ->
+            [ p [] [ text document.meta.summary ] ]
+```
 
 `headings` lists every heading of the body in order, for a table of contents.
 `depth` is 1 for `#` to 6 for `######`, `id` is the heading's `id` on the page,

@@ -181,8 +181,10 @@ titles.
 | `DUPLICATE ATTRIBUTE` | An attribute is written twice; classes are the exception. |
 | `DIRECTIVE LABEL` | A component has a `[label]`, which this version doesn't take. |
 | `UNCLOSED COMPONENT` | A container component has no closing `:::`. |
+| `BAD EXCERPT MARKER` | A second `::more`, one inside a component, list or quote, or one with attributes or a label. |
 | `BAD COMPONENT NAME` | The site declares a component whose name Markdown can't use. |
 | `DUPLICATE COMPONENT` | The site declares two components with the same name. |
+| `RESERVED COMPONENT` | The site declares a component named `more`, which ends a document's excerpt. |
 
 ### Images and static files
 

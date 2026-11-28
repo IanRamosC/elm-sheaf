@@ -26,6 +26,7 @@ suite =
         , footnoteTests
         , linkTests
         , directiveTests
+        , excerptTests
         , fixtureTests
         ]
 
@@ -88,7 +89,12 @@ renderWith : (Ref -> Maybe String) -> Node -> Result (List Problem) String
 renderWith resolve node =
     Markdown.fromNode node
         |> Markdown.render { resolve = resolve, components = Dict.empty }
-        |> Result.map (List.map Html.toString >> String.concat)
+        |> Result.map (.body >> toHtmlString)
+
+
+toHtmlString : List Html.Html -> String
+toHtmlString =
+    List.map Html.toString >> String.concat
 
 
 rendersTo : String -> Node -> Expect.Expectation
@@ -282,7 +288,7 @@ headingTests =
             \_ ->
                 Markdown.fromNode (root [ heading 2 "docs" [ Link { position = at 1, url = "https://x.y", title = Nothing, children = [ text "Docs" ] } ] ])
                     |> Markdown.render { resolve = noLinks, components = Dict.empty }
-                    |> Result.map (List.map (InternalHtml.withoutHeadingLinks >> Html.toString) >> String.concat)
+                    |> Result.map (.body >> List.map (InternalHtml.withoutHeadingLinks >> Html.toString) >> String.concat)
                     |> Expect.equal (Ok "<h2 id=\"docs\"><a href=\"https://x.y\">Docs</a></h2>")
         ]
 
@@ -572,6 +578,126 @@ directiveTests =
         ]
 
 
+excerptTests : Test
+excerptTests =
+    let
+        more : Int -> Node
+        more line =
+            LeafDirective { position = at line, name = "more", attributes = [] }
+
+        render : Node -> Result (List Problem) { body : String, excerpt : Maybe String }
+        render tree =
+            Markdown.fromNode tree
+                |> Markdown.render
+                    { resolve = noLinks
+                    , components = Internal.byName [ calloutComponent, youtubeComponent ]
+                    }
+                |> Result.map (\rendered -> { body = toHtmlString rendered.body, excerpt = Maybe.map toHtmlString rendered.excerpt })
+
+        excerptOf : Node -> Result (List Problem) (Maybe String)
+        excerptOf tree =
+            Result.map .excerpt (render tree)
+
+        badMarker : Int -> String -> Problem
+        badMarker line message =
+            Located
+                { span = at line
+                , title = "BAD EXCERPT MARKER"
+                , message = message
+                , hint = Just "Put one `::more` on its own line where the excerpt should end."
+                }
+
+        notOnItsOwn : String
+        notOnItsOwn =
+            "The excerpt ends at a `::more` on a line of its own, outside components, lists and quotes."
+    in
+    describe "excerpts"
+        [ test "the excerpt is what comes before the marker, and the body is everything but the marker" <|
+            \_ ->
+                render (root [ paragraph [ text "one" ], more 2, paragraph [ text "two" ] ])
+                    |> Expect.equal (Ok { body = "<p>one</p><p>two</p>", excerpt = Just "<p>one</p>" })
+        , test "a body without a marker has no excerpt" <|
+            \_ ->
+                excerptOf (root [ paragraph [ text "one" ], LeafDirective { position = at 2, name = "youtube", attributes = [ ( "id", "intro" ) ] } ])
+                    |> Expect.equal (Ok Nothing)
+        , test "a marker first gives an empty excerpt" <|
+            \_ ->
+                Markdown.fromNode (root [ more 1, paragraph [ text "one" ] ])
+                    |> Markdown.render { resolve = noLinks, components = Dict.empty }
+                    |> Result.map (.excerpt >> Maybe.map List.length)
+                    |> Expect.equal (Ok (Just 0))
+        , test "a marker last gives the whole body" <|
+            \_ ->
+                excerptOf (root [ paragraph [ text "one" ], paragraph [ text "two" ], more 3 ])
+                    |> Expect.equal (Ok (Just "<p>one</p><p>two</p>"))
+        , test "a second marker is reported where it is" <|
+            \_ ->
+                excerptOf (root [ paragraph [ text "one" ], more 2, paragraph [ text "two" ], more 5 ])
+                    |> Expect.equal (Err [ badMarker 5 "This document already has a `::more` at line 2." ])
+        , test "a marker inside a component is reported, and is not looked up as a component" <|
+            \_ ->
+                excerptOf
+                    (root
+                        [ ContainerDirective
+                            { position = at 3
+                            , name = "callout"
+                            , attributes = [ ( "kind", "note" ) ]
+                            , children = [ paragraph [ text "one" ], more 4 ]
+                            }
+                        ]
+                    )
+                    |> Expect.equal (Err [ badMarker 4 notOnItsOwn ])
+        , test "a marker inside a list is reported" <|
+            \_ ->
+                excerptOf
+                    (root
+                        [ ListBlock
+                            { position = at 1
+                            , ordered = False
+                            , start = Nothing
+                            , spread = False
+                            , children = [ ListItem { position = at 1, checked = Nothing, children = [ more 2 ] } ]
+                            }
+                        ]
+                    )
+                    |> Expect.equal (Err [ badMarker 2 notOnItsOwn ])
+        , test "a marker inside a quote is reported" <|
+            \_ ->
+                excerptOf (root [ Blockquote { position = at 1, children = [ more 2 ] } ])
+                    |> Expect.equal (Err [ badMarker 2 notOnItsOwn ])
+        , test "a marker with attributes is reported" <|
+            \_ ->
+                excerptOf (root [ paragraph [ text "one" ], LeafDirective { position = at 2, name = "more", attributes = [ ( "x", "1" ) ] } ])
+                    |> Expect.equal (Err [ badMarker 2 "The `::more` that ends the excerpt takes no attributes and no label." ])
+        , test "a broken link before the marker is reported once" <|
+            \_ ->
+                excerptOf (root [ paragraph [ sheafLink { collection = "posts", slug = "gone", fragment = Nothing } ], more 4 ])
+                    |> Expect.equal (Err [ UnresolvedLink { span = at 3, id = "posts/gone" } ])
+        , test "a footnote reference is its number in the excerpt, and a link in the body" <|
+            \_ ->
+                render (root [ paragraph [ text "a", reference "x" ], more 2, definition "x" "Note." ])
+                    |> Expect.equal
+                        (Ok
+                            { body =
+                                "<p>a<sup><a href=\"#user-content-fn-x\" id=\"user-content-fnref-x\" data-footnote-ref>1</a></sup></p>"
+                                    ++ "<section data-footnotes class=\"footnotes\"><ol><li id=\"user-content-fn-x\"><p>Note."
+                                    ++ backLink "x" 1
+                                    ++ "</p></li></ol></section>"
+                            , excerpt = Just "<p>a1</p>"
+                            }
+                        )
+        , test "a heading in the excerpt has no id and no link to itself" <|
+            \_ ->
+                render (root [ Heading { position = at 1, depth = 2, id = "setup", children = [ text "Setup" ] }, more 2 ])
+                    |> Expect.equal
+                        (Ok
+                            { body = "<h2 id=\"setup\">Setup <a class=\"heading-link\" href=\"#setup\" aria-labelledby=\"setup\">#</a></h2>"
+                            , excerpt = Just "<h2>Setup</h2>"
+                            }
+                        )
+        ]
+
+
 fixtureTests : Test
 fixtureTests =
     let
@@ -587,7 +713,7 @@ fixtureTests =
                     { resolve = helloWorldAt "/blog/posts/hello-world/"
                     , components = Internal.byName [ calloutComponent, youtubeComponent ]
                     }
-                |> Result.map (List.map (InternalHtml.resolveUrls underBlog >> Html.toString) >> String.concat)
+                |> Result.map (.body >> List.map (InternalHtml.resolveUrls underBlog >> Html.toString) >> String.concat)
 
         underBlog : Url -> Maybe String
         underBlog url =

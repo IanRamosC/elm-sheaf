@@ -30,6 +30,10 @@ import Sheaf.Ref exposing (Ref)
   - `previous` and `next` are the documents before and after it in its
     collection's reading order; see [`Neighbour`](#Neighbour).
   - `body` is its Markdown, rendered, with links to other documents resolved.
+  - `excerpt` is the start of its body, up to a line holding only `::more`,
+    or `Nothing` when it has none. It is meant for other pages, such as a
+    listing, so its headings have no `id` or link to themselves, and its
+    footnote references are plain numbers.
 
 -}
 type alias Document meta =
@@ -44,6 +48,7 @@ type alias Document meta =
     , previous : Maybe (Neighbour meta)
     , next : Maybe (Neighbour meta)
     , body : List Html
+    , excerpt : Maybe (List Html)
     }
 
 

@@ -1,11 +1,11 @@
-module Sheaf.Internal.Markdown exposing (Body, Context, Problem(..), fromNode, render, headings)
+module Sheaf.Internal.Markdown exposing (Body, Context, Problem(..), Views, fromNode, render, headings)
 
 {-| A document's Markdown body, and its renderer.
 
 It is not exposed by the package so that only the host's decoded documents can
 become a `Body`.
 
-@docs Body, Context, Problem, fromNode, render, headings
+@docs Body, Context, Problem, Views, fromNode, render, headings
 
 -}
 
@@ -56,13 +56,28 @@ fromNode =
     Body
 
 
+{-| A body rendered for its own page, and its excerpt, for other pages: the
+top-level nodes before its `::more`, or `Nothing` when it has none.
+-}
+type alias Views =
+    { body : List Html
+    , excerpt : Maybe (List Html)
+    }
+
+
 {-| The context, with the footnotes of the whole document, because a
 reference anywhere may point to any of them.
+
+An excerpt is shown on other pages, without the footnotes, and maybe beside
+other excerpts, so `inExcerpt` leaves out what only makes sense on the
+document's own page: heading ids, their links, and links to footnotes.
+
 -}
 type alias Scope =
     { resolve : Ref -> Maybe String
     , components : Dict String Component
     , footnotes : Dict String Footnote
+    , inExcerpt : Bool
     }
 
 
@@ -93,15 +108,37 @@ a `span.line` per line, or a `mark`, `ins` or `del` for a line the fence's
 options name. Headings get their `id` and a link to themselves, task-list
 items get a disabled checkbox and footnotes are laid out as GitHub does.
 
+The excerpt has the same nodes as the start of the body, so only the body's
+problems are reported, once.
+
 -}
-render : Context -> Body -> Result (List Problem) (List Html)
+render : Context -> Body -> Result (List Problem) Views
 render context (Body tree) =
     let
         scope : Scope
         scope =
-            { resolve = context.resolve, components = context.components, footnotes = footnotesOf tree }
+            { resolve = context.resolve
+            , components = context.components
+            , footnotes = footnotesOf tree
+            , inExcerpt = False
+            }
+
+        body : Rendered
+        body =
+            merge (renderNode scope tree) (renderFootnotes scope)
     in
-    merge (renderNode scope tree) (renderFootnotes scope)
+    case ( body, markerProblems tree ) of
+        ( Ok html, [] ) ->
+            Ok
+                { body = html
+                , excerpt =
+                    Maybe.map
+                        (renderNodes { scope | inExcerpt = True } >> Result.withDefault [])
+                        (excerptOf tree)
+                }
+
+        ( _, problems ) ->
+            Err (Results.errors body ++ problems)
 
 
 
@@ -158,8 +195,12 @@ renderNode scope node =
             element (Html.p []) (renderNodes scope container.children)
 
         Heading heading ->
-            element (headingElement heading.depth (idAttribute heading.id))
-                (Result.map (\children -> children ++ selfLink heading.id) (renderNodes scope heading.children))
+            if scope.inExcerpt then
+                element (headingElement heading.depth []) (renderNodes scope heading.children)
+
+            else
+                element (headingElement heading.depth (idAttribute heading.id))
+                    (Result.map (\children -> children ++ selfLink heading.id) (renderNodes scope heading.children))
 
         Text text ->
             Ok [ Html.text text.value ]
@@ -222,7 +263,12 @@ renderNode scope node =
             renderDirective scope Container directive (renderNodes scope directive.children)
 
         LeafDirective directive ->
-            renderDirective scope Leaf directive (Ok [])
+            if directive.name == Component.excerptMarker then
+                -- A marker anywhere is either the excerpt's end or one of `markerProblems`.
+                Ok []
+
+            else
+                renderDirective scope Leaf directive (Ok [])
 
 
 {-| The children of a directive are rendered even when it has problems, so
@@ -756,21 +802,25 @@ footnoteReference : Scope -> { position : Span, identifier : String } -> Html
 footnoteReference scope reference =
     case Dict.get (footnoteId reference.identifier) scope.footnotes of
         Just footnote ->
-            Html.sup []
-                [ Html.a
-                    (List.concat
-                        [ [ Attributes.href ("#user-content-fn-" ++ footnote.id) ]
-                        , case indexOf reference.position footnote.references of
-                            Just index ->
-                                [ Attributes.id (referenceId footnote index) ]
+            if scope.inExcerpt then
+                Html.text (String.fromInt footnote.number)
 
-                            Nothing ->
-                                []
-                        , [ Internal.booleanAttribute "data-footnote-ref" True ]
-                        ]
-                    )
-                    [ Html.text (String.fromInt footnote.number) ]
-                ]
+            else
+                Html.sup []
+                    [ Html.a
+                        (List.concat
+                            [ [ Attributes.href ("#user-content-fn-" ++ footnote.id) ]
+                            , case indexOf reference.position footnote.references of
+                                Just index ->
+                                    [ Attributes.id (referenceId footnote index) ]
+
+                                Nothing ->
+                                    []
+                            , [ Internal.booleanAttribute "data-footnote-ref" True ]
+                            ]
+                        )
+                        [ Html.text (String.fromInt footnote.number) ]
+                    ]
 
         Nothing ->
             Html.text ("[^" ++ reference.identifier ++ "]")
@@ -864,6 +914,119 @@ backLinkTo footnote index =
         ]
         mark
     ]
+
+
+
+-- EXCERPTS
+
+
+markerAt : Node -> Maybe { position : Span, attributes : List ( String, String ) }
+markerAt node =
+    case node of
+        LeafDirective directive ->
+            if directive.name == Component.excerptMarker then
+                Just { position = directive.position, attributes = directive.attributes }
+
+            else
+                Nothing
+
+        _ ->
+            Nothing
+
+
+{-| The top-level nodes before the marker, or `Nothing` when there is none.
+-}
+excerptOf : Node -> Maybe (List Node)
+excerptOf tree =
+    let
+        before : List Node -> Maybe (List Node)
+        before nodes =
+            case nodes of
+                [] ->
+                    Nothing
+
+                first :: rest ->
+                    if markerAt first == Nothing then
+                        Maybe.map ((::) first) (before rest)
+
+                    else
+                        Just []
+    in
+    before (topLevel tree)
+
+
+{-| A marker anywhere but at the top level, or after another, or with
+attributes, would leave the excerpt's end unclear, so each is a problem.
+-}
+markerProblems : Node -> List Problem
+markerProblems tree =
+    let
+        markers : List Node -> List { position : Span, attributes : List ( String, String ) }
+        markers =
+            List.filterMap markerAt
+
+        nested : List ( Span, String )
+        nested =
+            topLevel tree
+                |> List.concatMap (childrenOf >> List.concatMap descendants)
+                |> markers
+                |> List.map
+                    (\marker ->
+                        ( marker.position
+                        , "The excerpt ends at a `::more` on a line of its own, outside components, lists and quotes."
+                        )
+                    )
+
+        atTopLevel : List ( Span, String )
+        atTopLevel =
+            case markers (topLevel tree) of
+                first :: later ->
+                    (if List.isEmpty first.attributes then
+                        []
+
+                     else
+                        [ ( first.position, markerWithExtras ) ]
+                    )
+                        ++ List.map
+                            (\marker ->
+                                ( marker.position
+                                , "This document already has a `::more` at line " ++ String.fromInt first.position.start.line ++ "."
+                                )
+                            )
+                            later
+
+                [] ->
+                    []
+    in
+    (atTopLevel ++ nested)
+        |> List.sortBy (\( span, _ ) -> ( span.start.line, span.start.column ))
+        |> List.map
+            (\( span, message ) ->
+                Located
+                    { span = span
+                    , title = "BAD EXCERPT MARKER"
+                    , message = message
+                    , hint = Just "Put one `::more` on its own line where the excerpt should end."
+                    }
+            )
+
+
+{-| The host reports a marker with a label in the same words, since a label
+never reaches Elm.
+-}
+markerWithExtras : String
+markerWithExtras =
+    "The `::more` that ends the excerpt takes no attributes and no label."
+
+
+topLevel : Node -> List Node
+topLevel tree =
+    case tree of
+        Root container ->
+            container.children
+
+        _ ->
+            []
 
 
 

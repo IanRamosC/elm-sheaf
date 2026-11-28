@@ -134,6 +134,21 @@ export function parseMarkdown(
   }
 
   /**
+   * The excerpt marker takes no label, and since a label never reaches Elm,
+   * it is reported here in the words Elm uses for a marker with attributes.
+   */
+  function reportMarkerLabel(position: Span): void {
+    errors.push(
+      problem(
+        "BAD EXCERPT MARKER",
+        position,
+        "The `::more` that ends the excerpt takes no attributes and no label.",
+        "Put one `::more` on its own line where the excerpt should end.",
+      ),
+    );
+  }
+
+  /**
    * A container without a closing fence runs to the end of the document,
    * swallowing everything after it. One that an outer fence closes ends
    * earlier, and is not a problem.
@@ -337,7 +352,10 @@ export function parseMarkdown(
         ];
       }
       case "leafDirective":
-        if (node.children.length > 0) reportLabel(position);
+        if (node.children.length > 0) {
+          if (node.name === "more") reportMarkerLabel(position);
+          else reportLabel(position);
+        }
         return [
           {
             type: "leafDirective",

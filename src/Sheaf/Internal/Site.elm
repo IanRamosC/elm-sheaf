@@ -25,6 +25,7 @@ import Sheaf.Html exposing (Html)
 import Sheaf.Internal.Component exposing (Component)
 import Sheaf.Internal.Frontmatter as Frontmatter exposing (Frontmatter, Problem)
 import Sheaf.Internal.Head as Head
+import Sheaf.Internal.Markdown exposing (Views)
 import Sheaf.Internal.Pattern as Pattern
 import Sheaf.Internal.Protocol as Protocol
 
@@ -96,8 +97,8 @@ route over a collection keeps its collection's decoder and its template
 together, in `templateFor`.
 
 An item route decodes the frontmatter of a document and of its neighbours,
-and gives the template waiting for the document's rendered body, which may
-never come. One that lists its whole collection gets the collection's
+and gives the template waiting for the document's rendered body and excerpt,
+which may never come. One that lists its whole collection gets the collection's
 documents in order first, once for all its pages. A listing route gets its
 documents with their bodies, already in its collection's order, and decodes
 them all. A grouped route also keeps how to find a document's group values,
@@ -112,7 +113,7 @@ type Route
         , collection : String
         , order : SortOrder
         , listsCollection : Bool
-        , templateFor : List Protocol.Document -> Neighbours -> Result (List Problem) (List Html -> Page)
+        , templateFor : List Protocol.Document -> Neighbours -> Result (List Problem) (Views -> Page)
         }
     | Paginated
         { pattern : String
@@ -167,14 +168,15 @@ type alias NamedGroup item =
 
 
 {-| A published document, the documents before and after it in its
-collection's reading order, and its rendered body, as a listing route gets
-it.
+collection's reading order, and its rendered body and excerpt, as a listing
+route gets it.
 -}
 type alias ListedDocument =
     { document : Protocol.Document
     , previous : Maybe Protocol.Document
     , next : Maybe Protocol.Document
     , body : List Html
+    , excerpt : Maybe (List Html)
     }
 
 

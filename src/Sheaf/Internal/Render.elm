@@ -10,7 +10,6 @@ It takes the request as JSON, so that tests drive it exactly as the host does.
 
 import Dict exposing (Dict)
 import Json.Decode as Decode
-import Sheaf.Html exposing (Html)
 import Sheaf.Internal.Check as Check exposing (CheckedPage, LinkProblem(..), Location(..), UncheckedPage)
 import Sheaf.Internal.Component as Component exposing (Component)
 import Sheaf.Internal.Feed as Feed
@@ -324,7 +323,7 @@ urlTarget context groupPages url =
 
 {-| A document's Markdown, rendered once however many routes use it.
 -}
-renderBody : Context -> Document -> Result (List Diagnostic) (List Html)
+renderBody : Context -> Document -> Result (List Diagnostic) Markdown.Views
 renderBody context document =
     Markdown.render
         { resolve = linkTarget context >> Result.toMaybe, components = context.components }
@@ -473,7 +472,7 @@ pagesOf context bodies groupings index route =
                     Listing.neighbours item.order item.collection bodies
 
                 -- Applied once, so the collection is decoded once for all its pages.
-                templateFor : Site.Neighbours -> Result (List Frontmatter.Problem) (List Html -> Page)
+                templateFor : Site.Neighbours -> Result (List Frontmatter.Problem) (Markdown.Views -> Page)
                 templateFor =
                     if item.listsCollection then
                         -- A collection that can't be listed is already reported, by
@@ -488,11 +487,11 @@ pagesOf context bodies groupings index route =
                 |> List.filterMap
                     (\( document, body ) ->
                         case ( templateFor (neighboursOf document), body ) of
-                            ( Ok template, Ok html ) ->
+                            ( Ok template, Ok views ) ->
                                 let
                                     made : UncheckedPage
                                     made =
-                                        madeAt (Pattern.fill Pattern.Slug document.slug item.pattern) (template html)
+                                        madeAt (Pattern.fill Pattern.Slug document.slug item.pattern) (template views)
 
                                     -- The host sends `updated` only when the author wrote one.
                                     updated : Maybe Protocol.Date
