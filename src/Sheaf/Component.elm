@@ -61,7 +61,9 @@ A site lists its components in [`Sheaf.site`](Sheaf#site), or adds more with
 component, or uses a leaf as a container, fails the build.
 
 A name starts with a letter, followed by letters, digits, `-` and `_`, as
-Markdown writes it, and each component of a site has its own.
+Markdown writes it, and each component of a site has its own. The name `more`
+is taken by the line that ends a document's excerpt, so a component named
+`more` fails the build.
 
 In the braces, `#intro` is the attribute `id` and `.wide` is `class`, which a
 component takes like any other, such as with

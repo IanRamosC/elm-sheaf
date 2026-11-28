@@ -57,7 +57,9 @@ post site document =
                 (header []
                     [ h1 [] [ text document.meta.title ]
                     , p [ class "byline" ]
-                        (published document :: readingTime document :: tagLinks document.meta.tags)
+                        (List.intersperse bylineSeparator
+                            (published document :: readingTime document :: tagLinks document.meta.tags)
+                        )
                     ]
                     :: cover document
                     :: contents document.headings
@@ -350,6 +352,11 @@ tagEntry group =
         [ Blog.tagLink group.name [ text group.name ]
         , text (" (" ++ String.fromInt (List.length group.items) ++ ")")
         ]
+
+
+bylineSeparator : Html
+bylineSeparator =
+    span [ attribute "aria-hidden" "true" ] [ text "·" ]
 
 
 readingTime : Document meta -> Html

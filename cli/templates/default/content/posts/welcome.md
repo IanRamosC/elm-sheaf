@@ -10,8 +10,8 @@ page with the Elm templates in `src/`, and checks every link while it does: a
 typed link such as [the about page](pages:about) fails the build if that page
 goes away.
 
-The home page shows each post up to a line holding only `::more`, as it shows
-these two paragraphs, with a link to the rest.
+The home page shows a post up to a line holding only `::more`, which here
+follows this paragraph, and links to the rest.
 
 ::more
 

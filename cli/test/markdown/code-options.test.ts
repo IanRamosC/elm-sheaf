@@ -63,6 +63,14 @@ describe("parseCodeOptions", () => {
     expect(problemOf("ins=4")).toMatchObject({ offset: 0, length: 5 });
   });
 
+  test("locates an empty entry at its comma", () => {
+    const message = "An entry in this list is empty; remove the extra comma.";
+    expect(problemOf("{1,}")).toEqual({ message, offset: 2, length: 1 });
+    expect(problemOf("{,1}")).toEqual({ message, offset: 1, length: 1 });
+    expect(problemOf("{1,,2}")).toEqual({ message, offset: 3, length: 1 });
+    expect(problemOf("ins={1,}")).toEqual({ message, offset: 6, length: 1 });
+  });
+
   test("says that lines are written without spaces", () => {
     expect(problemOf("{1, 3}")).toEqual({
       message:

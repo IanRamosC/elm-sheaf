@@ -106,6 +106,14 @@ function parseSpans(
   const spans: LineSpan[] = [];
   let offset = listOffset;
   for (const entry of list.split(",")) {
+    if (entry === "") {
+      const isLast = offset === listOffset + list.length;
+      return err({
+        message: "An entry in this list is empty; remove the extra comma.",
+        offset: isLast ? offset - 1 : offset,
+        length: 1,
+      });
+    }
     const at = { offset, length: entry.length };
     offset += entry.length + 1;
     const problem = (message: string) => err({ message, ...at });

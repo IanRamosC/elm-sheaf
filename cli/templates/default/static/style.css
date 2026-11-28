@@ -272,6 +272,7 @@ pre {
  * width. Lines stay inline because the newlines between them already break
  * the rows. The block's side padding moves onto the lines, and the left of it
  * is the gutter for numbers and signs, which aren't selected with the code.
+ * The gutter fits line numbers of up to three digits.
  */
 pre.shiki {
   padding-inline: 0;
@@ -311,6 +312,16 @@ del.line {
   box-shadow: inset 3px 0 var(--del-edge);
 }
 
+/*
+ * Forced colours drop backgrounds and shadows. Inserted and deleted lines keep
+ * their signs, and a marked line gets a border.
+ */
+@media (forced-colors: active) {
+  mark.line {
+    border-left: 3px solid Highlight;
+  }
+}
+
 /* The sign is the ::after, so that a numbered line has its number too. */
 .shiki :is(ins, del).line::after {
   position: absolute;
@@ -319,12 +330,12 @@ del.line {
 }
 
 ins.line::after {
-  content: "+";
+  content: "+" / "";
   color: var(--ins-edge);
 }
 
 del.line::after {
-  content: "\2212";
+  content: "\2212" / "";
   color: var(--del-edge);
 }
 
@@ -338,7 +349,7 @@ del.line::after {
 }
 
 .line-numbers .line::before {
-  content: counter(line);
+  content: counter(line) / "";
   position: absolute;
   left: 0.5rem;
   width: 3ch;
@@ -356,7 +367,7 @@ del.line::after {
 .byline {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: 0.25rem 0.5rem;
   margin: 0 0 2rem;
   color: var(--muted);
   font-size: 0.95rem;

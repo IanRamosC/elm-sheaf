@@ -178,12 +178,22 @@ falling back to a summary:
 ```elm
 preview : Document PostMeta -> List Html
 preview document =
-    case document.excerpt of
-        Just excerpt ->
-            excerpt ++ [ p [] [ Sheaf.link document.ref [ text "Read more" ] ] ]
+    case ( document.excerpt, document.meta.summary ) of
+        ( Just excerpt, _ ) ->
+            excerpt
+                ++ [ p []
+                        [ Sheaf.link document.ref
+                            [ text "Read more"
+                            , span [ class "visually-hidden" ] [ text (" about " ++ document.meta.title) ]
+                            ]
+                        ]
+                   ]
 
-        Nothing ->
-            [ p [] [ text document.meta.summary ] ]
+        ( Nothing, Just summary ) ->
+            [ p [] [ text summary ] ]
+
+        ( Nothing, Nothing ) ->
+            []
 ```
 
 `headings` lists every heading of the body in order, for a table of contents.
@@ -386,8 +396,9 @@ components in `components`, as above.
 
 A component name starts with a letter, followed by letters, digits, `-` and
 `_`; another name is `BAD COMPONENT NAME`, and two components with the same
-name are `DUPLICATE COMPONENT`. How Markdown uses components, and what each
-mistake is reported as, is in [Content](content.md#components).
+name are `DUPLICATE COMPONENT`. The name `more` ends an excerpt, so a component
+named `more` is `RESERVED COMPONENT`. How Markdown uses components, and what
+each mistake is reported as, is in [Content](content.md#components).
 
 ## Routes
 

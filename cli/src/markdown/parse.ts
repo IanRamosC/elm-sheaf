@@ -181,7 +181,8 @@ export function parseMarkdown(
       .trimEnd();
     const beforeMeta = FENCE_BEFORE_META.exec(fenceLine);
     if (beforeMeta === null) return { lines: [], lineNumbers: false };
-    const metaStart = beforeMeta[0].length;
+    const [withLanguage, fence = "", language = ""] = beforeMeta;
+    const metaStart = isOption(language) ? fence.length : withLanguage.length;
     const lineCount =
       node.value === "" ? 0 : node.value.split(/\r\n|\r|\n/).length;
     const options = parseCodeOptions(fenceLine.slice(metaStart), lineCount);
@@ -396,16 +397,27 @@ export function parseMarkdown(
 /**
  * The language of a code block. mdast takes the info string up to the first
  * space as the language, so options written against it (`elm{2}`), or with no
- * language at all (`{2}`), are split off here.
+ * language at all (`{2}`, `showLineNumbers`), are split off here.
  */
 function languageOf(node: Code): string | undefined {
-  const brace = node.lang?.indexOf("{") ?? -1;
-  return brace === -1 ? (node.lang ?? undefined) : node.lang?.slice(0, brace);
+  if (!node.lang) return undefined;
+  const brace = node.lang.indexOf("{");
+  const language = brace === -1 ? node.lang : node.lang.slice(0, brace);
+  return isOption(language) ? undefined : language;
+}
+
+/** Whether the first word of a fence is an option rather than a language. */
+function isOption(word: string): boolean {
+  return (
+    word === "showLineNumbers" ||
+    word.startsWith("ins=") ||
+    word.startsWith("del=")
+  );
 }
 
 // A code fence up to its options: the fence, then the language, which ends at
 // a space or at the `{` of options written against it.
-const FENCE_BEFORE_META = /^(?:`{3,}|~{3,})[ \t]*[^ \t{]*[ \t]*/;
+const FENCE_BEFORE_META = /^((?:`{3,}|~{3,})[ \t]*)([^ \t{]*)[ \t]*/;
 
 /** The text of a heading with emphasis and other markup stripped. */
 function plainText(node: Nodes): string {

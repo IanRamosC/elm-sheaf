@@ -43,6 +43,10 @@ describe("the default starter", () => {
       join(root, "content/posts/older.md"),
       "---\ntitle: An older post\ndate: 2026-01-01\n---\n\nHi.\n",
     );
+    writeFileSync(
+      join(root, "content/posts/summarised.md"),
+      "---\ntitle: A summarised post\ndate: 2025-12-31\nsummary: Complete on its own.\n---\n\nHi.\n",
+    );
     built = await build(root, {
       mode: "production",
       now: new Date("2026-01-03T00:00:00Z"),
@@ -109,6 +113,14 @@ describe("the default starter", () => {
     expect(older).toBeDefined();
     expect(older).not.toContain("Read more");
     expect(older).not.toContain("<p>");
+  });
+
+  test("a post with a summary and no excerpt is listed with its summary", () => {
+    const summarised = read("index.html").match(
+      /<li><h2><a href="\/posts\/summarised\/">.*?<\/li>/s,
+    )?.[0];
+    expect(summarised).toContain("<p>Complete on its own.</p>");
+    expect(summarised).not.toContain("Read more");
   });
 
   test("the archive lists titles only", () => {

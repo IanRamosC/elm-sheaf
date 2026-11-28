@@ -88,6 +88,8 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Changed
 
+- A component named `more` is now `RESERVED COMPONENT`, since a `::more` line
+  ends a document's excerpt.
 - Words after a code fence's language that aren't its line options, such as
   `title="app.js"`, are now `BAD CODE OPTIONS` instead of being ignored.
 - A path given to `Head.stylesheet` must now be a `.css` file under `static/`,

@@ -249,6 +249,18 @@ describe("parseMarkdown code options", () => {
     expect(code.options.lines).toEqual([{ line: 2, kind: "mark" }]);
   });
 
+  test("a fence starting with a named option has no language", () => {
+    const numbered = firstOfType(
+      parse("``` showLineNumbers\na\n```\n"),
+      "code",
+    );
+    expect(numbered.lang).toBeUndefined();
+    expect(numbered.options).toEqual({ lines: [], lineNumbers: true });
+    const inserted = firstOfType(parse("``` ins={2}\na\nb\n```\n"), "code");
+    expect(inserted.lang).toBeUndefined();
+    expect(inserted.options.lines).toEqual([{ line: 2, kind: "ins" }]);
+  });
+
   test("options written against the language are still options", () => {
     const code = firstOfType(parse("```elm{2}\na\nb\n```\n"), "code");
     expect(code.lang).toBe("elm");
