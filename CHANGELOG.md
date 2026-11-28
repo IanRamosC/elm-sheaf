@@ -97,6 +97,8 @@ numbers are those of the npm package `elm-sheaf`.
   heading elements apart take a fraction of the time they did.
 - Grouping documents by tag no longer slows down with the square of the number
   of documents that share a tag.
+- Writing `dist/` is faster: each folder is made once, and a few files are
+  written at a time.
 - A component named `more` is now `RESERVED COMPONENT`, since a `::more` line
   ends a document's excerpt.
 - Words after a code fence's language that aren't its line options, such as

@@ -105,6 +105,46 @@ describe("writeSite", () => {
     ).toBe("image bytes");
   });
 
+  test("writes into folders that differ only in case, as one folder or two", async () => {
+    const root = siteRoot();
+
+    await writeSite(
+      join(root, "dist"),
+      [
+        { kind: "text", path: "Notes/a.html", content: "a" },
+        { kind: "text", path: "notes/b.html", content: "b" },
+      ],
+      [],
+    );
+
+    expect(readFileSync(join(root, "dist/Notes/a.html"), "utf8")).toBe("a");
+    expect(readFileSync(join(root, "dist/notes/b.html"), "utf8")).toBe("b");
+  });
+
+  test("writes many files in nested folders", async () => {
+    const root = siteRoot();
+    const pages = Array.from({ length: 200 }, (_, n) => ({
+      kind: "text" as const,
+      path: `posts/${n % 7}/post-${n}/index.html`,
+      content: `post ${n}`,
+    }));
+
+    await writeSite(join(root, "dist"), pages, []);
+
+    for (const { path, content } of pages) {
+      expect(readFileSync(join(root, "dist", path), "utf8")).toBe(content);
+    }
+    expect(readdirSync(join(root, "dist/posts")).sort()).toEqual([
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+    ]);
+  });
+
   test("refuses an output path that would leave dist, before touching dist", async () => {
     const root = siteRoot();
     mkdirSync(join(root, "dist"));

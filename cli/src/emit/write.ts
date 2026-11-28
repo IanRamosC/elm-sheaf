@@ -43,15 +43,59 @@ export async function writeSite(
   assertNoClashes([...files, ...staticFiles].map(({ path }) => path));
   await rm(folder, { recursive: true, force: true });
   await mkdir(folder, { recursive: true });
-  for (const file of [...files, ...staticFiles]) {
+  const all = [...files, ...staticFiles];
+  for (const level of foldersByDepth(all.map(({ path }) => path))) {
+    // `recursive` because folders whose names differ only in case are one
+    // folder on a case-insensitive file system.
+    await forEachConcurrently(level, async (path) => {
+      await mkdir(join(folder, path), { recursive: true });
+    });
+  }
+  // No two outputs share a path, so they can be written in any order.
+  await forEachConcurrently(all, (file) => {
     const target = join(folder, file.path);
-    await mkdir(dirname(target), { recursive: true });
-    if (file.kind === "text") {
-      await writeFile(target, file.content);
-    } else {
-      await copyFile(file.source, target);
+    return file.kind === "text"
+      ? writeFile(target, file.content)
+      : copyFile(file.source, target);
+  });
+}
+
+/**
+ * Every folder that the files at `paths` are in, each once, grouped by depth
+ * so that each level can be made after the one that holds it.
+ */
+function foldersByDepth(paths: string[]): string[][] {
+  const levels: Set<string>[] = [];
+  for (const path of paths) {
+    const parts = path.split("/");
+    for (let depth = 1; depth < parts.length; depth++) {
+      const level = levels[depth - 1] ?? new Set();
+      level.add(parts.slice(0, depth).join("/"));
+      levels[depth - 1] = level;
     }
   }
+  return levels.map((level) => [...level]);
+}
+
+/**
+ * How many file operations `writeSite` keeps in flight. A few at once keep
+ * the disk busy; many more contend with each other and are slower than one.
+ */
+const OPERATIONS_AT_ONCE = 4;
+
+async function forEachConcurrently<T>(
+  items: T[],
+  work: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const item = items[next] as T;
+      next += 1;
+      await work(item);
+    }
+  };
+  await Promise.all(Array.from({ length: OPERATIONS_AT_ONCE }, worker));
 }
 
 /**
