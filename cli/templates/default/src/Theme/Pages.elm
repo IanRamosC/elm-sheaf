@@ -16,9 +16,9 @@ more fields without changing them.
 import Sheaf
 import Sheaf.Blog as Blog
 import Sheaf.Date as Date exposing (Date)
-import Sheaf.Document exposing (Document, Heading, Neighbour)
+import Sheaf.Document as Document exposing (Document, Heading, Neighbour)
 import Sheaf.Head as Head
-import Sheaf.Html exposing (Html, a, article, h1, h2, header, li, nav, ol, p, span, text, time, ul)
+import Sheaf.Html exposing (Html, a, article, div, h1, h2, header, li, nav, ol, p, span, text, time, ul)
 import Sheaf.Html.Attributes exposing (attribute, class, datetime, href, siteHref)
 import Sheaf.Image as Image
 import Sheaf.Route exposing (Group, Listing, Page, Pagination)
@@ -42,8 +42,9 @@ type alias Titled meta =
 -- PAGES
 
 
-{-| A post, at `/posts/<slug>/`: its contents when it has three or more
-sections, and links to the older and newer posts at the end.
+{-| A post, at `/posts/<slug>/`: its date and reading time, its contents when
+it has three or more sections, and links to the older and newer posts at the
+end.
 -}
 post : Sheaf.Metadata -> Document (Post meta) -> Page
 post site document =
@@ -55,7 +56,8 @@ post site document =
             [ article [ class "post" ]
                 (header []
                     [ h1 [] [ text document.meta.title ]
-                    , p [ class "byline" ] (published document :: tagLinks document.meta.tags)
+                    , p [ class "byline" ]
+                        (published document :: readingTime document :: tagLinks document.meta.tags)
                     ]
                     :: cover document
                     :: contents document.headings
@@ -303,15 +305,33 @@ postList items =
 postSummary : Document (Post meta) -> Html
 postSummary item =
     li []
-        [ h2 [] [ Sheaf.link item.ref [ text item.meta.title ] ]
-        , published item
-        , case item.meta.summary of
-            Just summary ->
-                p [] [ text summary ]
+        (h2 [] [ Sheaf.link item.ref [ text item.meta.title ] ]
+            :: published item
+            :: teaser item
+        )
 
-            Nothing ->
-                text ""
-        ]
+
+{-| The start of a post, up to its `::more`, and a link to the rest. A post
+without one shows its summary, which is complete on its own.
+-}
+teaser : Document (Post meta) -> List Html
+teaser item =
+    case ( item.excerpt, item.meta.summary ) of
+        ( Just excerpt, _ ) ->
+            [ div [ class "excerpt" ] excerpt
+            , p [ class "read-more" ]
+                [ Sheaf.link item.ref
+                    [ text "Read more"
+                    , span [ class "visually-hidden" ] [ text (" about " ++ item.meta.title) ]
+                    ]
+                ]
+            ]
+
+        ( Nothing, Just summary ) ->
+            [ p [] [ text summary ] ]
+
+        ( Nothing, Nothing ) ->
+            []
 
 
 archiveEntry : Document (Post meta) -> Html
@@ -330,6 +350,11 @@ tagEntry group =
         [ Blog.tagLink group.name [ text group.name ]
         , text (" (" ++ String.fromInt (List.length group.items) ++ ")")
         ]
+
+
+readingTime : Document meta -> Html
+readingTime document =
+    span [] [ text (String.fromInt (Document.readingTime document) ++ " min read") ]
 
 
 published : Document meta -> Html

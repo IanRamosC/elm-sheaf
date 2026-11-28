@@ -21,7 +21,9 @@ numbers are those of the npm package `elm-sheaf`.
   its contents, so a changed theme is never served from a stale cache.
 - `sheaf init` creates a site from a starter blog: a home page, a welcome post,
   an about page, a stylesheet with light and dark colour schemes, and a
-  workflow that deploys to GitHub Pages.
+  workflow that deploys to GitHub Pages. Its lists of posts show each post's
+  excerpt, its posts show their reading time, and its stylesheet styles
+  marked, inserted, deleted and numbered code lines.
 - The npm package `elm-sheaf` provides the command `sheaf`, also available as
   `elm-sheaf`, so `bunx elm-sheaf init my-blog` works without installing Sheaf
   first.

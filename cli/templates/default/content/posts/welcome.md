@@ -10,6 +10,11 @@ page with the Elm templates in `src/`, and checks every link while it does: a
 typed link such as [the about page](pages:about) fails the build if that page
 goes away.
 
+The home page shows each post up to a line holding only `::more`, as it shows
+these two paragraphs, with a link to the rest.
+
+::more
+
 ## What to edit first
 
 1. Set `siteUrl` in `sheaf.json` to the address the site will live at.
@@ -24,12 +29,16 @@ goes away.
 ## Code
 
 Code blocks with a language are highlighted when the site is built, so readers
-download no JavaScript:
+download no JavaScript. Options after the language mark lines, show inserted
+and deleted ones, and number them; this block's are
+`{2} del={4} ins={5} showLineNumbers`:
 
-```elm
+```elm {2} del={4} ins={5} showLineNumbers
+{-| Greets a reader by name. -}
 greet : String -> String
 greet name =
     "Hello, " ++ name ++ "!"
+    "Welcome, " ++ name ++ ", and thank you for reading this far down the page!"
 ```
 
 ## Older and newer posts

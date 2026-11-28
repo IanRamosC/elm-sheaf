@@ -13,6 +13,22 @@
  *     --accent    8.63      7.46
  *     --warning   8.52      7.36
  *
+ * Marked, inserted and deleted code lines sit under the highlighting theme's
+ * colours, so their backgrounds are measured against its tokens: the least
+ * contrast is with the comments, #6e7781 in github-light-default and #8b949e
+ * in github-dark-default. Light ones can barely differ from white, so the
+ * edge colour, a bar at the line's left and its sign, is what shows them.
+ *
+ *               comments on it   edge on it
+ *   light
+ *     --mark        4.51            4.83
+ *     --ins         4.51            5.04
+ *     --del         4.51            5.31
+ *   dark
+ *     --mark        4.98            6.06
+ *     --ins         5.12            6.19
+ *     --del         5.41            4.96
+ *
  * Recompute them after changing a colour.
  */
 :root {
@@ -23,6 +39,12 @@
   --muted: #595e66;
   --accent: #245f9e;
   --warning: #8f4a00;
+  --mark: #fffff2;
+  --mark-edge: #9a6700;
+  --ins: #fdfff8;
+  --ins-edge: #1a7f37;
+  --del: #fffefc;
+  --del-edge: #cf222e;
   --measure: 42rem;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -36,6 +58,12 @@
     --muted: #a2a7b0;
     --accent: #8ab8f0;
     --warning: #e9a65a;
+    --mark: #2a2512;
+    --mark-edge: #d29922;
+    --ins: #13271c;
+    --ins-edge: #3fb950;
+    --del: #2e181b;
+    --del-edge: #f85149;
   }
 }
 
@@ -83,6 +111,15 @@ a {
 
 .skip-link:focus {
   top: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .site-header {
@@ -210,17 +247,108 @@ pre {
   line-height: 1.5;
 }
 
-/* Shiki's documented CSS for dark themes; the light ones are inline. */
+/*
+ * Shiki's documented CSS for dark themes; the light ones are inline. Only the
+ * block takes the theme's background, so that marked lines show their own.
+ */
 @media (prefers-color-scheme: dark) {
   /* Shiki sets the light colours inline, which only !important overrides. */
+  .shiki {
+    background-color: var(--shiki-dark-bg) !important;
+  }
+
   .shiki,
   .shiki span {
     color: var(--shiki-dark) !important;
-    background-color: var(--shiki-dark-bg) !important;
     font-style: var(--shiki-dark-font-style) !important;
     font-weight: var(--shiki-dark-font-weight) !important;
     text-decoration: var(--shiki-dark-text-decoration) !important;
   }
+}
+
+/*
+ * Each line is an inline block at least as wide as the code, which is itself
+ * at least as wide as the block, so a line's background spans the scrolled
+ * width. Lines stay inline because the newlines between them already break
+ * the rows. The block's side padding moves onto the lines, and the left of it
+ * is the gutter for numbers and signs, which aren't selected with the code.
+ */
+pre.shiki {
+  padding-inline: 0;
+}
+
+.shiki code {
+  display: inline-block;
+  min-width: 100%;
+}
+
+.shiki .line {
+  display: inline-block;
+  position: relative;
+  min-width: 100%;
+  min-height: 1lh;
+  padding-inline: 1.25rem;
+  vertical-align: top;
+}
+
+.shiki :is(mark, ins, del).line {
+  color: inherit;
+  text-decoration: none;
+}
+
+mark.line {
+  background: var(--mark);
+  box-shadow: inset 3px 0 var(--mark-edge);
+}
+
+ins.line {
+  background: var(--ins);
+  box-shadow: inset 3px 0 var(--ins-edge);
+}
+
+del.line {
+  background: var(--del);
+  box-shadow: inset 3px 0 var(--del-edge);
+}
+
+/* The sign is the ::after, so that a numbered line has its number too. */
+.shiki :is(ins, del).line::after {
+  position: absolute;
+  left: 0.4rem;
+  user-select: none;
+}
+
+ins.line::after {
+  content: "+";
+  color: var(--ins-edge);
+}
+
+del.line::after {
+  content: "\2212";
+  color: var(--del-edge);
+}
+
+.line-numbers code {
+  counter-reset: line;
+}
+
+.line-numbers .line {
+  counter-increment: line;
+  padding-left: calc(1rem + 5ch);
+}
+
+.line-numbers .line::before {
+  content: counter(line);
+  position: absolute;
+  left: 0.5rem;
+  width: 3ch;
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
+}
+
+.line-numbers :is(ins, del).line::after {
+  left: calc(0.5rem + 3.75ch);
 }
 
 /* Posts */
@@ -241,32 +369,40 @@ pre {
   list-style: none;
 }
 
-.post-list li {
+.post-list > li {
   margin-bottom: 2rem;
 }
 
-.post-list h2 {
+.post-list > li > h2 {
   margin: 0;
 }
 
-.post-list time,
-.archive time {
+.post-list > li > time,
+.archive > li > time {
   color: var(--muted);
   font-size: 0.95rem;
 }
 
-.post-list p {
+.post-list > li > p {
   margin: 0.25rem 0 0;
 }
 
-.archive li {
+.excerpt > :first-child {
+  margin-top: 0.5rem;
+}
+
+.excerpt > :last-child {
+  margin-bottom: 0;
+}
+
+.archive > li {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1rem;
   margin-bottom: 0.5rem;
 }
 
-.archive time {
+.archive > li > time {
   min-width: 10rem;
 }
 

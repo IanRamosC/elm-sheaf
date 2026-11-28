@@ -75,9 +75,46 @@ describe("the default starter", () => {
 
   test("the welcome post has highlighted code and a callout", () => {
     const post = read("posts/welcome/index.html");
-    expect(post).toContain('<pre class="shiki"');
+    expect(post).toContain('<pre class="shiki line-numbers"');
     expect(post).toContain('<aside class="callout note">');
     expect(post).toContain('property="og:type" content="article"');
+  });
+
+  test("the welcome post's code marks, inserts and deletes lines", () => {
+    const post = read("posts/welcome/index.html");
+    expect(post).toContain('<mark class="line">');
+    expect(post).toContain('<ins class="line">');
+    expect(post).toContain('<del class="line">');
+  });
+
+  test("a post's byline has its reading time", () => {
+    expect(read("posts/welcome/index.html")).toMatch(
+      /<p class="byline">.*?<span>\d+ min read<\/span>.*?<\/p>/s,
+    );
+  });
+
+  test("the home page shows the welcome post's excerpt and a link to the rest", () => {
+    const index = read("index.html");
+    expect(index).toContain('<div class="excerpt"><p>This post is Markdown');
+    expect(index).not.toContain("What to edit first");
+    expect(index).toContain(
+      '<a href="/posts/welcome/">Read more<span class="visually-hidden"> about Welcome to your blog</span></a>',
+    );
+  });
+
+  test("a post without an excerpt or a summary is listed by its title alone", () => {
+    const older = read("index.html").match(
+      /<li><h2><a href="\/posts\/older\/">.*?<\/li>/s,
+    )?.[0];
+    expect(older).toBeDefined();
+    expect(older).not.toContain("Read more");
+    expect(older).not.toContain("<p>");
+  });
+
+  test("the archive lists titles only", () => {
+    const archive = read("archive/index.html");
+    expect(archive).not.toContain('class="excerpt"');
+    expect(archive).not.toContain("Read more");
   });
 
   test("the welcome post lists its sections", () => {
