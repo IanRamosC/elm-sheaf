@@ -34,6 +34,10 @@ renderingTests =
             \_ ->
                 Html.toString (Html.node "source" [ src "a.webm" ] [])
                     |> Expect.equal "<source src=\"a.webm\">"
+        , test "knows a void element written in capitals" <|
+            \_ ->
+                Html.toString (Html.node "BR" [] [])
+                    |> Expect.equal "<BR>"
         , test "renders nested children in order" <|
             \_ ->
                 Html.toString (div [] [ p [] [ text "a" ], p [] [ text "b" ] ])
@@ -56,6 +60,14 @@ escapingTests =
             \_ ->
                 Html.toString (div [ attribute "data-x" "He said \"hi\" & 'bye'" ] [])
                     |> Expect.equal "<div data-x=\"He said &quot;hi&quot; &amp; &#39;bye&#39;\"></div>"
+        , test "escapes an entity written in the text, so it shows as written" <|
+            \_ ->
+                Html.toString (text "&lt; means < and &amp; means &")
+                    |> Expect.equal "&amp;lt; means &lt; and &amp;amp; means &amp;"
+        , test "leaves text with nothing to escape as it is" <|
+            \_ ->
+                Html.toString (text "Plain words, déjà vu and 🌿")
+                    |> Expect.equal "Plain words, déjà vu and 🌿"
         , fuzz Fuzz.string "text never produces angle brackets" <|
             \s ->
                 Html.toString (text s)

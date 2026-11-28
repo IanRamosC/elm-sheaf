@@ -93,6 +93,8 @@ numbers are those of the npm package `elm-sheaf`.
   module has changed.
 - Reading Markdown is faster, most of all on large sites: checking the links
   of a 4000-post blog took about a minute and now takes milliseconds.
+- Rendering pages is faster: escaping text and telling void, raw-text and
+  heading elements apart take a fraction of the time they did.
 - A component named `more` is now `RESERVED COMPONENT`, since a `::more` line
   ends a document's excerpt.
 - Words after a code fence's language that aren't its line options, such as

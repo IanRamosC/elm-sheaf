@@ -340,7 +340,27 @@ withoutHeadingLinks html =
 
 isHeading : String -> Bool
 isHeading tag =
-    List.member tag [ "h1", "h2", "h3", "h4", "h5", "h6" ]
+    case tag of
+        "h1" ->
+            True
+
+        "h2" ->
+            True
+
+        "h3" ->
+            True
+
+        "h4" ->
+            True
+
+        "h5" ->
+            True
+
+        "h6" ->
+            True
+
+        _ ->
+            False
 
 
 dropHeadingLink : List Html -> List Html
@@ -460,13 +480,61 @@ isName isFirst isRest name =
 -}
 isRawTextElement : String -> Bool
 isRawTextElement tag =
-    List.member (String.toLower tag) [ "script", "style" ]
+    case String.toLower tag of
+        "script" ->
+            True
+
+        "style" ->
+            True
+
+        _ ->
+            False
 
 
 isVoidElement : String -> Bool
 isVoidElement tag =
-    List.member (String.toLower tag)
-        [ "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr" ]
+    case String.toLower tag of
+        "area" ->
+            True
+
+        "base" ->
+            True
+
+        "br" ->
+            True
+
+        "col" ->
+            True
+
+        "embed" ->
+            True
+
+        "hr" ->
+            True
+
+        "img" ->
+            True
+
+        "input" ->
+            True
+
+        "link" ->
+            True
+
+        "meta" ->
+            True
+
+        "source" ->
+            True
+
+        "track" ->
+            True
+
+        "wbr" ->
+            True
+
+        _ ->
+            False
 
 
 
@@ -548,28 +616,24 @@ document page =
         ]
 
 
+{-| Most text has nothing to escape, so it is returned as it is. The
+ampersands are replaced first, so the entities that follow are not escaped
+again.
+-}
 escape : String -> String
-escape =
-    String.concat << List.map escapeChar << String.toList
+escape string =
+    if String.any needsEscape string then
+        string
+            |> String.replace "&" "&amp;"
+            |> String.replace "<" "&lt;"
+            |> String.replace ">" "&gt;"
+            |> String.replace "\"" "&quot;"
+            |> String.replace "'" "&#39;"
+
+    else
+        string
 
 
-escapeChar : Char -> String
-escapeChar char =
-    case char of
-        '&' ->
-            "&amp;"
-
-        '<' ->
-            "&lt;"
-
-        '>' ->
-            "&gt;"
-
-        '"' ->
-            "&quot;"
-
-        '\'' ->
-            "&#39;"
-
-        _ ->
-            String.fromChar char
+needsEscape : Char -> Bool
+needsEscape char =
+    char == '&' || char == '<' || char == '>' || char == '"' || char == '\''
