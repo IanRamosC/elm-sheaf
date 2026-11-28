@@ -113,6 +113,15 @@ describe("parseMarkdown", () => {
     );
   });
 
+  test("parses a document the same way after others", () => {
+    const body =
+      "# Title\n\n| a |\n| - |\n| b |\n\n:::note{.x}\nText[^1]\n:::\n\n[^1]: Note\n";
+    const alone = parseMarkdown(documentWith(body));
+    parseMarkdown(documentWith("# Title\n\n:::open\n\n<b>raw</b>\n"));
+    parseMarkdown(documentWith("::leaf[label]{a=1 a=2}\n\n~~gone~~ www.x.com"));
+    expect(parseMarkdown(documentWith(body))).toStrictEqual(alone);
+  });
+
   test("gives repeated headings distinct GitHub-style ids", () => {
     const tree = parse("# Setup\n\n## Setup\n\n## *Fancy* `code` here\n");
     const ids = "children" in tree ? tree.children : [];
