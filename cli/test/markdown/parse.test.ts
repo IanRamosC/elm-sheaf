@@ -220,6 +220,17 @@ describe("parseMarkdown code options", () => {
     });
   });
 
+  test("reads the options of a tilde fence and of an indented fence", () => {
+    for (const markdown of [
+      "~~~elm {2}\na\nb\n~~~\n",
+      "   ```elm {2}\n   a\n   b\n   ```\n",
+    ]) {
+      expect(firstOfType(parse(markdown), "code")).toMatchObject({
+        options: { lines: [{ line: 2, kind: "mark" }], lineNumbers: false },
+      });
+    }
+  });
+
   test("reads the options after the language", () => {
     const code = firstOfType(
       parse("```elm {2} showLineNumbers\na\nb\n```\n"),
