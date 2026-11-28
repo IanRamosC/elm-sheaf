@@ -331,12 +331,14 @@ del.line {
 
 ins.line::after {
   content: "+";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is for browsers without alt text for generated content */
   content: "+" / "";
   color: var(--ins-edge);
 }
 
 del.line::after {
   content: "\2212";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is for browsers without alt text for generated content */
   content: "\2212" / "";
   color: var(--del-edge);
 }
@@ -352,6 +354,7 @@ del.line::after {
 
 .line-numbers .line::before {
   content: counter(line);
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is for browsers without alt text for generated content */
   content: counter(line) / "";
   position: absolute;
   left: 0.5rem;
