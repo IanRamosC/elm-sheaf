@@ -1,14 +1,25 @@
 import { execFile } from "node:child_process";
-import { access, constants, rm } from "node:fs/promises";
+import { access, constants, readFile, rename, rm } from "node:fs/promises";
 import { delimiter, join, relative } from "node:path";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import { ELM_NPM_VERSION } from "../init/project-files";
 import { err, ok, type Result } from "../result";
+import {
+  cachedOutput,
+  fingerprint,
+  removeRecord,
+  saveRecord,
+} from "./compile-cache";
 
 const REQUIRED_ELM_VERSION = "0.19.3";
 const INSTALL_HINT = `Install Elm ${REQUIRED_ELM_VERSION}: npm install --save-dev elm@${ELM_NPM_VERSION}`;
 const ENTRY_POINT = ".sheaf/gen/SheafMain.elm";
 const COMPILED_OUTPUT = ".sheaf/site.js";
+// `elm make` names its output by extension, so the temporary name keeps `.js`.
+const TEMPORARY_OUTPUT = `.sheaf/site.${process.pid}.tmp.js`;
+
+/** The Elm compiler Sheaf found, and the version it reported. */
+export type Elm = { path: string; version: string };
 
 type Execution = { exitCode: number; stdout: string; stderr: string };
 
@@ -96,6 +107,18 @@ async function firstExecutable(
 const ELM_NAMES =
   process.platform === "win32" ? ["elm.exe", "elm.cmd"] : ["elm"];
 
+/** The version each Elm reported, so `dev` asks it once, not on every rebuild. */
+const versions = new Map<string, string>();
+
+async function versionOf(elm: string, siteRoot: string): Promise<string> {
+  const known = versions.get(elm);
+  if (known !== undefined) return known;
+  const { stdout } = await run(elm, ["--version"], siteRoot);
+  const version = stdout.trim();
+  versions.set(elm, version);
+  return version;
+}
+
 /**
  * Finds Elm 0.19.3, looking for the site's own copy in `node_modules/.bin`
  * before `PATH` (`options.path` stands in for it, so tests need not change
@@ -104,7 +127,7 @@ const ELM_NAMES =
 export async function findElm(
   siteRoot: string,
   options: { path?: string } = {},
-): Promise<Result<string, Diagnostic[]>> {
+): Promise<Result<Elm, Diagnostic[]>> {
   const searchPath = options.path ?? process.env.PATH ?? "";
   const directories = [
     join(siteRoot, "node_modules/.bin"),
@@ -127,8 +150,7 @@ export async function findElm(
     ]);
   }
 
-  const { stdout } = await run(found, ["--version"], siteRoot);
-  const version = stdout.trim();
+  const version = await versionOf(found, siteRoot);
   if (version !== REQUIRED_ELM_VERSION) {
     return err([
       {
@@ -139,7 +161,7 @@ export async function findElm(
       },
     ]);
   }
-  return ok(found);
+  return ok({ path: found, version });
 }
 
 /** Elm writes messages as plain strings mixed with styled `{ string, … }` objects. */
@@ -201,26 +223,54 @@ function diagnosticsOf(report: ElmReport, siteRoot: string): Diagnostic[] {
 }
 
 /**
- * Compiles the generated entry point with `elm`, returning the path of the
- * JavaScript it wrote. `--optimize` is for `build`; `dev` leaves it off.
+ * Compiles the generated entry point with `elm`, returning the JavaScript.
+ * `--optimize` is for `build`; `dev` leaves it off. When nothing Elm reads
+ * has changed since the last successful compile, it returns that compile's
+ * output instead, with `cached` set. The code is returned rather than a path
+ * so that what runs is what was checked, even if another build replaces
+ * `site.js` meanwhile.
  */
 export async function compileElm(
   siteRoot: string,
-  options: { elm: string; optimize: boolean },
-): Promise<Result<string, Diagnostic[]>> {
+  options: { elm: Elm; optimize: boolean },
+): Promise<Result<{ code: string; cached: boolean }, Diagnostic[]>> {
+  const currentFingerprint = await fingerprint(siteRoot, {
+    elmVersion: options.elm.version,
+    optimize: options.optimize,
+  });
+  if (currentFingerprint !== undefined) {
+    const code = await cachedOutput(
+      siteRoot,
+      COMPILED_OUTPUT,
+      currentFingerprint,
+    );
+    if (code !== undefined) return ok({ code, cached: true });
+  }
+
+  // `elm make` leaves the old output in place when it fails; remove it, and
+  // the record of it, first so nothing can run a site that no longer matches
+  // its source.
+  await removeRecord(siteRoot);
+  await rm(join(siteRoot, COMPILED_OUTPUT), { force: true });
   const args = [
     "make",
     ENTRY_POINT,
     "--output",
-    COMPILED_OUTPUT,
+    TEMPORARY_OUTPUT,
     "--report=json",
     ...(options.optimize ? ["--optimize"] : []),
   ];
-  // `elm make` leaves the old output in place when it fails; remove it first
-  // so nothing can run a site that no longer matches its source.
-  await rm(join(siteRoot, COMPILED_OUTPUT), { force: true });
-  const { exitCode, stderr } = await run(options.elm, args, siteRoot);
-  if (exitCode === 0) return ok(join(siteRoot, COMPILED_OUTPUT));
+  const { exitCode, stderr } = await run(options.elm.path, args, siteRoot);
+  if (exitCode === 0) {
+    const temporary = join(siteRoot, TEMPORARY_OUTPUT);
+    const code = await readFile(temporary, "utf8");
+    await rename(temporary, join(siteRoot, COMPILED_OUTPUT));
+    if (currentFingerprint !== undefined) {
+      await saveRecord(siteRoot, currentFingerprint, code);
+    }
+    return ok({ code, cached: false });
+  }
+  await rm(join(siteRoot, TEMPORARY_OUTPUT), { force: true });
 
   let report: ElmReport;
   try {

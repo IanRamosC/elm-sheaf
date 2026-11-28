@@ -157,7 +157,7 @@ export async function build(
     optimize: options.optimize,
   });
   if (!compiled.ok) return compiled;
-  timings?.step("Compile Elm");
+  timings?.step(compiled.value.cached ? "Compile Elm (cached)" : "Compile Elm");
 
   const request = encodeRequest(
     {
@@ -170,7 +170,7 @@ export async function build(
     slugTable(documents.value),
     stylesheets,
   );
-  const ran = await runElm(compiled.value, request, options.log);
+  const ran = await runElm(compiled.value.code, request, options.log);
   if (!ran.ok) return ran;
 
   const response = ran.value;

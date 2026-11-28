@@ -24,9 +24,10 @@ test(
     expect(exitCode).toBe(0);
     expect(stdout).toMatch(/^Cold build: +\d+ ms$/m);
     expect(stdout).toMatch(/^Warm median \(1 run\): +\d+ ms$/m);
+    // The warm build reuses the cold one's compiled Elm.
     for (const step of [
       "Read content",
-      "Compile Elm",
+      "Compile Elm \\(cached\\)",
       "Render",
       "Write dist/",
     ]) {

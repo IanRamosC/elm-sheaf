@@ -136,7 +136,11 @@ function report(cold: Step[], warm: Step[][]): void {
       median(warm.map(total)),
     ],
   ];
-  const names = cold.map(({ name }) => name).filter((name) => name !== "Total");
+  // From the warm runs, whose step names can differ from the cold one's, such
+  // as `Compile Elm (cached)`.
+  const names = [...new Set(warm.flat().map(({ name }) => name))].filter(
+    (name) => name !== "Total",
+  );
   const steps: [string, number][] = names.map((name) => [
     name,
     median(warm.map((run) => run.find((step) => step.name === name)?.ms ?? 0)),

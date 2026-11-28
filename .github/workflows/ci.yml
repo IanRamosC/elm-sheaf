@@ -61,6 +61,22 @@ jobs:
         working-directory: cli
         run: bun test
 
+      # The second build reuses the compiled Elm; it must write what a build
+      # without .sheaf/ writes.
+      - name: Compare a cached build with a fresh one
+        if: runner.os == 'Linux'
+        run: |
+          site="$RUNNER_TEMP/starter"
+          sheaf=(bun "$PWD/cli/src/index.ts")
+          "${sheaf[@]}" init "$site" --local "$PWD"
+          cd "$site"
+          "${sheaf[@]}" build
+          "${sheaf[@]}" build --timings | grep 'Compile Elm (cached)'
+          mv dist "$RUNNER_TEMP/cached-dist"
+          rm -rf .sheaf
+          "${sheaf[@]}" build
+          diff -r "$RUNNER_TEMP/cached-dist" dist
+
       - name: Test the Elm package
         run: elm-test-rs
 

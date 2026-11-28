@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { format } from "node:util";
 import { createContext, runInContext } from "node:vm";
 import type { Diagnostic } from "../diagnostics/diagnostic";
@@ -61,11 +60,10 @@ type Outcome = Result<Response, Diagnostic[]>;
  * it has ended, a worker that is still running schedules nothing more.
  */
 export async function runElm(
-  compiledJs: string,
+  code: string,
   request: Request,
   log: (line: string) => void,
 ): Promise<Outcome> {
-  const code = await readFile(compiledJs, "utf8");
   let finished = false;
 
   return new Promise((resolve, reject) => {
@@ -111,7 +109,7 @@ export async function runElm(
     });
 
     try {
-      runInContext(code, context, { filename: compiledJs });
+      runInContext(code, context, { filename: "site.js" });
       const worker: ElmWorker = context.Elm.SheafMain.init();
       worker.ports.sheafResponse.subscribe((value) => {
         const response = decodeResponse(value);

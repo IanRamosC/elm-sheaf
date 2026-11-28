@@ -15,7 +15,7 @@ import { listContentFiles } from "../../src/content/files";
 import { loadContent, readContentFiles } from "../../src/content/load";
 import { slugTable } from "../../src/content/slug";
 import { renderDiagnostic } from "../../src/diagnostics/render";
-import { compileElm, findElm } from "../../src/elm/compile";
+import { compileElm, type Elm, findElm } from "../../src/elm/compile";
 import { generateElm } from "../../src/elm/generate";
 import { assignValueNames } from "../../src/elm/names";
 import {
@@ -101,15 +101,9 @@ function respondingWorker(body: string): string {
   })(this);`;
 }
 
-function compiledFile(source: string): string {
-  const path = join(scratchDirectory(), "site.js");
-  writeFileSync(path, source);
-  return path;
-}
-
 describe("runElm", () => {
   test("collects console output and still responds", async () => {
-    const path = compiledFile(`(function (scope) {
+    const code = `(function (scope) {
       scope.Elm = {
         SheafMain: {
           init: function () {
@@ -125,18 +119,18 @@ describe("runElm", () => {
           },
         },
       };
-    })(this);`);
+    })(this);`;
 
     const lines: string[] = [];
 
-    const result = await runElm(path, emptyRequest, (line) => lines.push(line));
+    const result = await runElm(code, emptyRequest, (line) => lines.push(line));
 
     expect(result).toEqual({ ok: true, value: emptyResponse });
     expect(lines).toEqual(["warn: Compiled in DEV mode.", "starting"]);
   });
 
   test("schedules nothing for a worker that keeps running after it responded", async () => {
-    const path = compiledFile(`(function (scope) {
+    const code = `(function (scope) {
       scope.Elm = {
         SheafMain: {
           init: function () {
@@ -155,11 +149,11 @@ describe("runElm", () => {
           },
         },
       };
-    })(this);`);
+    })(this);`;
     const hostSetTimeout = spyOn(globalThis, "setTimeout");
 
     try {
-      await runElm(path, emptyRequest, () => {});
+      await runElm(code, emptyRequest, () => {});
 
       const delays = hostSetTimeout.mock.calls.map(([, delay]) => delay);
       expect(delays).not.toContain(AFTER_RESPONSE_DELAY_MS);
@@ -169,17 +163,17 @@ describe("runElm", () => {
   });
 
   test("gives the worker the timers Elm's scheduler uses", async () => {
-    const path = compiledFile(
-      respondingWorker("setTimeout(function () {}, 0); clearTimeout(0);"),
+    const code = respondingWorker(
+      "setTimeout(function () {}, 0); clearTimeout(0);",
     );
 
-    const result = await runElm(path, emptyRequest, () => {});
+    const result = await runElm(code, emptyRequest, () => {});
 
     expect(result.ok).toBe(true);
   });
 
   test("reports an exception thrown while sending as a runtime error", async () => {
-    const path = compiledFile(`(function (scope) {
+    const code = `(function (scope) {
       scope.Elm = {
         SheafMain: {
           init: function () {
@@ -192,9 +186,9 @@ describe("runElm", () => {
           },
         },
       };
-    })(this);`);
+    })(this);`;
 
-    const result = await runElm(path, emptyRequest, () => {});
+    const result = await runElm(code, emptyRequest, () => {});
 
     expect(result).toEqual({
       ok: false,
@@ -210,7 +204,7 @@ describe("runElm", () => {
   });
 
   test("reports an exception thrown later, from a timer callback", async () => {
-    const path = compiledFile(`(function (scope) {
+    const code = `(function (scope) {
       scope.Elm = {
         SheafMain: {
           init: function () {
@@ -229,9 +223,9 @@ describe("runElm", () => {
           },
         },
       };
-    })(this);`);
+    })(this);`;
 
-    const result = await runElm(path, emptyRequest, () => {});
+    const result = await runElm(code, emptyRequest, () => {});
 
     expect(result.ok).toBe(false);
     if (result.ok) return;
@@ -240,7 +234,7 @@ describe("runElm", () => {
   });
 
   test("does not keep the process alive for timers left pending", async () => {
-    const path = compiledFile(`(function (scope) {
+    const code = `(function (scope) {
       scope.Elm = {
         SheafMain: {
           init: function () {
@@ -259,9 +253,9 @@ describe("runElm", () => {
           },
         },
       };
-    })(this);`);
+    })(this);`;
     const script = `import { runElm } from ${JSON.stringify(join(import.meta.dir, "../../src/elm/run"))};
-      await runElm(${JSON.stringify(path)}, ${JSON.stringify(emptyRequest)});`;
+      await runElm(${JSON.stringify(code)}, ${JSON.stringify(emptyRequest)});`;
     const started = Date.now();
 
     const child = Bun.spawn([process.execPath, "-e", script]);
@@ -273,7 +267,7 @@ describe("runElm", () => {
   }, 40_000);
 
   test("treats a response that is not in the protocol as a bug", async () => {
-    const path = compiledFile(`(function (scope) {
+    const code = `(function (scope) {
       scope.Elm = {
         SheafMain: {
           init: function () {
@@ -287,9 +281,9 @@ describe("runElm", () => {
           },
         },
       };
-    })(this);`);
+    })(this);`;
 
-    await expect(runElm(path, emptyRequest, () => {})).rejects.toThrow(
+    await expect(runElm(code, emptyRequest, () => {})).rejects.toThrow(
       "pages must be a list",
     );
   });
@@ -321,7 +315,10 @@ describe("findElm", () => {
 
     const found = await findElm(siteRoot, { path: pathDirectory });
 
-    expect(found).toEqual({ ok: true, value: projectElm });
+    expect(found).toEqual({
+      ok: true,
+      value: { path: projectElm, version: "0.19.3" },
+    });
   });
 
   test("falls back to PATH", async () => {
@@ -330,7 +327,10 @@ describe("findElm", () => {
 
     const found = await findElm(scratchDirectory(), { path: pathDirectory });
 
-    expect(found).toEqual({ ok: true, value: globalElm });
+    expect(found).toEqual({
+      ok: true,
+      value: { path: globalElm, version: "0.19.3" },
+    });
   });
 
   test.skipIf(process.platform !== "win32")(
@@ -343,7 +343,10 @@ describe("findElm", () => {
 
       const found = await findElm(siteRoot, { path: "" });
 
-      expect(found).toEqual({ ok: true, value: elmCmd });
+      expect(found).toEqual({
+        ok: true,
+        value: { path: elmCmd, version: "0.19.3" },
+      });
     },
   );
 
@@ -436,7 +439,7 @@ async function generateSite(siteRoot: string): Promise<Request> {
   );
 }
 
-async function realElm(siteRoot: string): Promise<string> {
+async function realElm(siteRoot: string): Promise<Elm> {
   const found = await findElm(siteRoot);
   if (!found.ok) throw new Error("these tests need Elm 0.19.3 on PATH");
   return found.value;
@@ -454,7 +457,7 @@ describe("a Sheaf site", () => {
       expect(compiled.ok).toBe(true);
       if (!compiled.ok) return;
       const lines: string[] = [];
-      const ran = await runElm(compiled.value, request, (line) =>
+      const ran = await runElm(compiled.value.code, request, (line) =>
         lines.push(line),
       );
 

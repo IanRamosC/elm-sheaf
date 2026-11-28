@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import {
   chmodSync,
   cpSync,
@@ -12,6 +12,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { type BuildOptions, build } from "../src/build";
 import { hashedPath } from "../src/emit/fingerprint";
@@ -1195,4 +1196,102 @@ describe("the routes fixture", () => {
     },
     SLOW,
   );
+});
+
+/** Every file under `dir` with its bytes, to compare two builds. */
+function contentsUnder(dir: string): Map<string, Buffer> {
+  return new Map(
+    filesUnder(dir).map((path) => [path, readFileSync(join(dir, path))]),
+  );
+}
+
+describe("the Elm compile cache", () => {
+  /** Edits a file of the site, or one outside it given an absolute path. */
+  function editFile(
+    root: string,
+    path: string,
+    edit: (text: string) => string,
+  ) {
+    const absolute = resolve(root, path);
+    writeFileSync(absolute, edit(readFileSync(absolute, "utf8")));
+  }
+
+  const outsideDirectory = join(tmpdir(), `sheaf-outside-${process.pid}`);
+  afterAll(() => rmSync(outsideDirectory, { recursive: true, force: true }));
+
+  /** Puts a module outside the site, in a source directory `elm.json` names by its absolute path. */
+  function addOutsideModule(root: string): void {
+    mkdirSync(outsideDirectory, { recursive: true });
+    writeFileSync(
+      join(outsideDirectory, "Outside.elm"),
+      "module Outside exposing (answer)\n\n\nanswer =\n    42\n",
+    );
+    editFile(root, "elm.json", (text) => {
+      const elmJson = JSON.parse(text);
+      elmJson["source-directories"].push(outsideDirectory);
+      return JSON.stringify(elmJson, null, 2);
+    });
+  }
+
+  const changes: [string, (root: string) => void, Partial<BuildOptions>?][] = [
+    ["nothing", () => {}],
+    [
+      "an Elm file in src/",
+      (root) =>
+        editFile(root, "src/Site.elm", (text) =>
+          text.replace("Test site", "Another site"),
+        ),
+    ],
+    ["elm.json", (root) => editFile(root, "elm.json", (text) => `${text}\n`)],
+    [
+      "the content",
+      (root) =>
+        writeFileSync(
+          join(root, "content/posts/2026-11-24-second.md"),
+          "---\ntitle: Second\n---\n\nMore.\n",
+        ),
+    ],
+    ["--optimize", () => {}, { optimize: false }],
+    [
+      "a module in an absolute source directory",
+      (root) =>
+        editFile(root, join(outsideDirectory, "Outside.elm"), (text) =>
+          text.replace("42", "43"),
+        ),
+    ],
+    ["site.js, deleted", (root) => rmSync(join(root, ".sheaf/site.js"))],
+    [
+      "site.js, replaced",
+      (root) => editFile(root, ".sheaf/site.js", (text) => `${text}\n`),
+    ],
+    [
+      "compile.json, truncated",
+      (root) =>
+        editFile(root, ".sheaf/compile.json", (text) => text.slice(0, 5)),
+    ],
+  ];
+
+  for (const [what, change, overrides = {}] of changes) {
+    test(
+      `writes the same site as a fresh build after a change to ${what}`,
+      async () => {
+        const root = copyFixture("minimal");
+        addOutsideModule(root);
+        await build(root, options(root));
+        change(root);
+        clean(root);
+
+        const rebuilt = await build(root, options(root, overrides));
+        const incremental = contentsUnder(join(root, "dist"));
+        rmSync(join(root, ".sheaf"), { recursive: true });
+        clean(root);
+        const fresh = await build(root, options(root, overrides));
+
+        expect(titlesOf(rebuilt)).toEqual([]);
+        expect(titlesOf(fresh)).toEqual([]);
+        expect(incremental).toEqual(contentsUnder(join(root, "dist")));
+      },
+      SLOW,
+    );
+  }
 });

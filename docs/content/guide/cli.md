@@ -59,7 +59,8 @@ updates the caches in `.sheaf/cache/`, so it decodes every image `build` would.
 
 `--timings` follows a successful `build` or `check` with the time of each step.
 `Images and static files` includes listing the static files and fingerprinting
-the stylesheets, and `check` has no `Write dist/` step. Nothing is printed
+the stylesheets, and `check` has no `Write dist/` step. The compile step is
+`Compile Elm (cached)` when the Elm compiler was skipped. Nothing is printed
 when the build fails.
 
 ```text
@@ -115,6 +116,15 @@ steps.
   `source-directories`, and `package.json` depends on the clone's `cli` folder.
   It's for working on Sheaf itself, and for trying it before the first release,
   when it's the only way to make a site that builds.
+
+## The `.sheaf/` folder
+
+`build`, `check` and `dev` keep what they generate and cache in `.sheaf/` in
+the site's folder: the Elm modules made from the content in `.sheaf/gen/`, the
+compiled site, encoded images and highlighted code. A rebuild skips the Elm
+compiler when no Elm file, `elm.json` or generated module has changed since
+the last successful compile. Nothing in `.sheaf/` needs keeping: delete it for
+a fresh build, which writes the same site.
 
 ## Exit codes
 
