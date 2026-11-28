@@ -19,6 +19,15 @@ import {
 
 const ENTRY = join(import.meta.dir, "../src/index.ts");
 const SLOW = 60_000;
+const STEPS = [
+  "Read content",
+  "Parse Markdown",
+  "Highlight code",
+  "Images and static files",
+  "Compile Elm",
+  "Render",
+  "Write dist/",
+];
 
 async function sheaf(args: string[], cwd: string) {
   const child = Bun.spawn([process.execPath, ENTRY, ...args], {
@@ -106,6 +115,40 @@ describe("sheaf", () => {
 
       expect(exitCode).toBe(0);
       expect(stdout).toMatch(/Built 1 page in \d+\.\d+s/);
+    },
+    SLOW,
+  );
+
+  test(
+    "build --timings lists every step after the summary, and only then",
+    async () => {
+      const root = copyFixture("minimal");
+
+      const timed = await sheaf(["build", "--timings"], root);
+      const plain = await sheaf(["build"], root);
+
+      expect(timed.exitCode).toBe(0);
+      const summary = timed.stdout.search(/Built 1 page in/);
+      for (const step of STEPS) {
+        expect(timed.stdout.indexOf(step)).toBeGreaterThan(summary);
+      }
+      expect(timed.stdout).toMatch(/^Total +\d+ ms$/m);
+      for (const step of STEPS) expect(plain.stdout).not.toContain(step);
+    },
+    SLOW,
+  );
+
+  test(
+    "check --timings has no Write dist/ step",
+    async () => {
+      const { stdout, exitCode } = await sheaf(
+        ["check", "--timings"],
+        fixturePath("minimal"),
+      );
+
+      expect(exitCode).toBe(0);
+      expect(stdout).toContain("Compile Elm");
+      expect(stdout).not.toContain("Write dist/");
     },
     SLOW,
   );
@@ -271,6 +314,8 @@ describe("sheaf", () => {
       ["build", "--local", "/repo"],
       ["init", "site", "--drafts"],
       ["init", "site", "--port", "1"],
+      ["init", "site", "--timings"],
+      ["dev", "--timings"],
       ["init"],
       ["init", "one", "two"],
     ]) {

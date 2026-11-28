@@ -8,6 +8,7 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Added
 
+- `sheaf build --timings` and `sheaf check --timings` show how long each build step took.
 - Code fences can mark lines (`{1,3-5}`), show inserted and deleted lines
   (`ins={4}`, `del={2}`) and number them (`showLineNumbers`).
 - Templates get a document's word count and `Document.readingTime`.

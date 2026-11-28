@@ -8,14 +8,15 @@ description: Every sheaf command and option, and every diagnostic Sheaf can repo
 Usage: sheaf <command> [options]
 
 Commands:
-  sheaf build [--drafts] [--site-url <url>]   Render the site into dist/
-  sheaf check [--drafts] [--site-url <url>]   Run every build stage without writing dist/
-  sheaf dev [--port <n>]                      Serve the site with drafts, rebuilding on every change
-  sheaf init <folder> [--local <path>]        Create a site in an empty or new folder
+  sheaf build [--drafts] [--site-url <url>] [--timings]   Render the site into dist/
+  sheaf check [--drafts] [--site-url <url>] [--timings]   Run every build stage without writing dist/
+  sheaf dev [--port <n>]                                  Serve the site with drafts, rebuilding on every change
+  sheaf init <folder> [--local <path>]                    Create a site in an empty or new folder
 
 Options:
   --drafts          Include drafts and documents dated in the future
   --site-url <url>  Use this siteUrl instead of the one in sheaf.json
+  --timings         Show how long each build step took
   --port <n>        Serve on this port instead of the first free one from 4000
   --local <path>    Use a checkout of the Sheaf repository instead of the published packages
   -h, --help        Show this help
@@ -41,6 +42,8 @@ moment the build starts.
 - `--drafts` includes them.
 - `--site-url <url>` builds for this address instead of `siteUrl` in
   `sheaf.json`. It's checked the same way, and a bad value is `BAD CONFIG`.
+- `--timings` prints how long each step took, after the summary line. See
+  [Build timings](#build-timings).
 
 It prints `Built 7 pages in 0.8s` when it succeeds, or
 `Built 7 pages and 2 redirects in 0.8s` when documents have aliases.
@@ -48,8 +51,29 @@ It prints `Built 7 pages in 0.8s` when it succeeds, or
 ## `sheaf check`
 
 Runs every stage of `sheaf build`, from reading `sheaf.json` to rendering the
-pages, without writing `dist/`, and takes the same options. It still updates
-the caches in `.sheaf/cache/`, so it decodes every image `build` would.
+pages, without writing `dist/`, and takes the same options, `--timings` among
+them. It still
+updates the caches in `.sheaf/cache/`, so it decodes every image `build` would.
+
+### Build timings
+
+`--timings` follows a successful `build` or `check` with the time of each step.
+`Images and static files` includes listing the static files and fingerprinting
+the stylesheets, and `check` has no `Write dist/` step. Nothing is printed
+when the build fails.
+
+```text
+Built 7 pages in 1.2s
+
+Read content               18 ms
+Parse Markdown             41 ms
+Highlight code             96 ms
+Images and static files     9 ms
+Compile Elm               765 ms
+Render                    122 ms
+Write dist/                35 ms
+Total                    1086 ms
+```
 
 ## `sheaf dev`
 

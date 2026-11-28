@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import packageJson from "../../package.json";
 import { build } from "../build";
 import { initSite } from "../init/init";
+import { createTimings, formatTimings } from "../timings";
 import { runDev } from "./dev";
 import { nextSteps, runtimeOf } from "./next-steps";
 import {
@@ -17,14 +18,15 @@ import { paint, supportsColour } from "./terminal";
 const HELP = `Usage: sheaf <command> [options]
 
 Commands:
-  sheaf build [--drafts] [--site-url <url>]   Render the site into dist/
-  sheaf check [--drafts] [--site-url <url>]   Run every build stage without writing dist/
-  sheaf dev [--port <n>]                      Serve the site with drafts, rebuilding on every change
-  sheaf init <folder> [--local <path>]        Create a site in an empty or new folder
+  sheaf build [--drafts] [--site-url <url>] [--timings]   Render the site into dist/
+  sheaf check [--drafts] [--site-url <url>] [--timings]   Run every build stage without writing dist/
+  sheaf dev [--port <n>]                                  Serve the site with drafts, rebuilding on every change
+  sheaf init <folder> [--local <path>]                    Create a site in an empty or new folder
 
 Options:
   --drafts          Include drafts and documents dated in the future
   --site-url <url>  Use this siteUrl instead of the one in sheaf.json
+  --timings         Show how long each build step took
   --port <n>        Serve on this port instead of the first free one from 4000
   --local <path>    Use a checkout of the Sheaf repository instead of the published packages
   -h, --help        Show this help
@@ -84,12 +86,17 @@ function invocationOf(
   values: Values,
 ): Invocation | undefined {
   const [command, ...extra] = positionals;
-  const { drafts, "site-url": siteUrl, port, local } = values;
+  const { drafts, "site-url": siteUrl, port, local, timings } = values;
 
   if (command === "init") {
     const [folder, ...more] = extra;
     if (folder === undefined || more.length > 0) return undefined;
-    if (drafts !== undefined || siteUrl !== undefined || port !== undefined) {
+    if (
+      drafts !== undefined ||
+      siteUrl !== undefined ||
+      port !== undefined ||
+      timings !== undefined
+    ) {
       return undefined;
     }
     return { command, folder, local };
@@ -98,12 +105,18 @@ function invocationOf(
 
   if (command === "dev") {
     if (drafts !== undefined || siteUrl !== undefined) return undefined;
+    if (timings !== undefined) return undefined;
     if (port === undefined) return { command, port };
     const parsed = parsePort(port);
     return parsed === undefined ? undefined : { command, port: parsed };
   }
   if ((command === "build" || command === "check") && port === undefined) {
-    return { command, drafts: drafts === true, siteUrl };
+    return {
+      command,
+      drafts: drafts === true,
+      siteUrl,
+      timings: timings === true,
+    };
   }
   return undefined;
 }
@@ -118,6 +131,7 @@ function parseArguments(args: string[]) {
         "site-url": { type: "string" },
         port: { type: "string" },
         local: { type: "string" },
+        timings: { type: "boolean" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
       },
@@ -176,15 +190,20 @@ async function runInit(
   return 0;
 }
 
-type CommandOptions = { drafts: boolean; siteUrl: string | undefined };
+type CommandOptions = {
+  drafts: boolean;
+  siteUrl: string | undefined;
+  timings: boolean;
+};
 
 async function runCommand(
   command: Command,
-  { drafts, siteUrl }: CommandOptions,
+  { drafts, siteUrl, timings }: CommandOptions,
 ): Promise<number> {
   const siteRoot = process.cwd();
   const colour = supportsColour();
   const started = performance.now();
+  const stepTimings = timings ? createTimings() : undefined;
 
   const result = await build(siteRoot, {
     mode: drafts ? "drafts" : "production",
@@ -193,6 +212,7 @@ async function runCommand(
     optimize: true,
     ...(siteUrl === undefined ? {} : { siteUrl }),
     log: write,
+    ...(stepTimings && { timings: stepTimings }),
   });
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
 
@@ -205,6 +225,10 @@ async function runCommand(
     const { pages, redirects } = result.value;
     const summary = pagesSummary(pages, redirects);
     write(paint("green", `${verb} ${summary} in ${seconds}s`, colour));
+    if (stepTimings) {
+      write("");
+      for (const line of formatTimings(stepTimings.entries())) write(line);
+    }
     return 0;
   }
 

@@ -50,6 +50,7 @@ import {
 import { checkLinks } from "./markdown/links";
 import { parseMarkdown } from "./markdown/parse";
 import { collect, err, ok, type Result } from "./result";
+import type { Timings } from "./timings";
 
 export type BuildOptions = {
   mode: BuildMode;
@@ -63,6 +64,8 @@ export type BuildOptions = {
   siteUrl?: string;
   /** Receives what the Elm worker logs, as it logs it. */
   log: (line: string) => void;
+  /** Receives the duration of each stage as it ends. */
+  timings?: Timings;
 };
 
 export type BuildSuccess = {
@@ -82,6 +85,7 @@ export async function build(
   siteRoot: string,
   options: BuildOptions,
 ): Promise<Result<BuildSuccess, Diagnostic[]>> {
+  const timings = options.timings;
   const config = await readConfig(siteRoot, options.siteUrl);
   if (!config.ok) return config;
   // The files sheaf.json names are part of the config, so they are read first.
@@ -115,11 +119,14 @@ export async function build(
     generateElm(collections, documents.value, names.value),
   );
 
+  timings?.step("Read content");
+
   const parsed = parseDocuments(
     documents.value,
     await listContentFiles(siteRoot),
   );
   if (!parsed.ok) return parsed;
+  timings?.step("Parse Markdown");
 
   const highlighted = await highlightDocuments(
     siteRoot,
@@ -128,6 +135,7 @@ export async function build(
     parsed.value,
   );
   if (!highlighted.ok) return highlighted;
+  timings?.step("Highlight code");
 
   const imaged = await resolveDocumentImages(
     siteRoot,
@@ -140,6 +148,7 @@ export async function build(
   if (!staticFiles.ok) return staticFiles;
   const { stylesheets, copies } = await stylesheetCopies(staticFiles.value);
   const staticOutputs = [...staticFiles.value, ...copies];
+  timings?.step("Images and static files");
 
   const elm = await findElm(siteRoot);
   if (!elm.ok) return elm;
@@ -148,6 +157,7 @@ export async function build(
     optimize: options.optimize,
   });
   if (!compiled.ok) return compiled;
+  timings?.step("Compile Elm");
 
   const request = encodeRequest(
     {
@@ -179,8 +189,10 @@ export async function build(
   }
   const clashes = staticClashes(outputs, staticFiles.value, stylesheets);
   if (clashes.length > 0) return err(clashes);
+  timings?.step("Render");
   if (options.output !== undefined) {
     await writeSite(options.output, outputs, staticOutputs);
+    timings?.step("Write dist/");
   }
   const redirects = pages.filter(({ aliasOf }) => aliasOf !== undefined);
   return ok({
