@@ -43,7 +43,7 @@ export function parseCodeOptions(
     const braces = BRACES.exec(option);
     if (!braces?.[1]) {
       return problemHere(
-        `Expected lines in braces, such as \`${name.replace("…", "1,3-5")}\`, but found \`${option}\`.`,
+        `Expected lines in braces without spaces, such as \`${name.replace("…", "1,3-5")}\`, but found \`${option}\`.`,
       );
     }
     const listOffset = offset + option.indexOf("{") + 1;

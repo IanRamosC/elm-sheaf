@@ -154,7 +154,8 @@ export function parseMarkdown(
 
   /**
    * The options written after the fence's language, read from the source so
-   * that a problem is located at its column, even in a quote or a list.
+   * that a problem is located at its column, even in a quote or a list. An
+   * indented code block has no fence, so it has no options.
    */
   function codeOptionsOf(node: Code): CodeOptions {
     const { start } = node.position ?? missingPosition(node);
@@ -163,7 +164,9 @@ export function parseMarkdown(
     const fenceLine = document.body
       .slice(lineStart, lineEnd === -1 ? undefined : lineEnd)
       .trimEnd();
-    const metaStart = FENCE_BEFORE_META.exec(fenceLine)?.[0].length ?? 0;
+    const beforeMeta = FENCE_BEFORE_META.exec(fenceLine);
+    if (beforeMeta === null) return { lines: [], lineNumbers: false };
+    const metaStart = beforeMeta[0].length;
     const lineCount =
       node.value === "" ? 0 : node.value.split(/\r\n|\r|\n/).length;
     const options = parseCodeOptions(fenceLine.slice(metaStart), lineCount);

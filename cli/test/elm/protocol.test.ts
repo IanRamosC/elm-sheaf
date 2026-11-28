@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { embeddedFixtureModule } from "../../scripts/embed-protocol-fixtures";
 import type { SourceDocument } from "../../src/content/document";
 import { ContentFiles } from "../../src/content/files";
+import { countWords, textOf } from "../../src/content/words";
 import {
   type BuildInfo,
   decodeResponse,
@@ -192,6 +193,10 @@ describe("the all-nodes fixture tree", () => {
       );
       if (!resolved.ok) throw new Error(JSON.stringify(resolved.error));
       expect(resolved.value.tree).toEqual(fixtureDocument.tree);
+      expect(countWords(textOf(fixtureDocument.tree))).toBe(
+        fixtureDocument.wordCount,
+      );
+      expect(fixtureDocument.wordCount).toBe(32);
       expect(resolved.value.image).toEqual(fixtureDocument.image);
     } finally {
       rmSync(siteRoot, { recursive: true, force: true });

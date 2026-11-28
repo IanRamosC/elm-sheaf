@@ -211,6 +211,15 @@ describe("parseMarkdown code options", () => {
     });
   });
 
+  test("an indented code block has no options", () => {
+    expect(
+      firstOfType(parse("Intro.\n\n    let x = 1\n"), "code"),
+    ).toMatchObject({
+      value: "let x = 1",
+      options: noOptions,
+    });
+  });
+
   test("reads the options after the language", () => {
     const code = firstOfType(
       parse("```elm {2} showLineNumbers\na\nb\n```\n"),

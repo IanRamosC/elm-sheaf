@@ -63,6 +63,15 @@ describe("parseCodeOptions", () => {
     expect(problemOf("ins=4")).toMatchObject({ offset: 0, length: 5 });
   });
 
+  test("says that lines are written without spaces", () => {
+    expect(problemOf("{1, 3}")).toEqual({
+      message:
+        "Expected lines in braces without spaces, such as `{1,3-5}`, but found `{1,`.",
+      offset: 0,
+      length: 3,
+    });
+  });
+
   test("rejects line 0", () => {
     expect(problemOf("{2} ins={0}")).toMatchObject({ offset: 9, length: 1 });
   });

@@ -84,6 +84,8 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Changed
 
+- Words after a code fence's language that aren't its line options, such as
+  `title="app.js"`, are now `BAD CODE OPTIONS` instead of being ignored.
 - A path given to `Head.stylesheet` must now be a `.css` file under `static/`,
   or it is `UNKNOWN STYLESHEET`. A query string such as `/style.css?v=2` is no
   longer needed, since the link carries a hash of the file, and is no longer
