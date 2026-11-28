@@ -328,8 +328,8 @@ as nothing. An excerpt is shown on other pages, so its headings have no `id`
 and no link to themselves, and its footnote references are numbers without a
 link, with no footnotes below. A link to a heading of the same page, written
 as only a `#` and the heading's id, leads nowhere on a listing page, so keep
-those after `::more`. Put `::more` before the first section heading, so the excerpt reads
-as an introduction.
+those after `::more`. Put `::more` before the first section heading, so the
+excerpt reads as an introduction.
 
 There is one `::more` per document, on a line of its own, outside components,
 lists and quotes, and with no attributes or label; anything else is
