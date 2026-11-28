@@ -132,13 +132,47 @@ render context (Body tree) =
             Ok
                 { body = html
                 , excerpt =
+                    -- The body rendered these nodes without a problem, and the
+                    -- excerpt's scope only renders some of them more simply.
                     Maybe.map
                         (renderNodes { scope | inExcerpt = True } >> Result.withDefault [])
                         (excerptOf tree)
                 }
 
         ( _, problems ) ->
-            Err (Results.errors body ++ problems)
+            Err (List.foldl insertByPosition (Results.errors body) problems)
+
+
+{-| Puts a problem before the first one written after it. The body's problems
+keep the order they are rendered in, which puts footnotes last.
+-}
+insertByPosition : Problem -> List Problem -> List Problem
+insertByPosition problem problems =
+    case problems of
+        first :: rest ->
+            if startOf first <= startOf problem then
+                first :: insertByPosition problem rest
+
+            else
+                problem :: problems
+
+        [] ->
+            [ problem ]
+
+
+startOf : Problem -> ( Int, Int )
+startOf problem =
+    let
+        span : Span
+        span =
+            case problem of
+                UnresolvedLink link ->
+                    link.span
+
+                Located located ->
+                    located.span
+    in
+    ( span.start.line, span.start.column )
 
 
 
@@ -803,7 +837,7 @@ footnoteReference scope reference =
     case Dict.get (footnoteId reference.identifier) scope.footnotes of
         Just footnote ->
             if scope.inExcerpt then
-                Html.text (String.fromInt footnote.number)
+                Html.sup [] [ Html.text (String.fromInt footnote.number) ]
 
             else
                 Html.sup []

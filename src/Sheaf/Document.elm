@@ -33,7 +33,7 @@ import Sheaf.Ref exposing (Ref)
   - `excerpt` is the start of its body, up to a line holding only `::more`,
     or `Nothing` when it has none. It is meant for other pages, such as a
     listing, so its headings have no `id` or link to themselves, and its
-    footnote references are plain numbers.
+    footnote references are numbers without a link.
 
 -}
 type alias Document meta =

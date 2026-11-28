@@ -669,11 +669,28 @@ excerptTests =
             \_ ->
                 excerptOf (root [ paragraph [ text "one" ], LeafDirective { position = at 2, name = "more", attributes = [ ( "x", "1" ) ] } ])
                     |> Expect.equal (Err [ badMarker 2 "The `::more` that ends the excerpt takes no attributes and no label." ])
+        , test "a bad marker is reported among the body's problems, in the order they are written" <|
+            \_ ->
+                excerptOf
+                    (root
+                        [ paragraph [ sheafLink { collection = "posts", slug = "one", fragment = Nothing } ]
+                        , more 4
+                        , more 5
+                        , Paragraph { position = at 6, children = [ SheafLink { position = at 6, collection = "posts", slug = "two", fragment = Nothing, title = Nothing, children = [ text "link" ] } ] }
+                        ]
+                    )
+                    |> Expect.equal
+                        (Err
+                            [ UnresolvedLink { span = at 3, id = "posts/one" }
+                            , badMarker 5 "This document already has a `::more` at line 4."
+                            , UnresolvedLink { span = at 6, id = "posts/two" }
+                            ]
+                        )
         , test "a broken link before the marker is reported once" <|
             \_ ->
                 excerptOf (root [ paragraph [ sheafLink { collection = "posts", slug = "gone", fragment = Nothing } ], more 4 ])
                     |> Expect.equal (Err [ UnresolvedLink { span = at 3, id = "posts/gone" } ])
-        , test "a footnote reference is its number in the excerpt, and a link in the body" <|
+        , test "a footnote reference is its number without a link in the excerpt, and a link in the body" <|
             \_ ->
                 render (root [ paragraph [ text "a", reference "x" ], more 2, definition "x" "Note." ])
                     |> Expect.equal
@@ -683,7 +700,7 @@ excerptTests =
                                     ++ "<section data-footnotes class=\"footnotes\"><ol><li id=\"user-content-fn-x\"><p>Note."
                                     ++ backLink "x" 1
                                     ++ "</p></li></ol></section>"
-                            , excerpt = Just "<p>a1</p>"
+                            , excerpt = Just "<p>a<sup>1</sup></p>"
                             }
                         )
         , test "a heading in the excerpt has no id and no link to itself" <|
