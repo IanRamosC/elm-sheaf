@@ -65,6 +65,8 @@ encodeSegments path =
 {-| `String.toList` reads a lone low surrogate together with the UTF-16 unit
 before it, as one `Char` whose code is that unit's, so only that first unit is
 encoded and the surrogate after it is kept, like any character outside ASCII.
+A string that starts with one never ends `String.toList`, which is one reason
+the host rejects frontmatter with an unpaired surrogate before it reaches Elm.
 -}
 encodeChar : Char -> String
 encodeChar char =

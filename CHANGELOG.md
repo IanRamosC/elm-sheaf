@@ -110,7 +110,10 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Fixed
 
-- Text that holds an unpaired UTF-16 surrogate, which a YAML escape such as
-  `"\uDC00"` can write, is now escaped in full: a `<`, `&` or quote just before
-  one was written as it was. Tag, attribute and component names and URL schemes
-  with one are now rejected.
+- Frontmatter text with an unpaired UTF-16 surrogate, which a YAML escape such
+  as `"\uDC00"` writes and UTF-8 can't hold, is now `BAD FRONTMATTER` at the
+  key or value. A slug or field name starting with one could hang the build.
+- Text with an unpaired surrogate is now escaped in full: a `<`, `&` or quote
+  just before one was written as it was. A tag, attribute or component name
+  with one is rejected, a URL whose scheme has one is treated as relative, and
+  a site path encodes a character just before one.

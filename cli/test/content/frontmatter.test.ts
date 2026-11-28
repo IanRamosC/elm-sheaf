@@ -155,6 +155,45 @@ describe("splitFrontmatter", () => {
     expect(problem?.span?.start.line).toBeLessThanOrEqual(5);
   });
 
+  describe("an unpaired surrogate, which UTF-8 cannot hold", () => {
+    const unpaired = (line: number, column: number, unit: string) => ({
+      severity: "error",
+      title: "BAD FRONTMATTER",
+      message: `This text has an unpaired surrogate (\`${unit}\`), which can't be written as UTF-8.`,
+      sourcePath,
+      span: { start: { line, column } },
+    });
+
+    test("is reported in a value", () => {
+      expect(problems('---\nslug: "\\uDC00x"\n---\n')).toMatchObject([
+        unpaired(2, 7, "\\uDC00"),
+      ]);
+      expect(problems('---\ntitle: "\\uD800"\n---\n')).toMatchObject([
+        unpaired(2, 8, "\\uD800"),
+      ]);
+    });
+
+    test("is reported in a key", () => {
+      expect(problems('---\n"\\uDC00title": x\n---\n')).toMatchObject([
+        unpaired(2, 1, "\\uDC00"),
+      ]);
+    });
+
+    test("is reported in a nested list, once for each text", () => {
+      expect(
+        problems(
+          '---\ntags: [elm, "a\\uDFFFb"]\nauthor:\n  links: ["\\uDBFF"]\n---\n',
+        ),
+      ).toMatchObject([unpaired(2, 13, "\\uDFFF"), unpaired(4, 11, "\\uDBFF")]);
+    });
+
+    test("is not reported for a whole pair", () => {
+      expect(split('---\ntitle: "\\uD83D\\uDE00 and 😀"\n---\n').data).toEqual({
+        title: "😀 and 😀",
+      });
+    });
+  });
+
   test("rejects frontmatter that is not a mapping", () => {
     const [problem] = problems("---\n- a\n- b\n---\n");
 

@@ -132,6 +132,21 @@ function parseYaml(
   }
 
   const positions: FieldPosition[] = [];
+  const unpaired: Diagnostic[] = [];
+  const checkText = (node: unknown) => {
+    if (isScalar(node) && typeof node.value === "string" && node.range) {
+      const unit = unpairedSurrogate(node.value);
+      if (unit !== undefined) {
+        unpaired.push(
+          unpairedSurrogateDiagnostic(
+            sourcePath,
+            unit,
+            fileSpan(node.range[0], node.range[1]),
+          ),
+        );
+      }
+    }
+  };
   const record = (path: string, key: Node | null, value: Node | null) => {
     if (value?.range) {
       positions.push({
@@ -142,9 +157,11 @@ function parseYaml(
     }
   };
   const walk = (node: unknown, path: string) => {
+    checkText(node);
     if (isMap(node)) {
       for (const pair of node.items) {
         if (!isScalar(pair.key)) continue;
+        checkText(pair.key);
         const childPath = joinPath(path, String(pair.key.value));
         record(childPath, pair.key, pair.value as Node | null);
         walk(pair.value, childPath);
@@ -158,6 +175,7 @@ function parseYaml(
     }
   };
   walk(root, "");
+  if (unpaired.length > 0) return err(unpaired);
 
   return ok({ data: document.toJS() as Record<string, unknown>, positions });
 }
@@ -196,4 +214,38 @@ function badFrontmatter(
     span: at,
     ...(hint === undefined ? {} : { hint }),
   };
+}
+
+/**
+ * The first UTF-16 unit of `text` that is half of a surrogate pair without the
+ * other half, written as a JavaScript escape, such as `\uDC00`. YAML's
+ * `"\uDC00"` writes one; UTF-8 has no way to hold it.
+ */
+function unpairedSurrogate(text: string): string | undefined {
+  if (text.isWellFormed()) return undefined;
+  for (let index = 0; index < text.length; index++) {
+    const unit = text.charCodeAt(index);
+    const isHigh = unit >= 0xd800 && unit <= 0xdbff;
+    const isLow = unit >= 0xdc00 && unit <= 0xdfff;
+    const next = text.charCodeAt(index + 1);
+    if (isHigh && next >= 0xdc00 && next <= 0xdfff) {
+      index += 1;
+    } else if (isHigh || isLow) {
+      return `\\u${unit.toString(16).toUpperCase()}`;
+    }
+  }
+  return undefined;
+}
+
+function unpairedSurrogateDiagnostic(
+  sourcePath: string,
+  unit: string,
+  at: Span,
+): Diagnostic {
+  return badFrontmatter(
+    sourcePath,
+    `This text has an unpaired surrogate (\`${unit}\`), which can't be written as UTF-8.`,
+    at,
+    "Write the character itself, such as `😀`, or both halves of its pair, such as `\\uD83D\\uDE00`.",
+  );
 }

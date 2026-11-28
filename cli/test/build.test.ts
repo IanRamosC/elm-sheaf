@@ -90,6 +90,28 @@ describe("build", () => {
     SLOW,
   );
 
+  test("ends with BAD FRONTMATTER for frontmatter with unpaired surrogates", async () => {
+    const root = copyFixture("minimal");
+    const write = (name: string, frontmatter: string) =>
+      writeFileSync(
+        join(root, "content/posts", name),
+        `---\n${frontmatter}\n---\n\nHi.\n`,
+      );
+    write("a.md", 'title: A\nslug: "\\uDC00x"');
+    write("b.md", 'title: "\\uD800"');
+    write("c.md", 'title: C\n"\\uDC00title": x');
+    write("d.md", 'title: D\ntags: [elm, ["\\uDC00"]]');
+
+    const result = await build(root, options(root));
+
+    expect(titlesOf(result)).toEqual([
+      "BAD FRONTMATTER",
+      "BAD FRONTMATTER",
+      "BAD FRONTMATTER",
+      "BAD FRONTMATTER",
+    ]);
+  }, 20_000);
+
   describe("robots.txt", () => {
     const sitemapLine = "Sitemap: https://example.com/blog/sitemap.xml";
 

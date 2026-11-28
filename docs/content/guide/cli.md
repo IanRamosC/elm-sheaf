@@ -186,7 +186,7 @@ titles.
 | `BAD COLLECTION NAME` | A folder in `content/` isn't a valid collection name, or is a URL scheme such as `http`. |
 | `MISPLACED DOCUMENT` | A Markdown file isn't `<name>.md` or `<name>/index.md` directly inside a collection folder. |
 | `UNKNOWN COLLECTION` | A folder in `content/` that no route or feed uses, or a `Collection.named` with no folder. |
-| `BAD FRONTMATTER` | The frontmatter isn't valid YAML of `key: value` lines, a reserved key such as `date` or `image` has an invalid value, or a field your decoder reads has the wrong type or fails its validation. |
+| `BAD FRONTMATTER` | The frontmatter isn't valid YAML of `key: value` lines, a reserved key such as `date` or `image` has an invalid value, or a field your decoder reads has the wrong type or fails its validation, or a key or value holds an unpaired surrogate such as `"\uDC00"`, which UTF-8 can't hold. |
 | `UNKNOWN FIELD` | A frontmatter key the collection's decoder doesn't declare. |
 | `MISSING FIELD` | A `required` field is missing. |
 | `BAD SLUG` | A file or folder name can't become a URL path segment; set `slug` to fix it. |
