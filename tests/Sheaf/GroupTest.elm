@@ -146,6 +146,12 @@ groupedByTests =
                     |> render [ tagRoute ]
                     |> bodyAt "tags/elm/index.html"
                     |> Expect.equal (Just "Elm | c b a | 1/1 | -")
+        , test "a document lists once in a group it joins by two spellings" <|
+            \_ ->
+                request [ tagged "a" 1 [ "Elm", "elm" ], tagged "b" 2 [ "elm" ] ]
+                    |> render [ tagRoute ]
+                    |> bodyAt "tags/elm/index.html"
+                    |> Expect.equal (Just "elm | b a | 1/1 | -")
         , test "a tag only on a draft has no page" <|
             \_ ->
                 request [ tagged "a" 1 [ "Elm" ], draftTagged "secret" 2 [ "Secret" ] ]

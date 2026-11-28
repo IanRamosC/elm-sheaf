@@ -13,6 +13,7 @@ any of them writes no pages.
 
 import Dict exposing (Dict)
 import Json.Decode as Decode
+import Set
 import Sheaf.Internal.Compare as Compare
 import Sheaf.Internal.Protocol exposing (Diagnostic, Document, GroupSlug, Severity(..), Span)
 import Sheaf.Internal.Results as Results
@@ -141,17 +142,20 @@ collisionOf slug uses =
             Nothing
 
 
-uniqueBy : (a -> key) -> List a -> List a
+{-| The first item with each key, in order. A group can hold most of a site's
+documents, so the keys seen are kept in a set.
+-}
+uniqueBy : (a -> comparable) -> List a -> List a
 uniqueBy key items =
     List.foldl
         (\item ( seen, kept ) ->
-            if List.member (key item) seen then
+            if Set.member (key item) seen then
                 ( seen, kept )
 
             else
-                ( key item :: seen, item :: kept )
+                ( Set.insert (key item) seen, item :: kept )
         )
-        ( [], [] )
+        ( Set.empty, [] )
         items
         |> Tuple.second
         |> List.reverse

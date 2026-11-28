@@ -95,6 +95,8 @@ numbers are those of the npm package `elm-sheaf`.
   of a 4000-post blog took about a minute and now takes milliseconds.
 - Rendering pages is faster: escaping text and telling void, raw-text and
   heading elements apart take a fraction of the time they did.
+- Grouping documents by tag no longer slows down with the square of the number
+  of documents that share a tag.
 - A component named `more` is now `RESERVED COMPONENT`, since a `::more` line
   ends a document's excerpt.
 - Words after a code fence's language that aren't its line options, such as
