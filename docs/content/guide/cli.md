@@ -123,8 +123,10 @@ steps.
 the site's folder: the Elm modules made from the content in `.sheaf/gen/`, the
 compiled site, encoded images and highlighted code. A rebuild skips the Elm
 compiler when no Elm file, `elm.json` or generated module has changed since
-the last successful compile. Nothing in `.sheaf/` needs keeping: delete it for
-a fresh build, which writes the same site.
+the last successful compile. Elm packages are taken to be what their version
+in `elm.json` says, so a package edited by hand in Elm's own cache (`ELM_HOME`)
+isn't noticed. Nothing in `.sheaf/` needs keeping: delete it for a fresh
+build, which writes the same site.
 
 ## Exit codes
 

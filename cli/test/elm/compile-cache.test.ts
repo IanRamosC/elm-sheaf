@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
+  chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -217,7 +219,39 @@ describe("the Elm compile cache", () => {
         elmJson["source-directories"].push("missing");
       });
 
-      await expect(compileStep(root)).rejects.toThrow();
+      await expect(compileStep(root)).rejects.toThrow(
+        "MISSING SOURCE DIRECTORY",
+      );
+    },
+    SLOW,
+  );
+
+  test.skipIf(process.platform === "win32")(
+    "records nothing when a source file changes during the compile",
+    async () => {
+      const root = copyFixture("minimal");
+      await compileStep(root);
+      editFile(root, SITE_ELM, (text) =>
+        text.replace("Test site", "Another site"),
+      );
+      const found = await findElm(root);
+      if (!found.ok) throw new Error("these tests need Elm 0.19.3 on PATH");
+      const editingElm = join(scratchDirectory(), "elm");
+      writeFileSync(
+        editingElm,
+        `#!/bin/sh\n"${found.value.path}" "$@"\nstatus=$?\nprintf '\\n-- saved during the compile\\n' >> ${SITE_ELM}\nexit $status\n`,
+      );
+      chmodSync(editingElm, 0o755);
+
+      const compiled = await compileElm(root, {
+        elm: { ...found.value, path: editingElm },
+        optimize: true,
+      });
+
+      expect(compiled.ok && compiled.value.cached).toBe(false);
+      expect(existsSync(join(root, ".sheaf/compile.json"))).toBe(false);
+      expect(existsSync(join(root, ".sheaf/site.js"))).toBe(true);
+      expect(await compileStep(root)).toBe("Compile Elm");
     },
     SLOW,
   );

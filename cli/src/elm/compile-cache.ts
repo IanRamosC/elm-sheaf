@@ -27,7 +27,9 @@ type CompileRecord = { fingerprint: string; output: string };
  * contents of each `.elm` file under its `source-directories` and
  * `.sheaf/gen/` (listed or not), the Elm and Sheaf versions, the protocol
  * version and `--optimize`. Packages need no hashing: `elm.json` pins their
- * versions and a published version never changes.
+ * versions and a published version never changes. A package edited by hand
+ * under `ELM_HOME` therefore goes unnoticed; deleting `.sheaf/` compiles
+ * afresh.
  *
  * Inside a source directory, dotfiles, dot-directories, `node_modules` and
  * `elm-stuff` are skipped. It is `undefined` when something can't be read,
@@ -91,8 +93,12 @@ export async function saveRecord(
   };
   const path = join(siteRoot, RECORD);
   const temporary = `${path}.${process.pid}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(record)}\n`);
-  await rename(temporary, path);
+  try {
+    await writeFile(temporary, `${JSON.stringify(record)}\n`);
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true });
+  }
 }
 
 /** Forgets the last compile, before one that may fail. */

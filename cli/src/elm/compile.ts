@@ -222,6 +222,43 @@ function diagnosticsOf(report: ElmReport, siteRoot: string): Diagnostic[] {
   );
 }
 
+/** Reads the compiled JavaScript and renames it to `site.js`, leaving no temporary file behind. */
+async function moveIntoPlace(siteRoot: string): Promise<string> {
+  const temporary = join(siteRoot, TEMPORARY_OUTPUT);
+  try {
+    const code = await readFile(temporary, "utf8");
+    await rename(temporary, join(siteRoot, COMPILED_OUTPUT));
+    return code;
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+/**
+ * Records a compile only if the files still have the fingerprint taken before
+ * it: one that changed while Elm read them may not match what Elm compiled.
+ * Only an edit and its exact revert, both during one compile, go unnoticed.
+ * A record that can't be written costs the next build a compile, so it is
+ * not an error.
+ */
+async function recordCompile(
+  siteRoot: string,
+  before: string,
+  options: { elm: Elm; optimize: boolean },
+  code: string,
+): Promise<void> {
+  const after = await fingerprint(siteRoot, {
+    elmVersion: options.elm.version,
+    optimize: options.optimize,
+  });
+  if (after !== before) return;
+  try {
+    await saveRecord(siteRoot, before, code);
+  } catch {
+    // The next build compiles again.
+  }
+}
+
 /**
  * Compiles the generated entry point with `elm`, returning the JavaScript.
  * `--optimize` is for `build`; `dev` leaves it off. When nothing Elm reads
@@ -262,11 +299,9 @@ export async function compileElm(
   ];
   const { exitCode, stderr } = await run(options.elm.path, args, siteRoot);
   if (exitCode === 0) {
-    const temporary = join(siteRoot, TEMPORARY_OUTPUT);
-    const code = await readFile(temporary, "utf8");
-    await rename(temporary, join(siteRoot, COMPILED_OUTPUT));
+    const code = await moveIntoPlace(siteRoot);
     if (currentFingerprint !== undefined) {
-      await saveRecord(siteRoot, currentFingerprint, code);
+      await recordCompile(siteRoot, currentFingerprint, options, code);
     }
     return ok({ code, cached: false });
   }
