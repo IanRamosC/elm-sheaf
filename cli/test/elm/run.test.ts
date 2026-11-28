@@ -27,7 +27,7 @@ import {
 } from "../../src/elm/protocol";
 import { runElm } from "../../src/elm/run";
 import { writeGenerated } from "../../src/emit/write";
-import { checkLinks } from "../../src/markdown/links";
+import { checkLinks, LinkTargets } from "../../src/markdown/links";
 import { parseMarkdown } from "../../src/markdown/parse";
 
 const FIXTURES = join(import.meta.dir, "../fixtures");
@@ -410,10 +410,11 @@ async function generateSite(siteRoot: string): Promise<Request> {
   const documents = loaded.value;
   const contentFiles = await listContentFiles(siteRoot);
 
+  const targets = new LinkTargets(documents, contentFiles);
   const parsed: ParsedDocument[] = documents.map((source) => {
     const tree = parseMarkdown(source);
     if (!tree.ok) throw new Error("fixture Markdown must parse");
-    const checked = checkLinks(tree.value, source, documents, contentFiles);
+    const checked = checkLinks(tree.value, source, targets);
     if (!checked.ok) throw new Error("fixture links must resolve");
     return { source, tree: checked.value };
   });

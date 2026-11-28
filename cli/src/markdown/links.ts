@@ -23,18 +23,10 @@ const SCHEME_PREFIX = /^([A-Za-z][A-Za-z0-9+.-]*):/;
 export function checkLinks(
   tree: Node,
   document: SourceDocument,
-  all: SourceDocument[],
-  files: ContentFiles,
+  targets: LinkTargets,
 ): Result<Node, Diagnostic[]> {
   const source = new BodySource(document);
-  const bySourcePath = new Map(all.map((other) => [other.sourcePath, other]));
-  const slugsByCollection = new Map<string, string[]>();
-  for (const { collection, slug } of all) {
-    slugsByCollection.set(collection, [
-      ...(slugsByCollection.get(collection) ?? []),
-      slug,
-    ]);
-  }
+  const { files } = targets;
 
   function problem(
     title: string,
@@ -89,18 +81,18 @@ export function checkLinks(
         ),
       ]);
     }
-    const slugs = slugsByCollection.get(collection);
+    const slugs = targets.slugsIn(collection);
     if (!slugs) {
       return err([
         broken(
           link,
           `This document links to \`${written}\`, but there is no collection named \`${collection}\`.`,
-          `The collections are:\n\n${indented([...slugsByCollection.keys()])}`,
+          `The collections are:\n\n${indented(targets.collections())}`,
         ),
       ]);
     }
-    if (!slugs.includes(slug)) {
-      const similar = suggestions(slug, slugs, MAX_SUGGESTIONS).map(
+    if (!slugs.has(slug)) {
+      const similar = suggestions(slug, [...slugs], MAX_SUGGESTIONS).map(
         (candidate) => `${collection}:${candidate}`,
       );
       return err([
@@ -164,7 +156,7 @@ export function checkLinks(
         ),
       ]);
     }
-    const linked = bySourcePath.get(lookup.found);
+    const linked = targets.documentAt(lookup.found);
     if (!linked) {
       throw new Error(`${lookup.found} is in content/ but is not a document`);
     }
@@ -204,6 +196,45 @@ export function checkLinks(
   }
 
   return check(tree);
+}
+
+/**
+ * The documents and files that links can point at, gathered once per build
+ * and shared by the {@link checkLinks} of every document.
+ */
+export class LinkTargets {
+  readonly files: ContentFiles;
+  private readonly bySourcePath = new Map<string, SourceDocument>();
+  private readonly slugsByCollection = new Map<string, Set<string>>();
+
+  constructor(documents: SourceDocument[], files: ContentFiles) {
+    this.files = files;
+    for (const document of documents) {
+      this.bySourcePath.set(document.sourcePath, document);
+      const slugs = this.slugsByCollection.get(document.collection);
+      if (slugs) slugs.add(document.slug);
+      else
+        this.slugsByCollection.set(
+          document.collection,
+          new Set([document.slug]),
+        );
+    }
+  }
+
+  /** The document whose file is at `sourcePath`, as stored on disk. */
+  documentAt(sourcePath: string): SourceDocument | undefined {
+    return this.bySourcePath.get(sourcePath);
+  }
+
+  /** The collection names, in the order their first documents came. */
+  collections(): string[] {
+    return [...this.slugsByCollection.keys()];
+  }
+
+  /** The slugs of `collection`, in document order, or `undefined` if there is no such collection. */
+  slugsIn(collection: string): ReadonlySet<string> | undefined {
+    return this.slugsByCollection.get(collection);
+  }
 }
 
 /**

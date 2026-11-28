@@ -21,7 +21,7 @@ import {
   languagesIn,
 } from "../../src/highlight/highlight";
 import { resolveImages } from "../../src/images/resolve";
-import { checkLinks } from "../../src/markdown/links";
+import { checkLinks, LinkTargets } from "../../src/markdown/links";
 import { parseMarkdown } from "../../src/markdown/parse";
 
 const FIXTURES = join(import.meta.dir, "../../../tests/fixtures/protocol");
@@ -162,8 +162,7 @@ describe("the all-nodes fixture tree", () => {
     const checked = checkLinks(
       parsed.value,
       document,
-      [document],
-      new ContentFiles([document.sourcePath]),
+      new LinkTargets([document], new ContentFiles([document.sourcePath])),
     );
     if (!checked.ok) throw new Error("the sample has a broken link");
     using highlighter = await createCodeHighlighter(

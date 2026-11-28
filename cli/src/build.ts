@@ -47,7 +47,7 @@ import {
   pruneImageCache,
   resolveImages,
 } from "./images/resolve";
-import { checkLinks } from "./markdown/links";
+import { checkLinks, LinkTargets } from "./markdown/links";
 import { parseMarkdown } from "./markdown/parse";
 import { collect, err, ok, type Result } from "./result";
 import type { Timings } from "./timings";
@@ -298,11 +298,12 @@ function parseDocuments(
   documents: SourceDocument[],
   files: ContentFiles,
 ): Result<ParsedDocument[], Diagnostic[]> {
+  const targets = new LinkTargets(documents, files);
   return collect(
     documents.map((source) => {
       const tree = parseMarkdown(source);
       if (!tree.ok) return tree;
-      const checked = checkLinks(tree.value, source, documents, files);
+      const checked = checkLinks(tree.value, source, targets);
       return checked.ok ? ok({ source, tree: checked.value }) : checked;
     }),
   );

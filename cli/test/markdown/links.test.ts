@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { SourceDocument } from "../../src/content/document";
 import { ContentFiles } from "../../src/content/files";
-import { checkLinks } from "../../src/markdown/links";
+import { checkLinks, LinkTargets } from "../../src/markdown/links";
 import { parseMarkdown } from "../../src/markdown/parse";
 import type { Node } from "../../src/markdown/tree";
 
@@ -45,7 +45,11 @@ function check(
 ) {
   const parsed = parseMarkdown(document);
   if (!parsed.ok) throw new Error("parse failed");
-  return checkLinks(parsed.value, document, documents, contentFiles);
+  return checkLinks(
+    parsed.value,
+    document,
+    new LinkTargets(documents, contentFiles),
+  );
 }
 
 function linkIn(

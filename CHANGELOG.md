@@ -91,6 +91,8 @@ numbers are those of the npm package `elm-sheaf`.
 
 - A rebuild skips the Elm compiler when no Elm file, elm.json or generated
   module has changed.
+- Reading Markdown is faster, most of all on large sites: checking the links
+  of a 4000-post blog took about a minute and now takes milliseconds.
 - A component named `more` is now `RESERVED COMPONENT`, since a `::more` line
   ends a document's excerpt.
 - Words after a code fence's language that aren't its line options, such as
