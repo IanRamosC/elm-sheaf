@@ -93,8 +93,8 @@ numbers are those of the npm package `elm-sheaf`.
   module has changed.
 - Reading Markdown is faster, most of all on large sites: checking the links
   of a 4000-post blog took about a minute and now takes milliseconds.
-- Rendering pages is faster: escaping text and telling void, raw-text and
-  heading elements apart take a fraction of the time they did.
+- Rendering pages is faster, most of all on large sites: rendering a 4000-post
+  blog took about 3.5 seconds and now takes about 2.
 - Grouping documents by tag no longer slows down with the square of the number
   of documents that share a tag.
 - Writing `dist/` is faster: each folder is made once, and a few files are
@@ -107,3 +107,10 @@ numbers are those of the npm package `elm-sheaf`.
   or it is `UNKNOWN STYLESHEET`. A query string such as `/style.css?v=2` is no
   longer needed, since the link carries a hash of the file, and is no longer
   accepted. A full URL to another site is still linked as given.
+
+### Fixed
+
+- Text that holds an unpaired UTF-16 surrogate, which a YAML escape such as
+  `"\uDC00"` can write, is now escaped in full: a `<`, `&` or quote just before
+  one was written as it was. Tag, attribute and component names and URL schemes
+  with one are now rejected.
