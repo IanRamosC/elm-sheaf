@@ -95,6 +95,9 @@ numbers are those of the npm package `elm-sheaf`.
   of a 4000-post blog took about a minute and now takes milliseconds.
 - Rendering pages is faster, most of all on large sites: rendering a 4000-post
   blog took about 3.5 seconds and now takes about 2.
+- A site of 200 documents or more has its Markdown parsed on up to four
+  cores: parsing a 4000-post blog took about 1.2 seconds and now takes
+  about 0.5.
 - Grouping documents by tag no longer slows down with the square of the number
   of documents that share a tag.
 - Writing `dist/` is faster: each folder is made once, and a few files are

@@ -17,6 +17,12 @@ import { parseCodeOptions } from "./code-options";
 import { HeadingIds } from "./heading-id";
 import type { CodeOptions, DirectiveAttribute, Node } from "./tree";
 
+/** The parts of a document that its parse reads. */
+export type MarkdownSource = Pick<
+  SourceDocument,
+  "body" | "bodyStartLine" | "sourcePath"
+>;
+
 type SourcePosition = NonNullable<Nodes["position"]>;
 type SourcePoint = SourcePosition["start"];
 
@@ -40,7 +46,7 @@ const MARKDOWN_OPTIONS: Options = {
  * not just the first.
  */
 export function parseMarkdown(
-  document: SourceDocument,
+  document: MarkdownSource,
 ): Result<Node, Diagnostic[]> {
   const root = fromMarkdown(document.body, MARKDOWN_OPTIONS);
   const definitionFor = definitions(root);

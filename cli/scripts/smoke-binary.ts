@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import packageJson from "../package.json";
 import { ELM_NPM_VERSION } from "../src/init/project-files";
+import { PARSE_WORKER_THRESHOLD } from "../src/markdown/pool";
 import { pngBytes } from "../test/support/images";
 import { buildBinary, hostTarget } from "./build-binaries";
 
@@ -121,6 +122,14 @@ async function smoke(work: string): Promise<void> {
   await mkdir(post, { recursive: true });
   await writeFile(join(post, "index.md"), POST);
   await writeFile(join(post, "gradient.png"), pngBytes(1200, 800));
+  // Enough documents for the Markdown to be parsed by workers, which the
+  // binary has to find among its embedded files.
+  for (let n = 1; n < PARSE_WORKER_THRESHOLD; n++) {
+    await writeFile(
+      join(site, `content/posts/note-${n}.md`),
+      `---\ntitle: Note ${n}\ndate: 2025-01-01\n---\n\nNote *${n}*.\n`,
+    );
+  }
 
   const build = await succeed([binary, "build"], site);
   check(
@@ -137,6 +146,13 @@ async function smoke(work: string): Promise<void> {
       html,
     ),
     "the post's Rust code block has no Shiki spans",
+    build,
+  );
+  check(
+    existsSync(
+      join(site, `dist/posts/note-${PARSE_WORKER_THRESHOLD - 1}/index.html`),
+    ),
+    "build wrote no page for the last note",
     build,
   );
   const images = readdirSync(join(site, "dist/_sheaf/images"));

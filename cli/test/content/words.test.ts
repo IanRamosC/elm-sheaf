@@ -25,15 +25,7 @@ describe("countWords", () => {
 describe("textOf", () => {
   function treeOf(body: string) {
     const parsed = parseMarkdown({
-      id: "posts/a",
-      collection: "posts",
       sourcePath: "content/posts/a.md",
-      slug: "a",
-      draft: false,
-      excluded: false,
-      frontmatter: {},
-      frontmatterPositions: [],
-      aliases: [],
       body,
       bodyStartLine: 1,
     });

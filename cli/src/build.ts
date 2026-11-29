@@ -48,7 +48,7 @@ import {
   resolveImages,
 } from "./images/resolve";
 import { checkLinks, LinkTargets } from "./markdown/links";
-import { parseMarkdown } from "./markdown/parse";
+import { parseAll } from "./markdown/pool";
 import { collect, err, ok, type Result } from "./result";
 import type { Timings } from "./timings";
 
@@ -121,7 +121,7 @@ export async function build(
 
   timings?.step("Read content");
 
-  const parsed = parseDocuments(
+  const parsed = await parseDocuments(
     documents.value,
     await listContentFiles(siteRoot),
   );
@@ -294,14 +294,17 @@ async function readElmPackage(
   );
 }
 
-function parseDocuments(
+async function parseDocuments(
   documents: SourceDocument[],
   files: ContentFiles,
-): Result<ParsedDocument[], Diagnostic[]> {
+): Promise<Result<ParsedDocument[], Diagnostic[]>> {
   const targets = new LinkTargets(documents, files);
+  const trees = await parseAll(documents);
   return collect(
-    documents.map((source) => {
-      const tree = parseMarkdown(source);
+    documents.map((source, n) => {
+      const tree = trees[n];
+      if (tree === undefined)
+        throw new Error(`${source.sourcePath} was not parsed`);
       if (!tree.ok) return tree;
       const checked = checkLinks(tree.value, source, targets);
       return checked.ok ? ok({ source, tree: checked.value }) : checked;
