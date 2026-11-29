@@ -46,6 +46,14 @@ function elmEnvironment(): NodeJS.ProcessEnv {
 }
 
 /**
+ * What an Elm built without RTS options writes before anything else when
+ * `GHCRTS` is set: a warning, which may follow the program's name, and a
+ * second line telling how to link it.
+ */
+const IGNORED_GHCRTS_WARNING =
+  /^(?:[^\n:]*: )?Warning: Ignoring GHCRTS variable as RTS options are disabled\.\r?\n(?:[ \t]+Link with -rtsopts to enable them\.\r?\n)?/;
+
+/**
  * Runs Elm without a shell, except the `cmd.exe` a batch file needs; a
  * non-zero exit is a result, not an exception.
  */
@@ -321,15 +329,16 @@ export async function compileElm(
   }
   await rm(join(siteRoot, TEMPORARY_OUTPUT), { force: true });
 
+  const output = stderr.replace(IGNORED_GHCRTS_WARNING, "");
   let report: ElmReport;
   try {
-    report = JSON.parse(stderr);
+    report = JSON.parse(output);
   } catch {
     return err([
       {
         severity: "error",
         title: "ELM COMPILER FAILED",
-        message: stderr.trim() || `elm make exited with code ${exitCode}.`,
+        message: output.trim() || `elm make exited with code ${exitCode}.`,
       },
     ]);
   }

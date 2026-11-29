@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findElm } from "../../src/elm/compile";
+import { compileElm, findElm } from "../../src/elm/compile";
 
 const scratchDirectories: string[] = [];
 const originalGhcrts = process.env.GHCRTS;
@@ -60,5 +60,40 @@ describe.skipIf(process.platform === "win32")("the Elm runtime options", () => {
     process.env.GHCRTS = "-A64m -N2";
 
     expect(await ghcrtsSeenByElm()).toBe("-A16m -A64m -N2");
+  });
+
+  test("leave Elm's errors readable when Elm ignores them", async () => {
+    const bin = scratchDirectory();
+    const report = JSON.stringify({
+      type: "error",
+      path: null,
+      title: "NO ELM.JSON",
+      message: ["There is no elm.json here."],
+    });
+    writeFileSync(
+      join(bin, "elm"),
+      `#!/bin/sh
+printf 'elm: Warning: Ignoring GHCRTS variable as RTS options are disabled.\n         Link with -rtsopts to enable them.\n' >&2
+printf '%s' '${report}' >&2
+exit 1
+`,
+    );
+    chmodSync(join(bin, "elm"), 0o755);
+
+    const compiled = await compileElm(scratchDirectory(), {
+      elm: { path: join(bin, "elm"), version: "0.19.3" },
+      optimize: true,
+    });
+
+    expect(compiled).toEqual({
+      ok: false,
+      error: [
+        {
+          severity: "error",
+          title: "NO ELM.JSON",
+          message: "There is no elm.json here.",
+        },
+      ],
+    });
   });
 });
