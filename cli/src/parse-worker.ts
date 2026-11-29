@@ -1,9 +1,9 @@
 /**
- * A worker of the parsing pool in `pool.ts`: it parses each batch of
+ * A worker of the parsing pool in `markdown/pool.ts`: it parses each batch of
  * documents it is sent and answers with their results, in the same order.
  */
-import { parseMarkdown } from "./parse";
-import type { ParseBatch, ParsedBatch } from "./pool";
+import { parseMarkdown } from "./markdown/parse";
+import type { ParseBatch, ParsedBatch } from "./markdown/pool";
 
 declare const self: Worker;
 

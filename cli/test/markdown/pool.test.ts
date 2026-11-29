@@ -1,12 +1,10 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { type MarkdownSource, parseMarkdown } from "../../src/markdown/parse";
-import {
-  defaultPoolSize,
-  parseAll,
-  parseWorkerUrl,
-} from "../../src/markdown/pool";
+import { defaultPoolSize, parseAll } from "../../src/markdown/pool";
+import { parseWorkerUrl } from "../../src/parse-worker-url";
 
 const WORKERS = join(import.meta.dir, "workers");
 
@@ -174,19 +172,20 @@ describe("parseAll", () => {
 });
 
 describe("parseWorkerUrl", () => {
-  test("from source, is the worker next to the pool", () => {
+  test("from source, is the worker next to it, which exists", () => {
     expect(
-      parseWorkerUrl("file:///home/me/sheaf/cli/src/markdown/pool.ts").href,
-    ).toBe("file:///home/me/sheaf/cli/src/markdown/parse-worker.ts");
+      parseWorkerUrl("file:///home/me/sheaf/cli/src/parse-worker-url.ts").href,
+    ).toBe("file:///home/me/sheaf/cli/src/parse-worker.ts");
+    expect(existsSync(fileURLToPath(parseWorkerUrl()))).toBe(true);
   });
 
-  test("in a standalone binary, is where the bundle embeds it", () => {
+  test("in a standalone binary, is at the root of the embedded files", () => {
     expect(parseWorkerUrl("file:///$bunfs/root/sheaf-darwin-arm64").href).toBe(
-      "file:///$bunfs/root/markdown/parse-worker.ts",
+      "file:///$bunfs/root/parse-worker.ts",
     );
     expect(
       parseWorkerUrl("file:///B:/~BUN/root/sheaf-windows-x64.exe").href,
-    ).toBe("file:///B:/~BUN/root/markdown/parse-worker.ts");
+    ).toBe("file:///B:/~BUN/root/parse-worker.ts");
   });
 });
 

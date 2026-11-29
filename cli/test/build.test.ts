@@ -18,7 +18,7 @@ import { type BuildOptions, build } from "../src/build";
 import { hashedPath } from "../src/emit/fingerprint";
 import { imageHash } from "../src/images/codec";
 import { initSite } from "../src/init/init";
-import { parseWorkerUrl } from "../src/markdown/pool";
+import { parseWorkerUrl } from "../src/parse-worker-url";
 import {
   copyFixture,
   fixturePath,

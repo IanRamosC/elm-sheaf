@@ -93,11 +93,9 @@ const leaveOutExcluded: Bun.BunPlugin = {
 export function bundleOptions() {
   return {
     // The parse worker is started by path, so it has to be an entry point of
-    // its own; `parseWorkerUrl` finds it at the path it has under `src/`.
-    entrypoints: [
-      join(cli, "src/index.ts"),
-      join(cli, "src/markdown/parse-worker.ts"),
-    ],
+    // its own. It sits next to `index.ts`, so the binary embeds it at the
+    // root of its files, where `parseWorkerUrl` looks on every platform.
+    entrypoints: [join(cli, "src/index.ts"), join(cli, "src/parse-worker.ts")],
     target: "bun",
     plugins: [leaveOutExcluded],
     minify: true,

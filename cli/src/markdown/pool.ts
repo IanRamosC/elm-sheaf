@@ -1,4 +1,5 @@
 import type { Diagnostic } from "../diagnostics/diagnostic";
+import { parseWorkerUrl } from "../parse-worker-url";
 import type { Result } from "../result";
 import { type MarkdownSource, parseMarkdown } from "./parse";
 import type { Node } from "./tree";
@@ -36,21 +37,6 @@ const BATCHES_PER_WORKER = 4;
  */
 export function defaultPoolSize(cores = navigator.hardwareConcurrency): number {
   return Math.max(1, Math.min(4, cores - 1));
-}
-
-/**
- * Where the worker's module is. From source, it is next to this file. A
- * standalone binary bundles every module into one, whose `import.meta.url`
- * is the root of the binary's embedded files (`/$bunfs/root/` and, on
- * Windows, `B:/~BUN/root/`), and embeds the worker under that root as
- * `markdown/parse-worker`, the path it has in `src/`.
- */
-export function parseWorkerUrl(moduleUrl = import.meta.url): URL {
-  const embedded = /^file:\/\/\/(\$bunfs|[A-Za-z]:\/~BUN)\//.test(moduleUrl);
-  return new URL(
-    embedded ? "./markdown/parse-worker.ts" : "./parse-worker.ts",
-    moduleUrl,
-  );
 }
 
 /**
