@@ -154,6 +154,21 @@ describe("sheaf", () => {
   );
 
   test(
+    "a failed build prints no timings",
+    async () => {
+      const { stdout, exitCode } = await sheaf(
+        ["build", "--timings"],
+        copyFixture("broken-links"),
+      );
+
+      expect(exitCode).toBe(1);
+      for (const step of STEPS) expect(stdout).not.toContain(step);
+      expect(stdout).not.toMatch(/^Total /m);
+    },
+    SLOW,
+  );
+
+  test(
     "build --site-url writes that address into the sitemap",
     async () => {
       const root = copyFixture("minimal");

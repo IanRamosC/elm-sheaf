@@ -325,3 +325,29 @@ describe("checkLinks", () => {
     });
   });
 });
+
+describe("LinkTargets", () => {
+  const targets = new LinkTargets(
+    [
+      documentAt("posts", "b"),
+      documentAt("pages", "about"),
+      documentAt("posts", "a"),
+      documentAt("notes", "z"),
+    ],
+    files,
+  );
+
+  test("lists the collections in the order their first documents came", () => {
+    expect(targets.collections()).toEqual(["posts", "pages", "notes"]);
+  });
+
+  test("lists each collection's slugs in document order", () => {
+    expect([...(targets.slugsIn("posts") ?? [])]).toEqual(["b", "a"]);
+    expect(targets.slugsIn("drafts")).toBeUndefined();
+  });
+
+  test("finds a document by the path of its file", () => {
+    expect(targets.documentAt("content/pages/about.md")?.slug).toBe("about");
+    expect(targets.documentAt("content/pages/missing.md")).toBeUndefined();
+  });
+});

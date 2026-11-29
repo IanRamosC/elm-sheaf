@@ -76,6 +76,14 @@ escapingTests =
             \_ ->
                 Html.toString (text ("<" ++ loneSurrogate ++ "&" ++ loneSurrogate))
                     |> Expect.equal ("&lt;" ++ loneSurrogate ++ "&amp;" ++ loneSurrogate)
+        , test "escapes the characters around a lone high surrogate in text" <|
+            \_ ->
+                Html.toString (text ("<" ++ loneHighSurrogate ++ "\"" ++ loneHighSurrogate ++ "&"))
+                    |> Expect.equal ("&lt;" ++ loneHighSurrogate ++ "&quot;" ++ loneHighSurrogate ++ "&amp;")
+        , test "escapes text that starts with a lone low surrogate" <|
+            \_ ->
+                Html.toString (text (loneSurrogate ++ "<b>"))
+                    |> Expect.equal (loneSurrogate ++ "&lt;b&gt;")
         , fuzz Fuzz.string "text never produces angle brackets" <|
             \s ->
                 Html.toString (text s)
@@ -202,3 +210,10 @@ write one on its own, as `"\uDC00"`.
 loneSurrogate : String
 loneSurrogate =
     String.fromChar (Char.fromCode 0xDC00)
+
+
+{-| A UTF-16 unit that only means something before a low surrogate.
+-}
+loneHighSurrogate : String
+loneHighSurrogate =
+    String.fromChar (Char.fromCode 0xD800)

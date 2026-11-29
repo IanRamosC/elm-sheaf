@@ -117,8 +117,16 @@ describe("parseMarkdown", () => {
     const body =
       "# Title\n\n| a |\n| - |\n| b |\n\n:::note{.x}\nText[^1]\n:::\n\n[^1]: Note\n";
     const alone = parseMarkdown(documentWith(body));
-    parseMarkdown(documentWith("# Title\n\n:::open\n\n<b>raw</b>\n"));
-    parseMarkdown(documentWith("::leaf[label]{a=1 a=2}\n\n~~gone~~ www.x.com"));
+    expect(
+      parseErrors("# Title\n\n:::open\n\n<b>raw</b>\n").map(
+        (error) => error.title,
+      ),
+    ).toEqual(["UNCLOSED COMPONENT", "RAW HTML"]);
+    expect(
+      parseErrors("::leaf[label]{a=1 a=2}\n\n~~gone~~ www.x.com").map(
+        (error) => error.title,
+      ),
+    ).toEqual(["DIRECTIVE LABEL", "DUPLICATE ATTRIBUTE"]);
     expect(parseMarkdown(documentWith(body))).toStrictEqual(alone);
   });
 

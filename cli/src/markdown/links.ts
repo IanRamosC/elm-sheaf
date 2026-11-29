@@ -203,6 +203,7 @@ export function checkLinks(
  * and shared by the {@link checkLinks} of every document.
  */
 export class LinkTargets {
+  /** The files that path links are looked up in, documents among them. */
   readonly files: ContentFiles;
   private readonly bySourcePath = new Map<string, SourceDocument>();
   private readonly slugsByCollection = new Map<string, Set<string>>();
