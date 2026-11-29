@@ -77,6 +77,13 @@ jobs:
           "${sheaf[@]}" build
           diff -r "$RUNNER_TEMP/cached-dist" dist
 
+      # Reports the times for a 500-post site. It fails only if a build does:
+      # runners are too uneven for a time limit.
+      - name: Report the build benchmark
+        if: runner.os == 'Linux'
+        working-directory: cli
+        run: bun scripts/bench.ts --posts 500 --runs 3
+
       - name: Test the Elm package
         run: elm-test-rs
 
