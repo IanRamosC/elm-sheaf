@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type MarkdownSource, parseMarkdown } from "../../src/markdown/parse";
@@ -41,8 +41,14 @@ const started: Worker[] = [];
 const closed = new Set<Worker>();
 const RealWorker = globalThis.Worker;
 
+/** When set, starting the worker after this many fails. */
+let failAfter: number | undefined;
+
 globalThis.Worker = class extends RealWorker {
   constructor(...args: ConstructorParameters<typeof Worker>) {
+    if (started.length === failAfter) {
+      throw new Error("no more workers, on purpose");
+    }
     super(...args);
     started.push(this);
     this.addEventListener("close", () => closed.add(this));
@@ -52,6 +58,11 @@ globalThis.Worker = class extends RealWorker {
 afterEach(() => {
   started.length = 0;
   closed.clear();
+  failAfter = undefined;
+});
+
+afterAll(() => {
+  globalThis.Worker = RealWorker;
 });
 
 /** Resolves once every worker started so far has closed, or fails after a second. */
@@ -143,12 +154,23 @@ describe("parseAll", () => {
         size: 4,
         worker: workerAt(file),
       });
-      expect(parsing).rejects.toThrow(message);
-      await parsing.catch(() => undefined);
+      await expect(parsing).rejects.toThrow(message);
       expect(started).toHaveLength(4);
       await allClosed();
     });
   }
+
+  test("stops the workers already started when the next one can't start", async () => {
+    failAfter = 2;
+    const parsing = parseAll(documents(), {
+      threshold: 0,
+      size: 4,
+      worker: parseWorkerUrl(),
+    });
+    await expect(parsing).rejects.toThrow("no more workers, on purpose");
+    expect(started).toHaveLength(2);
+    await allClosed();
+  });
 });
 
 describe("parseWorkerUrl", () => {

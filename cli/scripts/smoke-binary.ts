@@ -39,10 +39,14 @@ function userEnv(): Record<string, string | undefined> {
   return { ...process.env, [key]: path };
 }
 
-async function run(command: string[], cwd: string): Promise<Run> {
+async function run(
+  command: string[],
+  cwd: string,
+  extraEnv: Record<string, string> = {},
+): Promise<Run> {
   const child = Bun.spawn(command, {
     cwd,
-    env: userEnv(),
+    env: { ...userEnv(), ...extraEnv },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -55,8 +59,12 @@ async function run(command: string[], cwd: string): Promise<Run> {
 }
 
 /** Runs `command` and fails with everything it printed unless it exits 0. */
-async function succeed(command: string[], cwd: string): Promise<Run> {
-  const result = await run(command, cwd);
+async function succeed(
+  command: string[],
+  cwd: string,
+  extraEnv: Record<string, string> = {},
+): Promise<Run> {
+  const result = await run(command, cwd, extraEnv);
   if (result.exitCode !== 0) {
     throw new SmokeFailure(
       `\`${command.join(" ")}\` exited with ${result.exitCode}\n${printed(result)}`,
@@ -123,7 +131,8 @@ async function smoke(work: string): Promise<void> {
   await writeFile(join(post, "index.md"), POST);
   await writeFile(join(post, "gradient.png"), pngBytes(1200, 800));
   // Enough documents for the Markdown to be parsed by workers, which the
-  // binary has to find among its embedded files.
+  // binary has to find among its embedded files; SHEAF_PARSE_WORKERS below
+  // makes a pool even on a machine with two cores.
   for (let n = 1; n < PARSE_WORKER_THRESHOLD; n++) {
     await writeFile(
       join(site, `content/posts/note-${n}.md`),
@@ -131,7 +140,9 @@ async function smoke(work: string): Promise<void> {
     );
   }
 
-  const build = await succeed([binary, "build"], site);
+  const build = await succeed([binary, "build"], site, {
+    SHEAF_PARSE_WORKERS: "2",
+  });
   check(
     existsSync(join(site, "dist/index.html")),
     "build wrote no dist/index.html",

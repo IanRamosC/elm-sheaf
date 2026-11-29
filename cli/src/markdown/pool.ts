@@ -53,10 +53,19 @@ export function parseWorkerUrl(moduleUrl = import.meta.url): URL {
   );
 }
 
+/**
+ * `SHEAF_PARSE_WORKERS` sets the pool size, so that the binaries' smoke test
+ * uses the pool even on a machine with two cores. It is for testing only.
+ */
+function poolSizeFromEnvironment(): number | undefined {
+  const size = Number(process.env.SHEAF_PARSE_WORKERS);
+  return Number.isInteger(size) && size > 0 ? size : undefined;
+}
+
 function defaultPool(): ParsePool {
   return {
     threshold: PARSE_WORKER_THRESHOLD,
-    size: defaultPoolSize(),
+    size: poolSizeFromEnvironment() ?? defaultPoolSize(),
     worker: parseWorkerUrl(),
   };
 }
@@ -103,15 +112,17 @@ async function parseInWorkers(
         })),
     );
   }
-  const workers = Array.from(
-    { length: Math.min(size, batches.length) },
-    () => new Worker(module),
-  );
+  const workers: Worker[] = [];
   const results: Parsed[][] = [];
   let sent = 0;
   let received = 0;
 
   try {
+    // Started one at a time inside `try`, so the ones already started are
+    // stopped if starting the next one throws.
+    while (workers.length < Math.min(size, batches.length)) {
+      workers.push(new Worker(module));
+    }
     return await new Promise<Parsed[]>((resolve, reject) => {
       const sendNext = (worker: Worker) => {
         if (sent === batches.length) return;
