@@ -18,6 +18,7 @@ import { type BuildOptions, build } from "../src/build";
 import { hashedPath } from "../src/emit/fingerprint";
 import { imageHash } from "../src/images/codec";
 import { initSite } from "../src/init/init";
+import { parseWorkerUrl } from "../src/markdown/pool";
 import {
   copyFixture,
   fixturePath,
@@ -1215,6 +1216,27 @@ describe("the routes fixture", () => {
       expect(titlesOf(result)).toEqual([]);
       expect(filesUnder(join(root, "dist"))).toMatchSnapshot("files");
       expect(unresolvedLinks(root, "https://example.com/")).toEqual([]);
+    },
+    SLOW,
+  );
+
+  test(
+    "is written the same when its Markdown is parsed by a pool of workers",
+    async () => {
+      const root = copyFixture("routes");
+      await build(root, options(root));
+      const serial = contentsUnder(join(root, "dist"));
+      clean(root);
+
+      const result = await build(
+        root,
+        options(root, {
+          parsePool: { threshold: 0, size: 2, worker: parseWorkerUrl() },
+        }),
+      );
+
+      expect(titlesOf(result)).toEqual([]);
+      expect(contentsUnder(join(root, "dist"))).toEqual(serial);
     },
     SLOW,
   );

@@ -48,7 +48,7 @@ import {
   resolveImages,
 } from "./images/resolve";
 import { checkLinks, LinkTargets } from "./markdown/links";
-import { parseAll } from "./markdown/pool";
+import { type ParsePool, parseAll } from "./markdown/pool";
 import { collect, err, ok, type Result } from "./result";
 import type { Timings } from "./timings";
 
@@ -66,6 +66,8 @@ export type BuildOptions = {
   log: (line: string) => void;
   /** Receives the duration of each stage as it ends. */
   timings?: Timings;
+  /** When and how Markdown is parsed on several cores, if not as suits the machine. */
+  parsePool?: ParsePool;
 };
 
 export type BuildSuccess = {
@@ -124,6 +126,7 @@ export async function build(
   const parsed = await parseDocuments(
     documents.value,
     await listContentFiles(siteRoot),
+    options.parsePool,
   );
   if (!parsed.ok) return parsed;
   timings?.step("Parse Markdown");
@@ -297,9 +300,10 @@ async function readElmPackage(
 async function parseDocuments(
   documents: SourceDocument[],
   files: ContentFiles,
+  pool: ParsePool | undefined,
 ): Promise<Result<ParsedDocument[], Diagnostic[]>> {
   const targets = new LinkTargets(documents, files);
-  const trees = await parseAll(documents);
+  const trees = await parseAll(documents, pool);
   return collect(
     documents.map((source, n) => {
       const tree = trees[n];
