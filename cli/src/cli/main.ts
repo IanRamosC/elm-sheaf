@@ -104,8 +104,13 @@ function invocationOf(
   if (extra.length > 0 || local !== undefined) return undefined;
 
   if (command === "dev") {
-    if (drafts !== undefined || siteUrl !== undefined) return undefined;
-    if (timings !== undefined) return undefined;
+    if (
+      drafts !== undefined ||
+      siteUrl !== undefined ||
+      timings !== undefined
+    ) {
+      return undefined;
+    }
     if (port === undefined) return { command, port };
     const parsed = parsePort(port);
     return parsed === undefined ? undefined : { command, port: parsed };
@@ -212,7 +217,7 @@ async function runCommand(
     optimize: true,
     ...(siteUrl === undefined ? {} : { siteUrl }),
     log: write,
-    ...(stepTimings && { timings: stepTimings }),
+    ...(stepTimings === undefined ? {} : { timings: stepTimings }),
   });
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
 
