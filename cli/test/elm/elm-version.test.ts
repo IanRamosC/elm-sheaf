@@ -110,6 +110,19 @@ describe("elmVersion", () => {
     expect(asked.times).toBe(2);
   });
 
+  test("always asks a native shim with a .shim file beside it, as Scoop installs", async () => {
+    const siteRoot = scratchDirectory();
+    const shims = scratchDirectory();
+    const elm = writeNativeLooking(join(shims, "elm.exe"));
+    writeFileSync(join(shims, "elm.shim"), 'path = "C:\\elm\\elm.exe"\n');
+    const { asked, ask } = asker("0.19.3");
+
+    await elmVersion(siteRoot, elm, ask);
+    await elmVersion(siteRoot, elm, ask);
+
+    expect(asked.times).toBe(2);
+  });
+
   test("asks when the binary can't be read", async () => {
     const { asked, ask } = asker("0.19.3");
 

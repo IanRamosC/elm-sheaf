@@ -8,7 +8,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 
 const CACHE_FILE = ".sheaf/cache/elm-version.json";
 
@@ -32,9 +32,10 @@ const EXECUTABLE_MAGIC = [
  * executable, keyed by its real path and its file's identity (device, inode,
  * size and change times), so a replaced or updated binary is asked again.
  * A shim that picks a compiler may run a different one each time without
- * changing itself, so it is always asked: a script, or a native binary not
- * named `elm`, such as a version manager that `elm` links to. So is a binary
- * that can't be inspected. `ask` runs the compiler.
+ * changing itself, so it is always asked: a script, a native binary not
+ * named `elm`, such as a version manager that `elm` links to, or an `elm.exe`
+ * with an `elm.shim` beside it, the native shim Scoop installs on Windows.
+ * So is a binary that can't be inspected. `ask` runs the compiler.
  */
 export async function elmVersion(
   siteRoot: string,
@@ -58,7 +59,11 @@ type CachedVersion = { key: string; version: string };
 async function binaryKey(elm: string): Promise<string | undefined> {
   try {
     const binary = await realpath(elm);
-    if (!isNamedElm(binary) || !(await isNativeExecutable(binary))) {
+    if (
+      !isNamedElm(binary) ||
+      (await hasShimFile(binary)) ||
+      !(await isNativeExecutable(binary))
+    ) {
       return undefined;
     }
     const { dev, ino, size, mtimeMs, ctimeMs } = await stat(binary);
@@ -71,6 +76,12 @@ async function binaryKey(elm: string): Promise<string | undefined> {
 function isNamedElm(path: string): boolean {
   const name = basename(path).toLowerCase();
   return name === "elm" || name === "elm.exe";
+}
+
+/** Scoop's shim `elm.exe` reads the compiler's path from `elm.shim`. */
+async function hasShimFile(path: string): Promise<boolean> {
+  const shim = join(dirname(path), `${basename(path, extname(path))}.shim`);
+  return (await stat(shim).catch(() => undefined)) !== undefined;
 }
 
 async function isNativeExecutable(path: string): Promise<boolean> {
