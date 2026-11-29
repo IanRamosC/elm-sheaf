@@ -15,6 +15,30 @@ you know Elm; it doesn't assume you know Sheaf.
 - Either [Bun](https://bun.sh) 1.4.5 or newer, or the standalone `sheaf`
   binary. Sheaf refuses an older Bun and tells you to run `bun upgrade`.
 
+### Elm on a Mac with Apple Silicon
+
+Elm 0.19.3 runs natively on Apple Silicon, but an Intel copy of it, or the
+Intel half of a universal one, can end up running under Rosetta, where Elm
+starts and compiles about twice as slowly. Every copy is native or can be:
+
+- The installer from the [Elm releases](https://github.com/elm/compiler/releases)
+  puts a universal binary in `/usr/local/bin/elm`, and `elm-0.19.3-mac-arm.gz`
+  is the arm64 binary alone.
+- npm's `elm` package installs the binary for the architecture of the Node.js
+  that runs it: `@elm_binaries/darwin_arm64` for an arm64 Node.js, and
+  `@elm_binaries/darwin_x64`, which always runs under Rosetta, for an x64 one.
+- `bun install` in a site installs `@elm_binaries/darwin_arm64`, because Bun is
+  arm64, but runs the `elm` package's install script with the `node` on your
+  `PATH`. If that Node.js is x64, the script looks for the x64 binary and
+  fails with "I tried to get `elm` from @elm_binaries/darwin_x64".
+
+A Node.js installed from a terminal that itself runs under Rosetta is x64,
+and so is every program such a terminal starts that has an Intel half,
+including a universal `elm`. So work from a native terminal (`uname -m`
+prints `arm64`) with an arm64 Node.js (`node -p process.arch` prints `arm64`),
+reinstalling Node.js from it if needed, then run `npm install` or
+`bun install` again. `file "$(which elm)"` shows which binary you have.
+
 ## Before the first release
 
 Sheaf isn't published yet: neither the npm package `elm-sheaf` nor the Elm
