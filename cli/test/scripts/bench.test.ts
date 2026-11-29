@@ -5,7 +5,7 @@ const SLOW = 60_000;
 const BENCH = join(import.meta.dir, "../../scripts/bench.ts");
 
 test(
-  "bench builds a synthetic site and reports the cold and warm timings",
+  "bench builds a synthetic site and reports the first, clean and warm timings",
   async () => {
     const child = Bun.spawn(
       [process.execPath, BENCH, "--posts", "5", "--runs", "1"],
@@ -22,9 +22,10 @@ test(
     ]);
     expect(stderr).toBe("");
     expect(exitCode).toBe(0);
-    expect(stdout).toMatch(/^Cold build: +\d+ ms$/m);
+    expect(stdout).toMatch(/^First build: +\d+ ms$/m);
+    expect(stdout).toMatch(/^Clean build: +\d+ ms$/m);
     expect(stdout).toMatch(/^Warm median \(1 run\): +\d+ ms$/m);
-    // The warm build reuses the cold one's compiled Elm.
+    // The warm build reuses the clean one's compiled Elm.
     for (const step of [
       "Read content",
       "Compile Elm \\(cached\\)",

@@ -21,7 +21,7 @@ if [ $# -ne 1 ]; then
 fi
 out=$1
 adapter="$(cd "$(dirname "$0")" && pwd)/bench-sheaf.sh"
-tools=${TOOLS:-"sheaf-cold sheaf-warm eleventy astro hugo"}
+tools=${TOOLS:-"sheaf-cold sheaf-clean sheaf-warm eleventy astro hugo"}
 sizes=${SIZES:-"250 500 1000 2000 4000"}
 runs=${RUNS:-"1 2 3 4 5"}
 quiet_until=${QUIET_UNTIL:-$(($(date +%s) + 1800))}
@@ -49,6 +49,7 @@ wait_for_quiet() {
 build() { # tool size
   case $1 in
     sheaf-cold) bash "$adapter" "$2" ;;
+    sheaf-clean) bash "$adapter" "$2" --clean ;;
     sheaf-warm) bash "$adapter" "$2" --warm ;;
     *) bash "./bench-$1.sh" "$2" ;;
   esac

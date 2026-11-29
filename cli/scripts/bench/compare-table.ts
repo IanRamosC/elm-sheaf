@@ -6,12 +6,13 @@
  *
  * The first table has the median time of each tool at each size, the second
  * every timed run. Warm-up builds are left out of both, and so is the load,
- * which stays in results.tsv.
+ * which stays in results.tsv. A tool with no runs in the file has no column.
  */
 import { readFileSync } from "node:fs";
 
 const TOOLS = [
   ["sheaf-cold", "Sheaf, cold"],
+  ["sheaf-clean", "Sheaf, clean"],
   ["sheaf-warm", "Sheaf, warm"],
   ["eleventy", "Eleventy"],
   ["astro", "Astro"],
@@ -27,6 +28,7 @@ if (path === undefined) {
 }
 
 const runs = parseResults(readFileSync(path, "utf8"));
+const tools = TOOLS.filter(([tool]) => runs.some((run) => run.tool === tool));
 const sizes = [...new Set(runs.map(({ size }) => size))].sort((a, b) => a - b);
 const timesOf = (tool: string, size: number) =>
   runs
@@ -34,17 +36,17 @@ const timesOf = (tool: string, size: number) =>
     .sort((a, b) => a.run - b.run)
     .map(({ seconds }) => seconds);
 
-console.log(row(["Files", ...TOOLS.map(([, label]) => label)]));
-console.log(row(["---:", ...TOOLS.map(() => "---:")]));
+console.log(row(["Files", ...tools.map(([, label]) => label)]));
+console.log(row(["---:", ...tools.map(() => "---:")]));
 for (const size of sizes) {
-  const medians = TOOLS.map(([tool]) => median(timesOf(tool, size)));
+  const medians = tools.map(([tool]) => median(timesOf(tool, size)));
   console.log(row([count(size), ...medians.map(seconds)]));
 }
 
 console.log(`\n${row(["Files", "Tool", "Every run (seconds)"])}`);
 console.log(row(["---:", "---", "---"]));
 for (const size of sizes) {
-  for (const [tool, label] of TOOLS) {
+  for (const [tool, label] of tools) {
     const times = timesOf(tool, size).map(seconds).join(", ");
     console.log(row([count(size), label, times]));
   }

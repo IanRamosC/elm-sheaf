@@ -1,17 +1,31 @@
 /**
  * Times the build of a synthetic blog with this checkout's CLI.
  *
- *     bun scripts/bench.ts [--posts N] [--runs R] [--keep]
+ *     bun scripts/bench.ts [--posts N] [--runs R] [--published] [--keep]
  *
- * Creates a starter site in a temporary folder, adds N posts (default 100),
- * runs one cold build, then R warm builds (default 5) with `--timings`, and
- * prints the cold total, the warm median and the median of each step. `--keep`
- * leaves the site in place and prints where.
+ * Creates a starter site in a temporary folder and adds N posts (default
+ * 100). Then, with `--timings`, it runs a first build, a clean build and R
+ * warm builds (default 5), and prints the first and clean totals, the warm
+ * median and the median of each step:
+ *
+ * - The first build starts without `elm-stuff/`, as a fresh clone of a site
+ *   does, so Elm also asks package.elm-lang.org for news of its packages.
+ * - The clean build starts with `elm-stuff/` but without `.sheaf/` and
+ *   `dist/`, so Elm compiles what changed since the first build's compile.
+ * - A warm build keeps `.sheaf/` too, and compiles no Elm.
+ *
+ * By default the site compiles the Elm package from this checkout as its own
+ * modules, as `sheaf init --local` sets it up. `--published` depends on the
+ * package instead, installed as if it had been published into an `ELM_HOME`
+ * kept in the temporary folder between runs (see
+ * `bench/published-package.ts`), the way a released Sheaf's sites build.
+ * `--keep` leaves the site in place and prints where.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { installPublishedPackage } from "./bench/published-package";
 
 const REPO = resolve(import.meta.dir, "../..");
 const ENTRY = join(REPO, "cli/src/index.ts");
@@ -22,21 +36,34 @@ const { values } = parseArgs({
   options: {
     posts: { type: "string", default: "100" },
     runs: { type: "string", default: "5" },
+    published: { type: "boolean" },
     keep: { type: "boolean" },
   },
 });
 const posts = positiveInteger(values.posts, "--posts");
 const runs = positiveInteger(values.runs, "--runs");
 
+const elmHome = values.published
+  ? join(tmpdir(), "sheaf-bench-elm-home")
+  : undefined;
+if (elmHome !== undefined) installPublishedPackage(elmHome);
+
 const work = mkdtempSync(join(tmpdir(), "sheaf-bench-"));
 const site = join(work, "site");
 try {
-  await sheaf(["init", site, "--local", REPO], work);
+  await sheaf(
+    ["init", site, ...(elmHome === undefined ? ["--local", REPO] : [])],
+    work,
+  );
   writePosts(site, posts);
-  const cold = await timedBuild(site);
+  const first = await timedBuild(site);
+  for (const folder of [".sheaf", "dist"]) {
+    rmSync(join(site, folder), { recursive: true, force: true });
+  }
+  const clean = await timedBuild(site);
   const warm = [];
   for (let run = 0; run < runs; run++) warm.push(await timedBuild(site));
-  report(cold, warm);
+  report(first, clean, warm);
   if (values.keep) console.log(`\nSite kept in ${site}`);
 } finally {
   if (!values.keep) rmSync(work, { recursive: true, force: true });
@@ -56,7 +83,11 @@ async function sheaf(args: string[], cwd: string): Promise<string> {
     cwd,
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, NO_COLOR: "1" },
+    env: {
+      ...process.env,
+      NO_COLOR: "1",
+      ...(elmHome !== undefined && { ELM_HOME: elmHome }),
+    },
   });
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(child.stdout).text(),
@@ -126,18 +157,19 @@ function median(numbers: number[]): number {
     : Math.round(((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2);
 }
 
-function report(cold: Step[], warm: Step[][]): void {
+function report(first: Step[], clean: Step[], warm: Step[][]): void {
   const total = (steps: Step[]) =>
     steps.find(({ name }) => name === "Total")?.ms ?? 0;
   const rows: [string, number][] = [
-    ["Cold build:", total(cold)],
+    ["First build:", total(first)],
+    ["Clean build:", total(clean)],
     [
       `Warm median (${warm.length} ${warm.length === 1 ? "run" : "runs"}):`,
       median(warm.map(total)),
     ],
   ];
-  // From the warm runs, whose step names can differ from the cold one's, such
-  // as `Compile Elm (cached)`.
+  // From the warm runs, whose step names can differ from the others', such as
+  // `Compile Elm (cached)`.
   const names = [...new Set(warm.flat().map(({ name }) => name))].filter(
     (name) => name !== "Total",
   );

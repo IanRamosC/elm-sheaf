@@ -49,8 +49,12 @@ the time. [Build timings](cli.md#build-timings) explains each step.
 ## Sheaf's own benchmark
 
 `cli/scripts/bench.ts` creates a starter site in a temporary folder, adds
-posts with tags, a code block, a list and an excerpt, then runs one cold build
-and five warm ones. From `cli/` in a clone of this repository:
+posts with tags, a code block, a list and an excerpt, then runs a first build
+(without `elm-stuff/`), a clean build (with `elm-stuff/`, without `.sheaf/`)
+and five warm ones. With `--published`, the site depends on the Elm package
+installed as if it had been published, as a released Sheaf's sites do, instead
+of compiling the package's modules as its own. From `cli/` in a clone of this
+repository:
 
 ```sh
 bun scripts/bench.ts --posts 500 --runs 5
@@ -201,10 +205,15 @@ Then, from the harness's folder, time each tool at a size:
 ./bench-astro.sh 1000
 ./bench-hugo.sh 1000
 path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000
+path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --clean
 path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --warm
 ```
 
-Sheaf's script creates its site in `sheaf/site` the first time it runs.
+Sheaf's script creates its site in `sheaf/site` the first time it runs. The
+site depends on the Elm package as if it had been published: before every
+build, the script copies the clone's package into `sheaf/elm-home`, which the
+build uses as `ELM_HOME`, if the copy there differs. It prints which `elm` ran
+and as which architecture.
 Each script prints the `time` of its build and the version of its tool.
 [`cli/scripts/bench/`](https://github.com/IanRamosC/elm-sheaf/tree/main/cli/scripts/bench)
 also has the script that ran every tool at every size for this page, and one

@@ -5,7 +5,13 @@ These scripts measure the comparison on the
 [bench-framework-markdown](https://github.com/zachleat/bench-framework-markdown).
 
 - `bench-sheaf.sh` is Sheaf's script for the harness, the counterpart of its
-  `bench-eleventy.sh`, `bench-astro.sh` and `bench-hugo.sh`.
+  `bench-eleventy.sh`, `bench-astro.sh` and `bench-hugo.sh`. It times a first
+  build (no `elm-stuff/`), a clean build (`--clean`: `elm-stuff/` kept) or a
+  warm one (`--warm`: `.sheaf/` kept).
+- `published-package.ts` installs the checkout's Elm package into an
+  `ELM_HOME` as if it had been published, so the site depends on it the way a
+  released Sheaf's sites do. `bench-sheaf.sh` runs it before every build, and
+  `bench.ts --published` uses it too.
 - `run-comparison.sh` runs every tool at every size and appends each build's
   time and load average to `results.tsv`, with each build's output in `raw/`.
 - `compare-table.ts` prints the page's two comparison tables from

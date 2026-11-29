@@ -3,17 +3,24 @@
 # https://github.com/zachleat/bench-framework-markdown, the way that harness's
 # bench-*.sh scripts time other generators. Run it from a clone of the harness:
 #
-#     path/to/sheaf/cli/scripts/bench/bench-sheaf.sh 1000          # cold
-#     path/to/sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --warm   # .sheaf/ kept
+#     path/to/sheaf/cli/scripts/bench/bench-sheaf.sh 1000           # first build
+#     path/to/sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --clean   # elm-stuff/ kept
+#     path/to/sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --warm    # .sheaf/ kept
 #
-# The first run creates a starter site in sheaf/site with `sheaf init --local`,
-# using the checkout this script belongs to. The samples have only a title, and
-# Sheaf's posts need a date, so each one gets the same date as it is copied.
+# The site depends on the Elm package as a released Sheaf's sites do. Before
+# each run, published-package.ts installs the package from the checkout this
+# script belongs to into sheaf/elm-home, which the build uses as ELM_HOME. The
+# first run creates a starter site in sheaf/site. The samples have only a
+# title, and Sheaf's posts need a date, so each one gets the same date as it is
+# copied.
 #
-# A cold run removes dist/, .sheaf/ and elm-stuff/ first, as the harness
-# removes the other tools' output, so Sheaf compiles the site's Elm each time.
-# A warm run builds once untimed, then removes only dist/, so the timed build
-# reuses the compiled Elm in .sheaf/.
+# A first build removes dist/, .sheaf/ and elm-stuff/, as a fresh clone of a
+# site starts, so Elm also asks package.elm-lang.org for news of its packages.
+# A clean build builds once untimed, then removes dist/ and .sheaf/ and times
+# the next build, which compiles the site's Elm with elm-stuff/ in place, as
+# the harness keeps the other tools' caches. A warm run builds once untimed,
+# then removes only dist/, so the timed build reuses the compiled Elm in
+# .sheaf/.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -27,8 +34,13 @@ if [ ! -d "$samples" ]; then
   exit 2
 fi
 
-if [ ! -d sheaf/site ]; then
-  "${sheaf[@]}" init sheaf/site --local "$repo"
+elm_home="$PWD/sheaf/elm-home"
+bun "$repo/cli/scripts/bench/published-package.ts" "$elm_home"
+export ELM_HOME="$elm_home"
+# A site made by an older version of this script compiles the package from source.
+if ! grep -qs '"ianramosc/elm-sheaf"' sheaf/site/elm.json; then
+  rm -rf sheaf/site
+  "${sheaf[@]}" init sheaf/site
 fi
 cd sheaf/site
 
@@ -42,17 +54,27 @@ for sample in "$samples"/*.md; do
 done
 echo "[bench] Setup complete $count pages"
 
-if [ "$mode" = "--warm" ]; then
-  "${sheaf[@]}" build >/dev/null
-  rm -rf dist
-  echo "[bench] Warm-up build complete"
-fi
+case $mode in
+  --clean)
+    "${sheaf[@]}" build >/dev/null
+    rm -rf dist .sheaf
+    echo "[bench] Untimed build complete"
+    ;;
+  --warm)
+    "${sheaf[@]}" build >/dev/null
+    rm -rf dist
+    echo "[bench] Warm-up build complete"
+    ;;
+esac
 
 time "${sheaf[@]}" build
 echo "[bench] Build complete $count pages"
 
 echo "[bench] Framework version"
 echo "sheaf $(git -C "$repo" rev-parse --short HEAD), bun $(bun --version)"
+# Sheaf runs the first elm on PATH, as the architecture Bun starts it as.
+echo "elm $(elm --version) at $(command -v elm), run as $(bun -e \
+  'console.log(Bun.spawnSync(["/usr/bin/arch"]).stdout.toString().trim())')"
 
 rm -f content/posts/*.md
 echo "[bench] Posts cleanup complete"
