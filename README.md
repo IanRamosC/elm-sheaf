@@ -186,6 +186,7 @@ The guide is on [the Sheaf website][website]. Its pages are also on GitHub:
 - [Static files and images][static-files-and-images].
 - [Deploying][deploying] to GitHub Pages, Netlify or Cloudflare Pages.
 - [CLI reference][cli].
+- [Performance][performance]: build times, measured against Eleventy, Astro and Hugo.
 
 ## Contributing
 
@@ -225,6 +226,7 @@ your site, in `cli/templates/`, is also offered under the
 [static-files-and-images]: https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/static-files-and-images.md
 [deploying]: https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/deploying.md
 [cli]: https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/cli.md
+[performance]: https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/performance.md
 [contributing]: https://github.com/IanRamosC/elm-sheaf/blob/main/CONTRIBUTING.md
 [security]: https://github.com/IanRamosC/elm-sheaf/blob/main/SECURITY.md
 [ci]: https://github.com/IanRamosC/elm-sheaf/actions/workflows/ci.yml

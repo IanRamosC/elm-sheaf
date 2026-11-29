@@ -1,0 +1,91 @@
+/**
+ * Prints the comparison tables of the Performance page from the results.tsv
+ * that run-comparison.sh writes.
+ *
+ *     bun scripts/bench/compare-table.ts <results.tsv>
+ *
+ * The first table has the median time of each tool at each size, the second
+ * every timed run. Warm-up builds are left out of both, and so is the load,
+ * which stays in results.tsv.
+ */
+import { readFileSync } from "node:fs";
+
+const TOOLS = [
+  ["sheaf-cold", "Sheaf, cold"],
+  ["sheaf-warm", "Sheaf, warm"],
+  ["eleventy", "Eleventy"],
+  ["astro", "Astro"],
+  ["hugo", "Hugo"],
+] as const;
+
+type Run = { tool: string; size: number; run: number; seconds: number };
+
+const path = process.argv[2];
+if (path === undefined) {
+  console.error("Usage: bun scripts/bench/compare-table.ts <results.tsv>");
+  process.exit(2);
+}
+
+const runs = parseResults(readFileSync(path, "utf8"));
+const sizes = [...new Set(runs.map(({ size }) => size))].sort((a, b) => a - b);
+const timesOf = (tool: string, size: number) =>
+  runs
+    .filter((run) => run.tool === tool && run.size === size)
+    .sort((a, b) => a.run - b.run)
+    .map(({ seconds }) => seconds);
+
+console.log(row(["Files", ...TOOLS.map(([, label]) => label)]));
+console.log(row(["---:", ...TOOLS.map(() => "---:")]));
+for (const size of sizes) {
+  const medians = TOOLS.map(([tool]) => median(timesOf(tool, size)));
+  console.log(row([count(size), ...medians.map(seconds)]));
+}
+
+console.log(`\n${row(["Files", "Tool", "Every run (seconds)"])}`);
+console.log(row(["---:", "---", "---"]));
+for (const size of sizes) {
+  for (const [tool, label] of TOOLS) {
+    const times = timesOf(tool, size).map(seconds).join(", ");
+    console.log(row([count(size), label, times]));
+  }
+}
+
+/** The timed runs in the file; the warm-up builds have a run that isn't a number. */
+function parseResults(text: string): Run[] {
+  const [header = "", ...lines] = text.trim().split("\n");
+  const columns = header.split("\t");
+  const column = (name: string) => columns.indexOf(name);
+  return lines.flatMap((line) => {
+    const cells = line.split("\t");
+    const run = Number(cells[column("run")]);
+    if (!Number.isInteger(run)) return [];
+    return [
+      {
+        tool: cells[column("tool")] ?? "",
+        size: Number(cells[column("size")]),
+        run,
+        seconds: Number(cells[column("real_s")]),
+      },
+    ];
+  });
+}
+
+function median(numbers: number[]): number {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] ?? Number.NaN)
+    : ((sorted[middle - 1] ?? Number.NaN) + (sorted[middle] ?? Number.NaN)) / 2;
+}
+
+function row(cells: string[]): string {
+  return `| ${cells.join(" | ")} |`;
+}
+
+function count(size: number): string {
+  return size.toLocaleString("en-GB");
+}
+
+function seconds(value: number): string {
+  return value.toFixed(2);
+}

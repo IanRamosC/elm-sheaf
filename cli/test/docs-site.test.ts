@@ -26,6 +26,7 @@ const GUIDE = [
   ["static-files-and-images", "Static files and images"],
   ["deploying", "Deploying"],
   ["cli", "CLI reference"],
+  ["performance", "Performance"],
 ] as const;
 
 /**
@@ -121,8 +122,12 @@ describe("the documentation site", () => {
     expect(relHref(first, "prev")).toBeUndefined();
     expect(relHref(first, "next")).toBe(`${BASE}/guide/content/`);
 
-    const last = read("guide/cli/index.html");
-    expect(relHref(last, "prev")).toBe(`${BASE}/guide/deploying/`);
+    const cli = read("guide/cli/index.html");
+    expect(relHref(cli, "prev")).toBe(`${BASE}/guide/deploying/`);
+    expect(relHref(cli, "next")).toBe(`${BASE}/guide/performance/`);
+
+    const last = read("guide/performance/index.html");
+    expect(relHref(last, "prev")).toBe(`${BASE}/guide/cli/`);
     expect(relHref(last, "next")).toBeUndefined();
   });
 
