@@ -102,6 +102,45 @@ describe("register", () => {
     expect(hexOf(path)).toBe(hexOf(known));
   });
 
+  test("makes a newer version the newest of a known package", () => {
+    const path = join(scratchDirectory(), "registry.dat");
+    const older = {
+      ...SHEAF,
+      versions: [
+        [0, 9, 0],
+        [0, 8, 1],
+      ],
+    };
+    writeFileSync(path, registry([ELM_CORE, older, ZWILIAS]));
+
+    register(path, "1.0.0");
+
+    const both = {
+      ...SHEAF,
+      versions: [
+        [1, 0, 0],
+        [0, 9, 0],
+        [0, 8, 1],
+      ],
+    };
+    expect(hexOf(path)).toBe(hexOf(registry([ELM_CORE, both, ZWILIAS])));
+  });
+
+  test("refuses a version older than the one the registry knows", () => {
+    const path = join(scratchDirectory(), "registry.dat");
+    const newer = { ...SHEAF, versions: [[1, 1, 0]] };
+    writeFileSync(path, registry([ELM_CORE, newer]));
+
+    expect(() => register(path, "1.0.0")).toThrow("use a fresh ELM_HOME");
+  });
+
+  test("refuses a version with a part above 254", () => {
+    const path = join(scratchDirectory(), "registry.dat");
+    writeFileSync(path, registry([ELM_CORE]));
+
+    expect(() => register(path, "1.0.300")).toThrow("can't register");
+  });
+
   test("refuses a file in another format", () => {
     const path = join(scratchDirectory(), "registry.dat");
     writeFileSync(

@@ -54,6 +54,38 @@ for sample in "$samples"/*.md; do
 done
 echo "[bench] Setup complete $count pages"
 
+# The elm Sheaf runs: the site's own, or else the first on PATH.
+elm_binary() {
+  if [ -x node_modules/.bin/elm ]; then
+    echo "$PWD/node_modules/.bin/elm"
+  else
+    command -v elm
+  fi
+}
+
+# The binary's architectures, and the one it ran as. On a Mac, a binary with
+# an arm64 slice runs as arm64 unless Bun was started under Rosetta, which
+# starts the x86_64 slice of a universal binary.
+elm_architecture() {
+  local binary slices started
+  binary=$(elm_binary)
+  if [ "$(uname)" != Darwin ]; then
+    echo "$(file -b "$binary"), run as $(uname -m)"
+    return
+  fi
+  slices=$(lipo -archs "$binary" 2>/dev/null || echo unknown)
+  started=$(bun -e \
+    'console.log(Bun.spawnSync(["/usr/bin/arch"]).stdout.toString().trim())')
+  if [[ " $slices " == *" arm64 "* ]] &&
+    { [ "$started" = arm64 ] || [[ " $slices " != *" x86_64 "* ]]; }; then
+    echo "slices: $slices, run as arm64"
+  elif [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
+    echo "slices: $slices, run as x86_64 (Rosetta)"
+  else
+    echo "slices: $slices, run as x86_64"
+  fi
+}
+
 case $mode in
   --clean)
     "${sheaf[@]}" build >/dev/null
@@ -72,9 +104,7 @@ echo "[bench] Build complete $count pages"
 
 echo "[bench] Framework version"
 echo "sheaf $(git -C "$repo" rev-parse --short HEAD), bun $(bun --version)"
-# Sheaf runs the first elm on PATH, as the architecture Bun starts it as.
-echo "elm $(elm --version) at $(command -v elm), run as $(bun -e \
-  'console.log(Bun.spawnSync(["/usr/bin/arch"]).stdout.toString().trim())')"
+echo "elm $("$(elm_binary)" --version) at $(elm_binary), $(elm_architecture)"
 
 rm -f content/posts/*.md
 echo "[bench] Posts cleanup complete"
