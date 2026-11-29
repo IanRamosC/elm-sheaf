@@ -55,7 +55,7 @@ describe.skipIf(process.platform === "win32")("run-comparison.sh", () => {
         TOOLS: "fast broken silent",
         SIZES: "250",
         RUNS: "1",
-        QUIET_UNTIL: "0",
+        QUIET_WAIT: "0",
       },
     );
 

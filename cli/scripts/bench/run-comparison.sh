@@ -8,10 +8,10 @@
 #
 # It makes one pass: each tool in turn builds 250 files once untimed, then
 # runs 1 to 5 at every size. TOOLS, SIZES and RUNS narrow what runs, and
-# WARMUP names the untimed build. Before each build it waits, until
-# QUIET_UNTIL (seconds since the epoch, by default 30 minutes from now), for
-# the 1-minute load average to fall below 3, and it records the load either
-# way. A build during which the Mac slept is run again, up to six times. A
+# WARMUP names the untimed build. Before each build it waits for the
+# 1-minute load average to fall below 3, and it records the load either way.
+# The waits of each tool's builds add up to at most QUIET_WAIT seconds (by
+# default 1800), after which that tool's builds run without waiting. A build during which the Mac slept is run again, up to six times. A
 # build that fails, prints no time or never runs without a sleep gets no line
 # in results.tsv, and the script then exits with status 1 once it has run the
 # rest.
@@ -28,7 +28,7 @@ adapter="$(cd "$(dirname "$0")" && pwd)/bench-sheaf.sh"
 tools=${TOOLS:-"sheaf-first sheaf-clean sheaf-warm eleventy astro hugo"}
 sizes=${SIZES:-"250 500 1000 2000 4000"}
 runs=${RUNS:-"1 2 3 4 5"}
-quiet_until=${QUIET_UNTIL:-$(($(date +%s) + 1800))}
+quiet_wait=${QUIET_WAIT:-1800}
 results="$out/results.tsv"
 
 mkdir -p "$out/raw"
@@ -104,6 +104,7 @@ run_one() { # tool size run
 }
 
 for tool in $tools; do
+  quiet_until=$(($(date +%s) + quiet_wait))
   run_one "$tool" 250 "${WARMUP:-warmup}"
   for size in $sizes; do
     for run in $runs; do run_one "$tool" "$size" "$run"; done
