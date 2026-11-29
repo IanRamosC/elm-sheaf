@@ -6,9 +6,10 @@ description: What Sheaf does on each build, how long builds take, and how those 
 
 This page gives Sheaf's build times as measured, the method behind them, and
 the commands to measure them again. Hugo builds the same Markdown faster than
-Sheaf at every size. Eleventy is faster than a warm Sheaf build from 1,000
-files up, and than Sheaf's other builds from 500 files up. The comparison
-below has the numbers.
+Sheaf at every size. Eleventy is faster than a first Sheaf build at every
+size, than a clean one from 500 files up, and than a warm one from 1,000 files
+up; at 500 files it and a warm Sheaf build are level. The comparison below has
+the numbers.
 
 ## What a build does
 
@@ -18,11 +19,15 @@ re-renders the whole site, and a build takes about as long as the one before.
 
 What a build can skip is the Elm compiler. Sheaf keeps the compiled site in
 `.sheaf/` (see [the `.sheaf/` folder](cli.md#the-sheaf-folder)) and runs
-`elm make` again only when something the compiler reads has changed: a file in
-the source directories of `elm.json`, `elm.json` itself, the Elm version, or
-the version of Sheaf. So a build after editing content compiles nothing, and a
-build after editing a template compiles once. The Elm version is remembered in
-`.sheaf/` too, so a build that skips the compiler doesn't start Elm at all.
+`elm make` again only when something the compiler reads has changed: an `.elm`
+file in the source directories of `elm.json`, a module Sheaf generates in
+`.sheaf/gen/`, `elm.json` itself, the Elm version, the version of Sheaf, the
+version of the protocol between Sheaf and its Elm package, or whether the
+build uses `--optimize`. So a build after editing a document compiles
+nothing, and a build after editing a template compiles once. Adding, removing
+or renaming a document changes the generated modules, so that build compiles
+once too. The Elm version is remembered in `.sheaf/` as well, so a build that
+skips the compiler doesn't start Elm at all.
 
 The other steps are made to take less time:
 
@@ -89,8 +94,10 @@ At 4,000 posts the warm build spends 1.8 s rendering, 0.8 s writing `dist/`,
 are a single run each, and at 4,000 posts the clean one came out faster than
 the warm median. CI runs the 500-post benchmark on Ubuntu and prints the
 times, without failing on them. The times above are from the machine and the
-day of the comparison below, with the 1-minute load average at 2.7 and 2.9
-before the two commands.
+day of the comparison below. Both commands were run twice: the first time
+they started at a 1-minute load average of 7.8 and 8.2, so they were run
+again once it had fallen, and the table has the second runs, which started
+at 2.7 and 2.9.
 
 ## Compared with Eleventy, Astro and Hugo
 
@@ -162,8 +169,9 @@ layout around them, as the harness has them.
   cache, then made five timed builds at each size in a row. Sheaf's three
   kinds of build and Eleventy ran in one pass. Hugo, then Astro, were each
   run again in a pass of their own: in the first pass the time allowed for
-  waiting on the load (below) had run out before them, and they had started
-  at a load of up to 7.6. The tables have only those later runs.
+  waiting on the load (below) ran out during Astro's builds and before
+  Hugo's, and the builds after that started at a load of up to 7.6. The
+  tables have only those later runs.
 - **Sheaf's runs.** The site depends on Sheaf's Elm package as if it had been
   published, as a released Sheaf's sites do: before every build, the script
   copies the checkout's package into the `ELM_HOME` the build uses, if the
@@ -179,8 +187,9 @@ layout around them, as the harness has them.
 - **Load.** The machine was kept awake with `caffeinate`, and a build during
   which it slept would have been run again; none did. Before each build, the
   script waited for the 1-minute load average to fall below 3, for up to 30
-  minutes in all per pass. The load before each build was between 2.2 and 4.1, with a median of
-  2.7; only two of Astro's builds of 4,000 files started above 3.
+  minutes in all per pass. The load before each build was between 2.2 and
+  4.1, with a median of 2.7; only two of Astro's builds of 4,000 files started
+  above 3.
 
 Every run:
 

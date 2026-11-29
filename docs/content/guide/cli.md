@@ -52,8 +52,8 @@ It prints `Built 7 pages in 0.8s` when it succeeds, or
 
 Runs every stage of `sheaf build`, from reading `sheaf.json` to rendering the
 pages, without writing `dist/`, and takes the same options, `--timings` among
-them. It still
-updates the caches in `.sheaf/cache/`, so it decodes every image `build` would.
+them. It still updates the caches in `.sheaf/cache/`, so it decodes every
+image `build` would.
 
 ### Build timings
 
@@ -123,10 +123,19 @@ steps.
 the site's folder: the Elm modules made from the content in `.sheaf/gen/`, the
 compiled site, encoded images and highlighted code. A rebuild skips the Elm
 compiler when no Elm file, `elm.json` or generated module has changed since
-the last successful compile. Elm packages are taken to be what their version
-in `elm.json` says, so a package edited by hand in Elm's own cache (`ELM_HOME`)
-isn't noticed. Nothing in `.sheaf/` needs keeping: delete it for a fresh
-build, which writes the same site.
+the last successful compile. Editing a document compiles nothing; adding,
+removing or renaming one changes the generated modules, so that build
+compiles once. Elm packages are taken to be what their version in `elm.json`
+says, so a package edited by hand in Elm's own cache (`ELM_HOME`) isn't
+noticed.
+
+The cache holds one compile, and `sheaf dev` compiles Elm without the
+optimizations that `build` and `check` ask for, so switching between
+`sheaf dev` and `sheaf build` compiles once on each switch. The Elm version
+is remembered in `.sheaf/cache/elm-version.json`, so a build that skips the
+compiler doesn't run `elm --version` either, unless `elm` is a version
+manager's script or shim, which is asked every time. Nothing in `.sheaf/`
+needs keeping: delete it for a fresh build, which writes the same site.
 
 ## Exit codes
 
@@ -186,7 +195,7 @@ titles.
 | `BAD COLLECTION NAME` | A folder in `content/` isn't a valid collection name, or is a URL scheme such as `http`. |
 | `MISPLACED DOCUMENT` | A Markdown file isn't `<name>.md` or `<name>/index.md` directly inside a collection folder. |
 | `UNKNOWN COLLECTION` | A folder in `content/` that no route or feed uses, or a `Collection.named` with no folder. |
-| `BAD FRONTMATTER` | The frontmatter isn't valid YAML of `key: value` lines, a reserved key such as `date` or `image` has an invalid value, or a field your decoder reads has the wrong type or fails its validation, or a key or value holds an unpaired surrogate such as `"\uDC00"`, which UTF-8 can't hold. |
+| `BAD FRONTMATTER` | The frontmatter isn't valid YAML of `key: value` lines, a reserved key such as `date` or `image` has an invalid value, or a field your decoder reads has the wrong type or fails its validation; or a key or value holds an unpaired surrogate such as `"\uDC00"`, which UTF-8 can't hold. |
 | `UNKNOWN FIELD` | A frontmatter key the collection's decoder doesn't declare. |
 | `MISSING FIELD` | A `required` field is missing. |
 | `BAD SLUG` | A file or folder name can't become a URL path segment; set `slug` to fix it. |

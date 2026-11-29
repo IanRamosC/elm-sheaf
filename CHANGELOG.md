@@ -91,6 +91,8 @@ numbers are those of the npm package `elm-sheaf`.
 
 - A rebuild skips the Elm compiler when no Elm file, elm.json or generated
   module has changed.
+- A build no longer runs `elm --version` when the compiler hasn't changed; a
+  version manager's script is still asked every time.
 - Reading Markdown is faster, most of all on large sites: checking the links
   of a 4000-post blog took about a minute and now takes milliseconds.
 - Rendering pages is faster, most of all on large sites: rendering a 4000-post
