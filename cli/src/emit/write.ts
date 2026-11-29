@@ -83,26 +83,30 @@ function foldersByDepth(paths: string[]): string[][] {
  */
 const OPERATIONS_AT_ONCE = 4;
 
-/** Once one operation fails, the others start nothing more, so a failed write stops writing. */
-async function forEachConcurrently<T>(
+/**
+ * Once one operation fails, the others start nothing more, so a failed write
+ * stops writing. It rejects with the first error only after the operations
+ * already running have settled, so nothing is still writing when it returns.
+ */
+export async function forEachConcurrently<T>(
   items: T[],
   work: (item: T) => Promise<void>,
 ): Promise<void> {
   let next = 0;
-  let failed = false;
+  let failure: { error: unknown } | undefined;
   const worker = async () => {
-    while (!failed && next < items.length) {
+    while (failure === undefined && next < items.length) {
       const item = items[next] as T;
       next += 1;
       try {
         await work(item);
       } catch (error) {
-        failed = true;
-        throw error;
+        failure ??= { error };
       }
     }
   };
   await Promise.all(Array.from({ length: OPERATIONS_AT_ONCE }, worker));
+  if (failure !== undefined) throw failure.error;
 }
 
 /**

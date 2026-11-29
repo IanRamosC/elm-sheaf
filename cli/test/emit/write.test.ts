@@ -12,7 +12,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listStaticFiles } from "../../src/emit/static";
-import { writeGenerated, writeSite } from "../../src/emit/write";
+import {
+  forEachConcurrently,
+  writeGenerated,
+  writeSite,
+} from "../../src/emit/write";
 
 const directories: string[] = [];
 
@@ -337,5 +341,22 @@ describe("listStaticFiles", () => {
     symlinkSync("..", join(root, "static/nested/up"));
 
     expect(await titles(root)).toEqual(["SYMLINK LOOP"]);
+  });
+});
+
+describe("forEachConcurrently", () => {
+  test("rejects only after the operations already running have finished", async () => {
+    const running = new Set<number>();
+    const work = async (item: number) => {
+      running.add(item);
+      await Bun.sleep(item === 0 ? 0 : 20);
+      running.delete(item);
+      if (item === 0) throw new Error("disk full");
+    };
+
+    await expect(forEachConcurrently([0, 1, 2, 3], work)).rejects.toThrow(
+      "disk full",
+    );
+    expect([...running]).toEqual([]);
   });
 });
