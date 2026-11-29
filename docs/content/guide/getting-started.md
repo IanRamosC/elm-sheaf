@@ -27,17 +27,18 @@ starts and compiles about twice as slowly. Every copy is native or can be:
 - npm's `elm` package installs the binary for the architecture of the Node.js
   that runs it: `@elm_binaries/darwin_arm64` for an arm64 Node.js, and
   `@elm_binaries/darwin_x64`, which always runs under Rosetta, for an x64 one.
-- `bun install` in a site installs `@elm_binaries/darwin_arm64`, because Bun is
-  arm64, but runs the `elm` package's install script with the `node` on your
-  `PATH`. If that Node.js is x64, the script looks for the x64 binary and
-  fails with "I tried to get `elm` from @elm_binaries/darwin_x64".
+- `bun install` in a site installs the binary for the architecture of Bun,
+  but runs the `elm` package's install script with the `node` on your `PATH`.
+  If an arm64 Bun meets an x64 Node.js, the script looks for the x64 binary
+  and fails with "I tried to get `elm` from @elm_binaries/darwin_x64".
 
-A Node.js installed from a terminal that itself runs under Rosetta is x64,
-and so is every program such a terminal starts that has an Intel half,
-including a universal `elm`. So work from a native terminal (`uname -m`
-prints `arm64`) with an arm64 Node.js (`node -p process.arch` prints `arm64`),
-reinstalling Node.js from it if needed, then run `npm install` or
-`bun install` again. `file "$(which elm)"` shows which binary you have.
+A Node.js installed from a terminal that itself runs under Rosetta is x64, a
+Bun installed from one can be too, and every program such a terminal starts
+that has an Intel half runs as x64, including a universal `elm`. So work from
+a native terminal (`uname -m` prints `arm64`) with an arm64 Node.js and an
+arm64 Bun (`node -p process.arch` and `bun -p process.arch` print `arm64`),
+reinstalling them from it if needed, then run `npm install` or `bun install`
+again. `file "$(which elm)"` shows which binary you have.
 
 ## Before the first release
 
