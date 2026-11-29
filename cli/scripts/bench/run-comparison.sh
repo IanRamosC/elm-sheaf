@@ -10,11 +10,12 @@
 # runs 1 to 5 at every size. TOOLS, SIZES and RUNS narrow what runs, and
 # WARMUP names the untimed build. Before each build it waits for the
 # 1-minute load average to fall below 3, and it records the load either way.
-# The waits of each tool's builds add up to at most QUIET_WAIT seconds (by
-# default 1800), after which that tool's builds run without waiting. A build during which the Mac slept is run again, up to six times. A
-# build that fails, prints no time or never runs without a sleep gets no line
-# in results.tsv, and the script then exits with status 1 once it has run the
-# rest.
+# Each tool waits only until QUIET_WAIT seconds (by default 1800) after it
+# starts, with its build times counted; after that, its builds run without
+# waiting. A build during which the Mac slept is run again, up to six
+# times. A build that fails, prints no time or never runs without a sleep gets
+# no line in results.tsv, and the script then exits with status 1 once it has
+# run the rest.
 #
 # compare-table.ts turns results.tsv into the tables of the Performance page.
 set -uo pipefail
