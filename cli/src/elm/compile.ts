@@ -25,8 +25,23 @@ export type Elm = { path: string; version: string };
 type Execution = { exitCode: number; stdout: string; stderr: string };
 
 /**
- * Runs a program without a shell, except the `cmd.exe` a batch file needs;
- * a non-zero exit is a result, not an exception.
+ * Elm 0.19.3 asks the GHC runtime for a 128 MB allocation area on every core
+ * (`-A128m` with `-N`), and setting up that memory takes most of the time of
+ * a small compile: on a 16-core Mac, 0.12 s of the 0.15 s that even
+ * `elm --version` takes. 8 MB per core is plenty for any compile a site
+ * needs. Options already in `GHCRTS` come after Sheaf's, so they still win.
+ */
+function elmEnvironment(): NodeJS.ProcessEnv {
+  const own = process.env.GHCRTS;
+  return {
+    ...process.env,
+    GHCRTS: own === undefined || own === "" ? "-A8m" : `-A8m ${own}`,
+  };
+}
+
+/**
+ * Runs Elm without a shell, except the `cmd.exe` a batch file needs; a
+ * non-zero exit is a result, not an exception.
  */
 function run(
   program: string,
@@ -42,6 +57,7 @@ function run(
       fileArgs,
       {
         cwd: workingDirectory,
+        env: elmEnvironment(),
         encoding: "utf8",
         maxBuffer: 64 * 1024 * 1024,
         windowsVerbatimArguments: verbatim,
