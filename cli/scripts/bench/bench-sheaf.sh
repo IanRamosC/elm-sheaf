@@ -103,7 +103,7 @@ time "${sheaf[@]}" build
 echo "[bench] Build complete $count pages"
 
 echo "[bench] Framework version"
-echo "sheaf $(git -C "$repo" rev-parse --short HEAD), bun $(bun --version)"
+echo "sheaf $(git -C "$repo" describe --always --dirty), bun $(bun --version)"
 echo "elm $("$(elm_binary)" --version) at $(elm_binary), $(elm_architecture)"
 
 rm -f content/posts/*.md

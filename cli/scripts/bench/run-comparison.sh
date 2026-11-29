@@ -6,11 +6,15 @@
 #
 #     path/to/sheaf/cli/scripts/bench/run-comparison.sh <output folder>
 #
-# TOOLS, SIZES and RUNS choose what runs (by default every tool, every size,
-# runs 1 to 5); WARMUP names the untimed first build of each tool. Before each
-# build it waits, until QUIET_UNTIL (seconds since the epoch, by default 30
-# minutes from now), for the 1-minute load average to fall below 3, and it
-# records the load either way. A build during which the Mac slept is run again.
+# It makes one pass: each tool in turn builds 250 files once untimed, then
+# runs 1 to 5 at every size. TOOLS, SIZES and RUNS narrow what runs, and
+# WARMUP names the untimed build. Before each build it waits, until
+# QUIET_UNTIL (seconds since the epoch, by default 30 minutes from now), for
+# the 1-minute load average to fall below 3, and it records the load either
+# way. A build during which the Mac slept is run again, up to six times. A
+# build that fails, prints no time or never runs without a sleep gets no line
+# in results.tsv, and the script then exits with status 1 once it has run the
+# rest.
 #
 # compare-table.ts turns results.tsv into the tables of the Performance page.
 set -uo pipefail
@@ -21,7 +25,7 @@ if [ $# -ne 1 ]; then
 fi
 out=$1
 adapter="$(cd "$(dirname "$0")" && pwd)/bench-sheaf.sh"
-tools=${TOOLS:-"sheaf-cold sheaf-clean sheaf-warm eleventy astro hugo"}
+tools=${TOOLS:-"sheaf-first sheaf-clean sheaf-warm eleventy astro hugo"}
 sizes=${SIZES:-"250 500 1000 2000 4000"}
 runs=${RUNS:-"1 2 3 4 5"}
 quiet_until=${QUIET_UNTIL:-$(($(date +%s) + 1800))}
@@ -32,8 +36,18 @@ if [ ! -f "$results" ]; then
   printf 'tool\tsize\trun\treal_s\tload1_before\tload1_after\twaited_s\tstarted\n' >"$results"
 fi
 
-load1() { sysctl -n vm.loadavg | awk '{ print $2 }'; }
-woke_at() { sysctl -n kern.waketime | awk '{ print $4 }'; }
+skipped=0
+
+load1() {
+  if [ -r /proc/loadavg ]; then
+    awk '{ print $1 }' /proc/loadavg
+  else
+    sysctl -n vm.loadavg | awk '{ print $2 }'
+  fi
+}
+
+# When the Mac last woke from sleep; empty where the system doesn't say.
+woke_at() { sysctl -n kern.waketime 2>/dev/null | awk '{ print $4 }'; }
 
 # Prints how many seconds it waited.
 wait_for_quiet() {
@@ -48,7 +62,7 @@ wait_for_quiet() {
 
 build() { # tool size
   case $1 in
-    sheaf-cold) bash "$adapter" "$2" ;;
+    sheaf-first) bash "$adapter" "$2" ;;
     sheaf-clean) bash "$adapter" "$2" --clean ;;
     sheaf-warm) bash "$adapter" "$2" --warm ;;
     *) bash "./bench-$1.sh" "$2" ;;
@@ -56,19 +70,34 @@ build() { # tool size
 }
 
 run_one() { # tool size run
-  local log="$out/raw/$1-$2-$3.log" waited before after woke started seconds
+  local log="$out/raw/$1-$2-$3.log" waited before after woke started status
+  local seconds="" attempt
   for attempt in 1 2 3 4 5 6; do
     waited=$(wait_for_quiet)
     before=$(load1)
     woke=$(woke_at)
     started=$(date '+%Y-%m-%dT%H:%M:%S')
     build "$1" "$2" >"$log" 2>&1
+    status=$?
     after=$(load1)
-    [ "$(woke_at)" = "$woke" ] && break
+    if [ "$(woke_at)" = "$woke" ]; then
+      seconds=$(awk '/^real/ { split($2, t, "m"); sub("s", "", t[2]); print t[1] * 60 + t[2] }' "$log")
+      break
+    fi
     echo "$1 $2 #$3: the Mac slept during attempt $attempt; running it again"
     mv "$log" "$log.slept-$attempt"
   done
-  seconds=$(awk '/^real/ { split($2, t, "m"); sub("s", "", t[2]); print t[1] * 60 + t[2] }' "$log")
+  if [ -z "$seconds" ] || [ "$status" -ne 0 ]; then
+    if [ ! -f "$log" ]; then
+      echo "$1 $2 #$3: skipped, the Mac slept during every attempt" >&2
+    elif [ "$status" -ne 0 ]; then
+      echo "$1 $2 #$3: skipped, the build failed with status $status (see $log)" >&2
+    else
+      echo "$1 $2 #$3: skipped, the build printed no time (see $log)" >&2
+    fi
+    skipped=$((skipped + 1))
+    return
+  fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
     "$1" "$2" "$3" "$seconds" "$before" "$after" "$waited" "$started" >>"$results"
   echo "$1 $2 #$3: ${seconds}s (load $before, then $after; waited ${waited}s)"
@@ -80,3 +109,8 @@ for tool in $tools; do
     for run in $runs; do run_one "$tool" "$size" "$run"; done
   done
 done
+
+if [ "$skipped" -gt 0 ]; then
+  echo "$skipped builds were skipped; see the messages above." >&2
+  exit 1
+fi
