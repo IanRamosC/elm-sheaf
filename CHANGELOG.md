@@ -100,8 +100,8 @@ numbers are those of the npm package `elm-sheaf`.
 - Writing `dist/` is faster: each folder is made once, and a few files are
   written at a time.
 - Starting the Elm compiler is faster: Sheaf asks Elm's runtime for a smaller
-  allocation area, which cuts about 0.25 s from a build that compiles Elm, and
-  about 0.7 s under Rosetta. Options in `GHCRTS` still take precedence.
+  allocation area, which cuts about 0.2 s from a build that compiles Elm, and
+  more under Rosetta. Options in `GHCRTS` still take precedence.
 - A component named `more` is now `RESERVED COMPONENT`, since a `::more` line
   ends a document's excerpt.
 - Words after a code fence's language that aren't its line options, such as

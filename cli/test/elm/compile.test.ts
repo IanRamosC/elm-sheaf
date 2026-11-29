@@ -47,12 +47,18 @@ describe.skipIf(process.platform === "win32")("the Elm runtime options", () => {
   test("give Elm a smaller allocation area", async () => {
     delete process.env.GHCRTS;
 
-    expect(await ghcrtsSeenByElm()).toBe("-A8m");
+    expect(await ghcrtsSeenByElm()).toBe("-A16m");
+  });
+
+  test("are Sheaf's alone when GHCRTS is empty", async () => {
+    process.env.GHCRTS = "";
+
+    expect(await ghcrtsSeenByElm()).toBe("-A16m");
   });
 
   test("keep the options already in GHCRTS, after Sheaf's", async () => {
     process.env.GHCRTS = "-A64m -N2";
 
-    expect(await ghcrtsSeenByElm()).toBe("-A8m -A64m -N2");
+    expect(await ghcrtsSeenByElm()).toBe("-A16m -A64m -N2");
   });
 });

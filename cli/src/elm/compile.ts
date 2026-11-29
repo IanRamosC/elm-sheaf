@@ -24,18 +24,24 @@ export type Elm = { path: string; version: string };
 
 type Execution = { exitCode: number; stdout: string; stderr: string };
 
+/** Sheaf's GHC runtime options for Elm: a 16 MB allocation area on each core. */
+const ELM_RTS_OPTIONS = "-A16m";
+
 /**
  * Elm 0.19.3 asks the GHC runtime for a 128 MB allocation area on every core
- * (`-A128m` with `-N`), and setting up that memory takes most of the time of
- * a small compile: on a 16-core Mac, 0.12 s of the 0.15 s that even
- * `elm --version` takes. 8 MB per core is plenty for any compile a site
- * needs. Options already in `GHCRTS` come after Sheaf's, so they still win.
+ * (`-A128m` with `-N`), and on a machine with many cores setting up that
+ * memory takes longer than a site's whole compile. A smaller area starts
+ * quickly and still leaves a large Elm codebase few collections to run.
+ * Options already in `GHCRTS` come after Sheaf's, so they still win.
  */
 function elmEnvironment(): NodeJS.ProcessEnv {
   const own = process.env.GHCRTS;
   return {
     ...process.env,
-    GHCRTS: own === undefined || own === "" ? "-A8m" : `-A8m ${own}`,
+    GHCRTS:
+      own === undefined || own === ""
+        ? ELM_RTS_OPTIONS
+        : `${ELM_RTS_OPTIONS} ${own}`,
   };
 }
 
