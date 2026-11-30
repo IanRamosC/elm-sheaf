@@ -161,6 +161,7 @@ describe("the documentation", () => {
 
   test("has a guide", () => {
     expect(guidePages().map((path) => relative(GUIDE, path))).toEqual([
+      "api.md",
       "cli.md",
       "configuration.md",
       "content.md",
@@ -171,25 +172,32 @@ describe("the documentation", () => {
       "static-files-and-images.md",
       "templates.md",
     ]);
+    const sections: unknown[] = ["Start", "Guides", "Reference", "About"];
     const pages = guidePages().map((path) => guidePage(path).data);
     for (const data of pages) {
       expect(typeof data.title).toBe("string");
+      expect(sections).toContain(data.section);
       expect(Number.isInteger(data.order)).toBe(true);
       expect(typeof data.description).toBe("string");
     }
-    const byOrder = pages
-      .map((data) => [data.order, data.title])
-      .sort(([a], [b]) => Number(a) - Number(b));
-    expect(byOrder).toEqual([
-      [1, "Getting started"],
-      [2, "Content"],
-      [3, "Templates"],
-      [4, "Configuration"],
-      [5, "Static files and images"],
-      [6, "Deploying"],
-      [7, "CLI reference"],
-      [8, "Performance"],
-      [9, "Search"],
+    const inOrder = pages
+      .map((data) => [data.section, data.order, data.title])
+      .sort(
+        ([sectionA, orderA], [sectionB, orderB]) =>
+          sections.indexOf(sectionA) - sections.indexOf(sectionB) ||
+          Number(orderA) - Number(orderB),
+      );
+    expect(inOrder).toEqual([
+      ["Start", 1, "Getting started"],
+      ["Guides", 1, "Content"],
+      ["Guides", 2, "Templates"],
+      ["Guides", 3, "Static files and images"],
+      ["Guides", 4, "Deploying"],
+      ["Guides", 5, "Search"],
+      ["Reference", 1, "Configuration"],
+      ["Reference", 2, "CLI reference"],
+      ["Reference", 3, "API reference"],
+      ["About", 1, "Performance"],
     ]);
   });
 

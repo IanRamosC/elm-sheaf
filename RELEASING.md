@@ -61,7 +61,9 @@ Trusted publishing is set up in the settings of a package that already exists
 on npm, so 1.0.0 goes to npm by hand, and the workflow does the rest.
 
 1. In `CHANGELOG.md`, rename `## Unreleased` to `## [1.0.0] - <date>`.
-2. Set `"version"` in `cli/package.json` to `1.0.0`.
+2. Set `"version"` in `cli/package.json` to `1.0.0`, and `sheafVersion` in
+   `docs/src/Docs/Layout.elm`, which the website's footer shows, to the same.
+   `cli/test/docs-site.test.ts` fails while they differ.
 3. Remove the notes that say Sheaf isn't released and send people to
    `--local`: the Status section of `README.md` and of `cli/README.md`,
    "Before the first release" in `docs/content/guide/getting-started.md` and the
@@ -83,11 +85,11 @@ on npm, so 1.0.0 goes to npm by hand, and the workflow does the rest.
 5. Merge into `main` and wait for CI to pass.
 6. Publish the Elm package `1.0.0`, as [the Elm package](#the-elm-package)
    describes. Sites made by `init` depend on it, so it goes first.
-7. Point the website's "API" link at the published documentation: in
-   `docs/src/Docs/Layout.elm`, set its `href` to
-   `https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/` and
-   remove its `title`, change the test in `cli/test/docs-site.test.ts` to
-   match, and merge into `main`. `docs.yml` publishes the website.
+7. Point the website's API reference at the published documentation: in
+   `docs/content/guide/api.md`, link the modules to
+   `https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/` in
+   place of elm-doc-preview, rewrite "Where to read it" to match, and merge
+   into `main`. `docs.yml` publishes the website.
 8. Tag the CLI, without pushing the tag yet, and publish it to npm from a
    clean checkout of the tag:
 
@@ -123,7 +125,8 @@ Elm package website. `--local` stays for working on Sheaf itself.
 
 1. In `CHANGELOG.md`, rename `## Unreleased` to `## [<version>] - <date>`.
 2. Set `"version"` in `cli/package.json` to the version, dropping `-dev`:
-   `1.1.0-dev` becomes `1.1.0`.
+   `1.1.0-dev` becomes `1.1.0`. Set `sheafVersion` in
+   `docs/src/Docs/Layout.elm` to the same.
 3. Merge into `main` and wait for CI to pass.
 4. Tag the merged commit and push the tag:
 
@@ -137,7 +140,7 @@ Elm package website. `--local` stays for working on Sheaf itself.
 5. Watch the run with `gh run watch`, or in the Actions tab, until the release
    appears on the Releases page.
 6. On `main`, set the version to the next one with `-dev`, such as
-   `1.2.0-dev`, and open a new `## Unreleased` section in the changelog. While
+   `1.2.0-dev`, in both places, and open a new `## Unreleased` section in the changelog. While
    `main` carries a `-dev` version, `tag-check` refuses any tag pushed from it
    by mistake.
 

@@ -145,7 +145,8 @@ body > main {
 
 .site-header ul {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -422,6 +423,10 @@ del.line::after {
 }
 
 /* Guide index */
+
+.guide-list {
+  margin-bottom: 2rem;
+}
 
 .guide-list li {
   margin-bottom: 1.25rem;

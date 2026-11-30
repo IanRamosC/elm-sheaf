@@ -1,6 +1,7 @@
 ---
 title: Configuration
-order: 4
+section: Reference
+order: 1
 description: What goes in sheaf.json and in the site's Elm code, and how to set the site URL, syntax highlighting and images.
 ---
 

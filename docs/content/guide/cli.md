@@ -1,6 +1,7 @@
 ---
 title: CLI reference
-order: 7
+section: Reference
+order: 2
 description: Every sheaf command and option, and every diagnostic Sheaf can report.
 ---
 

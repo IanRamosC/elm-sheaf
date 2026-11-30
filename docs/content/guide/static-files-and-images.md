@@ -1,6 +1,7 @@
 ---
 title: Static files and images
-order: 5
+section: Guides
+order: 3
 description: How files in static/ are copied, how images next to content are resized and encoded, and how to use cover images.
 ---
 
@@ -53,7 +54,7 @@ domain.
 ## Images in Markdown
 
 A Markdown image whose path is a local file is resized and encoded when the site
-is built. From the `blog` fixture's `content/posts/2026-11-19-pictures/index.md`:
+is built. From an example site's `content/posts/2026-11-19-pictures/index.md`:
 
 ```markdown
 ![A photo](photo.png)
@@ -89,7 +90,7 @@ above becomes:
 <picture><source type="image/webp" srcset="/blog/_sheaf/images/6408dc9e106f009b-480.webp 480w, /blog/_sheaf/images/6408dc9e106f009b-960.webp 960w, /blog/_sheaf/images/6408dc9e106f009b-1200.webp 1200w" sizes="(min-width: 1200px) 1200px, 100vw"><img src="/blog/_sheaf/images/6408dc9e106f009b-1200.png" srcset="/blog/_sheaf/images/6408dc9e106f009b-480.png 480w, /blog/_sheaf/images/6408dc9e106f009b-960.png 960w, /blog/_sheaf/images/6408dc9e106f009b-1200.png 1200w" sizes="(min-width: 1200px) 1200px, 100vw" width="1200" height="800" alt="A photo" loading="lazy" decoding="async"></picture>
 ```
 
-The `blog` fixture is served under `/blog/`, which is why every path starts
+That example site is served under `/blog/`, which is why every path starts
 with it.
 
 GIF and SVG images are copied unchanged, so animations survive, and still get

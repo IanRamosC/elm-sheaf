@@ -18,6 +18,7 @@ view documents =
                 { title = landing.meta.title
                 , description = landing.meta.description
                 , head = []
+                , source = Layout.Markdown "docs/content/pages/index.md"
                 , body =
                     h1 [] [ text landing.meta.title ]
                         :: afterPitch screenshots landing.body
@@ -29,6 +30,7 @@ view documents =
                 { title = "Sheaf"
                 , description = "A static site generator whose templates are written in Elm."
                 , head = []
+                , source = Layout.Template "docs/src/Docs/Home.elm"
                 , body = [ h1 [] [ text "Sheaf" ] ]
                 }
 

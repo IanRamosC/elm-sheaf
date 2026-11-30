@@ -18,16 +18,23 @@ const SLOW = 60_000;
 const REPO = join(import.meta.dir, "../..");
 const BASE = "/elm-sheaf";
 
+const REPOSITORY = "https://github.com/IanRamosC/elm-sheaf";
+
+/** The guide's groups, in the order the index shows them. */
+const SECTIONS = ["Start", "Guides", "Reference", "About"] as const;
+
+/** Every page of the guide, in the order of its index. */
 const GUIDE = [
-  ["getting-started", "Getting started"],
-  ["content", "Content"],
-  ["templates", "Templates"],
-  ["configuration", "Configuration"],
-  ["static-files-and-images", "Static files and images"],
-  ["deploying", "Deploying"],
-  ["cli", "CLI reference"],
-  ["performance", "Performance"],
-  ["search", "Search"],
+  ["getting-started", "Getting started", "Start"],
+  ["content", "Content", "Guides"],
+  ["templates", "Templates", "Guides"],
+  ["static-files-and-images", "Static files and images", "Guides"],
+  ["deploying", "Deploying", "Guides"],
+  ["search", "Search", "Guides"],
+  ["configuration", "Configuration", "Reference"],
+  ["cli", "CLI reference", "Reference"],
+  ["api", "API reference", "Reference"],
+  ["performance", "Performance", "About"],
 ] as const;
 
 /**
@@ -141,33 +148,46 @@ describe("the documentation site", () => {
     }
   });
 
-  test("lists the guide in order", () => {
-    const html = read("guide/index.html");
-    const positions = GUIDE.map(([, title]) => html.indexOf(`>${title}</a>`));
-    expect(positions.every((position) => position >= 0)).toBe(true);
-    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  test("lists the guide in its groups, in order", () => {
+    const html =
+      /<main [^>]*>(.*?)<\/main>/s.exec(read("guide/index.html"))?.[1] ?? "";
+    const headings = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(
+      ([, heading]) => heading,
+    );
+    expect(headings).toEqual([...SECTIONS]);
+
+    const groups = html.split(/<h2[^>]*>/).slice(1);
+    for (const [index, section] of SECTIONS.entries()) {
+      const titles = [
+        ...(groups[index] ?? "").matchAll(/<a [^>]*>([^<]*)<\/a>/g),
+      ].map(([, title]) => title);
+      expect(titles).toEqual(
+        GUIDE.filter(([, , group]) => group === section).map(
+          ([, title]) => title,
+        ),
+      );
+    }
   });
 
-  test("links each page to its neighbours", () => {
-    const content = read("guide/content/index.html");
-    expect(relHref(content, "prev")).toBe(`${BASE}/guide/getting-started/`);
-    expect(relHref(content, "next")).toBe(`${BASE}/guide/templates/`);
+  test("orders the sidebar and the neighbours like the index", () => {
+    const sidebar = /<nav class="sidebar"[^>]*>(.*?)<\/nav>/s.exec(
+      read("guide/templates/index.html"),
+    )?.[1];
+    expect(
+      [...(sidebar ?? "").matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(
+        ([, title]) => title,
+      ),
+    ).toEqual(GUIDE.map(([, title]) => title));
 
-    const first = read("guide/getting-started/index.html");
-    expect(relHref(first, "prev")).toBeUndefined();
-    expect(relHref(first, "next")).toBe(`${BASE}/guide/content/`);
-
-    const cli = read("guide/cli/index.html");
-    expect(relHref(cli, "prev")).toBe(`${BASE}/guide/deploying/`);
-    expect(relHref(cli, "next")).toBe(`${BASE}/guide/performance/`);
-
-    const performance = read("guide/performance/index.html");
-    expect(relHref(performance, "prev")).toBe(`${BASE}/guide/cli/`);
-    expect(relHref(performance, "next")).toBe(`${BASE}/guide/search/`);
-
-    const last = read("guide/search/index.html");
-    expect(relHref(last, "prev")).toBe(`${BASE}/guide/performance/`);
-    expect(relHref(last, "next")).toBeUndefined();
+    for (const [index, [slug]] of GUIDE.entries()) {
+      const html = read(`guide/${slug}/index.html`);
+      const previous = GUIDE[index - 1];
+      const next = GUIDE[index + 1];
+      expect(relHref(html, "prev")).toBe(
+        previous && `${BASE}/guide/${previous[0]}/`,
+      );
+      expect(relHref(html, "next")).toBe(next && `${BASE}/guide/${next[0]}/`);
+    }
   });
 
   test("marks the current page in the sidebar", () => {
@@ -191,6 +211,7 @@ describe("the documentation site", () => {
         "content/guide/short.md": [
           "---",
           "title: Short",
+          "section: About",
           "order: 99",
           "description: A page with a single section.",
           "---",
@@ -217,15 +238,100 @@ describe("the documentation site", () => {
   );
 
   test("has the header links", () => {
-    const html = read("index.html");
-    expect(html).toMatch(new RegExp(`<a href="${BASE}/guide/"[^>]*>Guide</a>`));
-    expect(html).toContain(
-      '<a href="https://github.com/IanRamosC/elm-sheaf/tree/main/src/Sheaf" title="The API docs move to package.elm-lang.org with the 1.0.0 release">API</a>',
-    );
-    expect(html).toContain(
-      '<a href="https://github.com/IanRamosC/elm-sheaf">GitHub</a>',
-    );
+    const nav = /<nav aria-label="Site">(.*?)<\/nav>/s.exec(
+      read("index.html"),
+    )?.[1];
+    expect(
+      [...(nav ?? "").matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map(
+        ([, attributes, label]) => [label, attributes],
+      ),
+    ).toEqual([
+      ["Guide", `href="${BASE}/guide/"`],
+      ["Search", `href="${BASE}/search/"`],
+      ["API", `href="${BASE}/guide/api/"`],
+      ["GitHub", `href="${REPOSITORY}"`],
+    ]);
   });
+
+  test("says in the footer what built the site, and where each page comes from", () => {
+    const { version } = JSON.parse(
+      readFileSync(join(REPO, "cli/package.json"), "utf8"),
+    );
+    const footerOf = (page: string) =>
+      /<footer [^>]*>(.*?)<\/footer>/s.exec(read(page))?.[1] ?? "";
+    const linkTo = (footer: string, label: string) =>
+      new RegExp(`<a href="([^"]*)">${label}</a>`).exec(footer)?.[1];
+
+    // Each page with its file in the repository, and whether that file is
+    // the Markdown its text is written in.
+    const pages: [string, string, boolean][] = [
+      ["index.html", "docs/content/pages/index.md", true],
+      ["search/index.html", "docs/content/pages/search.md", true],
+      ["guide/index.html", "docs/src/Docs/Guide.elm", false],
+      ["404.html", "docs/src/Docs/NotFound.elm", false],
+      ...GUIDE.map(([slug]): [string, string, boolean] => [
+        `guide/${slug}/index.html`,
+        `docs/content/guide/${slug}.md`,
+        true,
+      ]),
+    ];
+    for (const [page, file, isMarkdown] of pages) {
+      expect(existsSync(join(REPO, file))).toBe(true);
+      const footer = footerOf(page);
+      expect(footer).toContain(`Built with Sheaf ${version}`);
+      expect(linkTo(footer, "Source of this page")).toBe(
+        `${REPOSITORY}/blob/main/${file}`,
+      );
+      // A page made by a template alone has nothing to edit.
+      expect(linkTo(footer, "Edit this page on GitHub")).toBe(
+        isMarkdown ? `${REPOSITORY}/edit/main/${file}` : undefined,
+      );
+    }
+  });
+
+  test("gives link previews an image and a large card", () => {
+    expect(existsSync(join(site.output, "social-preview.png"))).toBe(true);
+    for (const page of ["index.html", "guide/content/index.html"]) {
+      const html = read(page);
+      expect(html).toContain(
+        '<meta property="og:image" content="https://ianramosc.github.io/elm-sheaf/social-preview.png">',
+      );
+      expect(html).toContain(
+        '<meta name="twitter:card" content="summary_large_image">',
+      );
+    }
+  });
+
+  test("links the not-found page to the home page, the guide and the CLI reference", () => {
+    const html = read("404.html");
+    const main = /<main [^>]*>(.*?)<\/main>/s.exec(html)?.[1] ?? "";
+    for (const [path, label] of [
+      ["/", "home page"],
+      ["/guide/", "guide"],
+      ["/guide/cli/", "CLI reference"],
+    ]) {
+      expect(main).toContain(`<a href="${BASE}${path}">${label}</a>`);
+    }
+  });
+
+  test(
+    "keeps docs.json, which the API reference links, up to date",
+    () => {
+      const fresh = join(site.root, "docs.json");
+      const elm = Bun.spawnSync(["elm", "make", `--docs=${fresh}`], {
+        cwd: REPO,
+        stdout: "ignore",
+        stderr: "pipe",
+      });
+      expect(elm.stderr.toString()).toBe("");
+      expect(elm.exitCode).toBe(0);
+      // Regenerate it with `elm make --docs=docs.json` at the root.
+      expect(JSON.parse(readFileSync(join(REPO, "docs.json"), "utf8"))).toEqual(
+        JSON.parse(readFileSync(fresh, "utf8")),
+      );
+    },
+    SLOW,
+  );
 
   test("shows the screenshots on the landing page", () => {
     const html = read("index.html");

@@ -1,6 +1,7 @@
 ---
 title: Content
-order: 2
+section: Guides
+order: 1
 description: How Sheaf finds documents, what it reads from their frontmatter, when a document is published, and how documents link to each other.
 ---
 

@@ -1,6 +1,7 @@
 ---
 title: Search
-order: 9
+section: Guides
+order: 5
 description: Add a search page to your site with Pagefind, which indexes the built site and searches it in the reader's browser.
 ---
 

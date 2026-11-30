@@ -44,7 +44,7 @@ type alias PageMeta =
 
 
 type alias GuideMeta =
-    { title : String, order : Int, description : String }
+    { title : String, section : Guide.Section, order : Int, description : String }
 
 
 pages : Collection PageMeta
@@ -57,12 +57,16 @@ pages =
         |> Collection.orderedBy (\_ -> 0)
 
 
+{-| The guide, in the order of its index: by section, and by `order` within a
+section.
+-}
 guide : Collection GuideMeta
 guide =
     Collection.named "guide"
         (Frontmatter.succeed GuideMeta
             |> Frontmatter.required "title" Frontmatter.string
+            |> Frontmatter.required "section" Guide.section
             |> Frontmatter.required "order" Frontmatter.int
             |> Frontmatter.required "description" Frontmatter.string
         )
-        |> Collection.orderedBy .order
+        |> Collection.orderedBy (\meta -> Guide.sectionRank meta.section * 100 + meta.order)

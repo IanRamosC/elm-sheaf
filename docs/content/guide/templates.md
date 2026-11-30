@@ -1,14 +1,13 @@
 ---
 title: Templates
-order: 3
+section: Guides
+order: 2
 description: How a site's Elm code describes its metadata, routes, feeds and components.
 ---
 
 A Sheaf site is an Elm value: the site's metadata, its routes, its feeds and its
-components. This page shows how the pieces fit together. The reference for each
-function is its documentation comment in
-[`src/Sheaf/`](https://github.com/IanRamosC/elm-sheaf/blob/main/src/Sheaf),
-which will be on the Elm package website once the package is published.
+components. This page shows how the pieces fit together. The
+[API reference](api.md) documents each function.
 
 ## `Site.elm`
 
@@ -88,8 +87,8 @@ doesn't offer yet: a site built without the preset can write the feeds with
 ## Pages
 
 Every template returns a `Page`, a record of the page's title, the tags of its
-`<head>`, and its body. The `routes` fixture in this repository wraps every page
-in the same frame:
+`<head>`, and its body. An example site in this repository wraps every page in
+the same frame:
 
 ```elm
 layout : String -> List Html -> Page
@@ -484,8 +483,8 @@ each mistake is reported as, is in [Content](content.md#components).
 ## Routes
 
 Without the preset, a site is `Sheaf.site` with your own collections and
-routes. The
-[`routes` fixture](https://github.com/IanRamosC/elm-sheaf/blob/main/cli/test/fixtures/routes/src/Site.elm)
+routes.
+[An example site](https://github.com/IanRamosC/elm-sheaf/blob/main/cli/test/fixtures/routes/src/Site.elm)
 builds notes with topics this way:
 
 ```elm

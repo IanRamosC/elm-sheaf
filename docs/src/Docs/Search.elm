@@ -16,17 +16,27 @@ import Sheaf.Route exposing (Page)
 view : List (Document { meta | title : String, description : String }) -> Page
 view documents =
     let
-        ( title, description, intro ) =
+        written : { title : String, description : String, intro : List Html, source : Layout.Source }
+        written =
             case List.filter (\document -> document.slug == "search") documents of
                 page :: _ ->
-                    ( page.meta.title, page.meta.description, page.body )
+                    { title = page.meta.title
+                    , description = page.meta.description
+                    , intro = page.body
+                    , source = Layout.Markdown "docs/content/pages/search.md"
+                    }
 
                 [] ->
-                    ( "Search", "Search the Sheaf guide.", [] )
+                    { title = "Search"
+                    , description = "Search the Sheaf guide."
+                    , intro = []
+                    , source = Layout.Template "docs/src/Docs/Search.elm"
+                    }
     in
     Layout.unsearched
-        { title = title ++ " - Sheaf"
-        , description = description
+        { title = written.title ++ " - Sheaf"
+        , description = written.description
+        , source = written.source
         , head =
             [ Head.script
                 { src = "/search.js"
@@ -36,8 +46,8 @@ view documents =
                 }
             ]
         , body =
-            h1 [] [ text title ]
-                :: intro
+            h1 [] [ text written.title ]
+                :: written.intro
                 ++ [ div [ id "search", class "search" ] [ withoutJavaScript ] ]
         }
 

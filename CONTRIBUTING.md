@@ -80,6 +80,10 @@ Some test inputs are generated, and a test fails when they are out of date:
   which embeds every file in `cli/templates/default/`, so the binaries carry it
   too. After changing the starter, run `bun run embed-starter` in `cli/` and
   commit both; `starter.test.ts` fails until you do.
+- `docs.json` at the root is the package documentation that the website's
+  API reference shows through elm-doc-preview. After changing a
+  documentation comment in `src/`, run `elm make --docs=docs.json` at the root
+  and commit it; `docs-site.test.ts` fails until you do.
 - Raising the pinned Bun changes the names of every image variant, so it is a
   commit of its own that updates the pin and the snapshots together.
 

@@ -1,6 +1,7 @@
 ---
 title: Deploying
-order: 6
+section: Guides
+order: 4
 description: How to build the site and put it on any host that serves static files.
 ---
 

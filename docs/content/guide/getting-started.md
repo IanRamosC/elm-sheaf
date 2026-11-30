@@ -1,5 +1,6 @@
 ---
 title: Getting started
+section: Start
 order: 1
 description: Install Sheaf, create a blog from the starter, and see it running on your machine.
 ---
