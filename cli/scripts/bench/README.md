@@ -4,9 +4,8 @@ For Sheaf's own benchmark, which times a synthetic blog, see
 [`../bench.ts`](../bench.ts).
 
 These scripts measure the comparison on the
-[Performance](https://ianramosc.github.io/elm-sheaf/guide/performance/)
-page, with
-[bench-framework-markdown](https://github.com/zachleat/bench-framework-markdown).
+[Performance](https://ianramosc.github.io/elm-sheaf/guide/performance/) page,
+with [bench-framework-markdown](https://github.com/zachleat/bench-framework-markdown).
 
 - `bench-sheaf.sh` is Sheaf's script for the harness, the counterpart of its
   `bench-eleventy.sh`, `bench-astro.sh` and `bench-hugo.sh`. It times a first
@@ -14,7 +13,8 @@ page, with
   warm one (`--warm`: `.sheaf/` kept).
 - `published-package.ts` installs the checkout's Elm package into an
   `ELM_HOME` as if it had been published, so the site depends on it the way a
-  released Sheaf's sites do. `bench-sheaf.sh` runs it before every build, and
+  released Sheaf's sites do. It copies the package only if the copy there
+  differs. `bench-sheaf.sh` runs it before every build, and
   `bench.ts --published` uses it too.
 - `run-comparison.sh` runs every tool at every size in one pass and appends
   each build's time and load average to `results.tsv`, with each build's
@@ -46,10 +46,7 @@ page, with
   cache, then made five timed builds at each size in a row. Sheaf's three
   kinds of build ran in one pass, then Eleventy, Astro and Hugo each in a
   pass of its own.
-- **Sheaf's runs.** The site depends on Sheaf's Elm package as if it had been
-  published, as a released Sheaf's sites do: before every build, the script
-  copies the checkout's package into the `ELM_HOME` the build uses, if the
-  copy there differs. A first build removes `dist/`, `.sheaf/` and
+- **Sheaf's runs.** A first build removes `dist/`, `.sheaf/` and
   `elm-stuff/`. A clean build builds once untimed, removes `dist/` and
   `.sheaf/`, and times the next build. A warm build builds once untimed,
   removes `dist/` and times the next build. The samples have only a `title`,
@@ -71,8 +68,9 @@ repository with `bun install` run in `cli/`. On a Mac with Apple Silicon, run
 everything from a native shell (`arch -arm64 /bin/bash`) with arm64 builds of
 Bun and Node.js, so that no tool runs under Rosetta (see
 [Elm on a Mac with Apple Silicon](https://ianramosc.github.io/elm-sheaf/guide/troubleshooting/#elm-on-a-mac-with-apple-silicon)),
-and keep the Mac awake with `caffeinate -i`. Clone the harness, raise the
-versions as this diff does, and install Eleventy and Astro:
+and keep the Mac awake with `caffeinate -i`. Clone the harness, change the
+versions of Eleventy and Astro in its `package.json` files as below, and
+install them:
 
 ```diff
 --- a/eleventy/package.json
@@ -105,11 +103,11 @@ path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --clean
 path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --warm
 ```
 
-Sheaf's script creates its site in `sheaf/site` the first time it runs. The
-site depends on the Elm package as if it had been published: before every
-build, the script copies the clone's package into `sheaf/elm-home`, which the
-build uses as `ELM_HOME`, if the copy there differs. It prints which `elm` ran
-and as which architecture. Each script prints the `time` of its build and the version of its tool.
+Sheaf's script creates its site in `sheaf/site` the first time it runs, and
+keeps the Elm package it installs (see `published-package.ts` above) in
+`sheaf/elm-home`, which the build uses as `ELM_HOME`. It prints which `elm`
+ran and as which architecture. Each script prints the `time` of its build and
+the version of its tool.
 
 To make every run of this page in one pass, run from the harness's folder:
 
@@ -120,6 +118,7 @@ caffeinate -i path/to/elm-sheaf/cli/scripts/bench/run-comparison.sh results
 ## Updating the page
 
 After a run, from `cli/`, run
-`bun scripts/bench/compare-table.ts <harness folder>/results/results.tsv` and replace the two tables on the page with what it prints. Then update the
+`bun scripts/bench/compare-table.ts <harness folder>/results/results.tsv`
+and replace the two tables on the page with what it prints. Then update the
 page's list of versions, machine and date, and the sentences that compare the
 tools, which quote the numbers.

@@ -111,7 +111,12 @@ output, copies the samples in and times one build. Sheaf's script is
 
 Each time is the median of five runs, in seconds, measured with the shell's
 `time`. Sheaf has three rows, a first, a clean and a warm build, as defined
-[above](#what-a-build-does).
+[above](#what-a-build-does). The runs were made on 30 November 2026 on a
+MacBook Pro with an Apple M3 Max and 48 GB of memory, with Sheaf run from
+source and the current releases of the other tools: Eleventy 3.1.8, Astro
+7.4.13 and Hugo 0.171.0. The
+[benchmark README](https://github.com/IanRamosC/elm-sheaf/blob/main/cli/scripts/bench/README.md#how-the-comparison-was-run)
+has every version and how each build was run.
 
 | Files | Sheaf, first build | Sheaf, clean build | Sheaf, warm | Eleventy | Astro | Hugo |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

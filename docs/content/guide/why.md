@@ -120,9 +120,14 @@ little Elm.
 
 [Performance](performance.md) has the numbers, how they were taken and how to
 take them again. A 500-post blog builds in 0.63 s when nothing needs
-compiling and 1.18 s from a fresh clone. On a third-party harness Hugo is
-faster than Sheaf at every size, Eleventy is faster at most sizes, and Astro is
-slower at every size. Every build re-renders every page: there are no
+compiling and 1.18 s from a fresh clone. On a third-party harness, Hugo is
+faster than Sheaf at every size. Eleventy is faster than a first Sheaf build at
+every size, than a clean one from 500 files up, and than a warm one from 1,000
+files up; at 500 files it and a warm Sheaf build are level. Astro is slower
+than every kind of Sheaf build at every size. Sheaf builds the whole starter in
+those runs, feeds and archive included, and checks every link, which the other
+tools' sites in the harness don't do ([Performance](performance.md#compared-with-eleventy-astro-and-hugo)
+says what each wrote). Every build re-renders every page: there are no
 incremental builds.
 
 ## What Sheaf doesn't do, on purpose
