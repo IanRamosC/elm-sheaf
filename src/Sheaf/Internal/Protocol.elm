@@ -1,5 +1,5 @@
 module Sheaf.Internal.Protocol exposing
-    ( Request, Build, BuildMode(..), GroupSlug, Document, Date
+    ( Request, Build, GroupSlug, Document, Date
     , DocumentImage, LocalImage, ImageVariant
     , Span, Position, FieldPosition
     , Node(..), Container, Alignment(..), CodeOptions, LineKind(..), Highlight, Token
@@ -15,7 +15,7 @@ change to one side is a change to the other.
 
 It is not exposed by the package.
 
-@docs Request, Build, BuildMode, GroupSlug, Document, Date
+@docs Request, Build, GroupSlug, Document, Date
 @docs DocumentImage, LocalImage, ImageVariant
 @docs Span, Position, FieldPosition
 @docs Node, Container, Alignment, CodeOptions, LineKind, Highlight, Token
@@ -59,15 +59,7 @@ absolute URL is `origin ++ url`, where `url` already has the base path.
 type alias Build =
     { origin : String
     , basePath : String
-    , mode : BuildMode
     }
-
-
-{-| `Drafts` builds include drafts and future-dated documents.
--}
-type BuildMode
-    = Production
-    | Drafts
 
 
 {-| The slug a frontmatter value groups under. `folded` is the value with its
@@ -169,7 +161,7 @@ type alias FieldPosition =
 -}
 protocolVersion : Int
 protocolVersion =
-    7
+    8
 
 
 {-| Decodes the host's request, which must speak this protocol version.
@@ -200,10 +192,9 @@ requestDecoder =
 
 buildDecoder : Decoder Build
 buildDecoder =
-    Decode.map3 Build
+    Decode.map2 Build
         (Decode.field "origin" Decode.string)
         (Decode.field "basePath" Decode.string)
-        (Decode.field "mode" buildModeDecoder)
 
 
 slugsDecoder : Decoder (Dict String GroupSlug)
@@ -227,23 +218,6 @@ fingerprintedDecoder =
             (Decode.field "hashed" Decode.string)
         )
         |> Decode.map Dict.fromList
-
-
-buildModeDecoder : Decoder BuildMode
-buildModeDecoder =
-    Decode.string
-        |> Decode.andThen
-            (\mode ->
-                case mode of
-                    "production" ->
-                        Decode.succeed Production
-
-                    "drafts" ->
-                        Decode.succeed Drafts
-
-                    _ ->
-                        Decode.fail ("Unknown build mode \"" ++ mode ++ "\"")
-            )
 
 
 documentDecoder : Decoder Document

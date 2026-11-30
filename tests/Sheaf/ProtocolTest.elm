@@ -5,7 +5,7 @@ import Expect
 import Json.Decode as Decode
 import Json.Encode as Encode
 import ProtocolFixtures
-import Sheaf.Internal.Protocol as Protocol exposing (BuildMode(..), Node(..), Severity(..))
+import Sheaf.Internal.Protocol as Protocol exposing (Node(..), Severity(..))
 import Test exposing (Test, describe, test)
 import Time
 
@@ -38,7 +38,7 @@ requestTests =
                 decodeRequest ProtocolFixtures.minimalRequest
                     |> Result.map .build
                     |> Expect.equal
-                        (Ok { origin = "https://example.com", basePath = "/blog", mode = Production })
+                        (Ok { origin = "https://example.com", basePath = "/blog" })
         , test "decodes the slug table by value" <|
             \_ ->
                 decodeRequest ProtocolFixtures.minimalRequest
@@ -79,11 +79,11 @@ requestTests =
                               }
                             ]
                         )
-        , test "decodes the build mode and the flags of a draft" <|
+        , test "decodes the flags of a draft" <|
             \_ ->
                 decodeRequest ProtocolFixtures.allNodesRequest
-                    |> Result.map (\request -> ( request.build.mode, List.map (\document -> ( document.draft, document.excluded )) request.documents ))
-                    |> Expect.equal (Ok ( Drafts, [ ( True, True ) ] ))
+                    |> Result.map (List.map (\document -> ( document.draft, document.excluded )) << .documents)
+                    |> Expect.equal (Ok [ ( True, True ) ])
         , test "keeps the frontmatter as JSON and its field positions by path" <|
             \_ ->
                 decodeRequest ProtocolFixtures.minimalRequest
@@ -154,7 +154,7 @@ requestTests =
         , test "rejects another protocol version" <|
             \_ ->
                 ProtocolFixtures.minimalRequest
-                    |> String.replace "\"protocolVersion\": 7" "\"protocolVersion\": 6"
+                    |> String.replace "\"protocolVersion\": 8" "\"protocolVersion\": 7"
                     |> decodeRequest
                     |> Result.mapError (always ())
                     |> Expect.equal (Err ())

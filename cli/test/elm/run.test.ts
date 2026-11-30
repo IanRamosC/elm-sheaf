@@ -74,7 +74,6 @@ const emptyRequest: Request = {
   build: {
     origin: "https://example.com",
     basePath: "/",
-    mode: "production",
   },
   slugs: [],
   stylesheets: [],
@@ -432,7 +431,6 @@ async function generateSite(siteRoot: string): Promise<Request> {
     {
       siteUrl: config.value.siteUrl.href,
       basePath: config.value.basePath,
-      mode: "production",
     },
     collections,
     parsed,

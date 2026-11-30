@@ -97,8 +97,9 @@ numbers are those of the npm package `elm-sheaf`.
 - Every `.js` and `.mjs` file in `static/` gets a copy whose name carries a
   hash of its contents, beside the original, whether a page links it or not.
   A site with no such file builds as before.
-- The host and the Elm worker speak protocol version 7: the build request
-  carries the scripts of `static/` with their hashed copies.
+- The host and the Elm worker speak protocol version 8: the build request
+  carries the scripts of `static/` with their hashed copies, and no longer
+  carries the build mode, which only the host uses.
 - A rebuild skips the Elm compiler when no Elm file, elm.json or generated
   module has changed.
 - A build no longer runs `elm --version` when the compiler hasn't changed; a

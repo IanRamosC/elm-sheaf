@@ -60,7 +60,6 @@ function buildOf({ build }: Request): BuildInfo {
   return {
     siteUrl: build.origin + build.basePath,
     basePath: build.basePath,
-    mode: build.mode,
   };
 }
 
@@ -85,7 +84,6 @@ describe("encodeRequest", () => {
       {
         siteUrl: "https://example.com/blog/",
         basePath: "/blog/",
-        mode: "production",
       },
       [],
       [],
@@ -95,7 +93,7 @@ describe("encodeRequest", () => {
     expect(request.build.origin).toBe("https://example.com");
   });
 
-  test("speaks protocol version 7, without the site URL, and sends every document's aliases", () => {
+  test("speaks protocol version 8, without the site URL or the build mode, and sends every document's aliases", () => {
     const expected = fixture("minimal-request") as Request;
     const request = encodeRequest(
       buildOf(expected),
@@ -105,8 +103,9 @@ describe("encodeRequest", () => {
       { stylesheets: expected.stylesheets, scripts: expected.scripts },
     );
 
-    expect(request.protocolVersion).toBe(7);
+    expect(request.protocolVersion).toBe(8);
     expect(request.build).not.toHaveProperty("siteUrl");
+    expect(request.build).not.toHaveProperty("mode");
     expect(request.documents.map((document) => document.aliases)).toEqual([
       ["/2019/hello/", "/hello.html"],
     ]);

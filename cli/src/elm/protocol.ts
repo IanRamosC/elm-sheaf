@@ -1,6 +1,5 @@
 import type { DocumentDate } from "../content/dates";
 import type { SourceDocument } from "../content/document";
-import type { BuildMode } from "../content/load";
 import type { GroupSlug } from "../content/slug";
 import { countWords, textOf } from "../content/words";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
@@ -9,12 +8,11 @@ import type { LocalImage, Node } from "../markdown/tree";
 import { err, ok, type Result } from "../result";
 
 /** Bumped whenever the JSON exchanged with the Elm worker changes shape. */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 export type BuildInfo = {
   siteUrl: string;
   basePath: string;
-  mode: BuildMode;
 };
 
 /**
@@ -24,7 +22,6 @@ export type BuildInfo = {
 export type WireBuild = {
   origin: string;
   basePath: string;
-  mode: BuildMode;
 };
 
 /** A date as the worker needs it: a moment to compare and the calendar date to show. */
@@ -136,7 +133,6 @@ export function encodeRequest(
     build: {
       origin: new URL(build.siteUrl).origin,
       basePath: build.basePath,
-      mode: build.mode,
     },
     slugs,
     stylesheets,

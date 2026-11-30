@@ -1000,7 +1000,7 @@ badRequestTests =
                 Encode.object [ ( "protocolVersion", Encode.int 1 ) ]
                     |> render []
                     |> .diagnostics
-                    |> List.map (.message >> (\message -> String.contains "protocol version 1" message && String.contains "speaks 7" message))
+                    |> List.map (.message >> (\message -> String.contains "protocol version 1" message && String.contains "speaks 8" message))
                     |> Expect.equal [ True ]
         ]
 

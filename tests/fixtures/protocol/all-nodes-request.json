@@ -1,9 +1,8 @@
 {
-  "protocolVersion": 7,
+  "protocolVersion": 8,
   "build": {
     "origin": "https://example.com",
-    "basePath": "/blog",
-    "mode": "drafts"
+    "basePath": "/blog"
   },
   "slugs": [
     {

@@ -168,7 +168,6 @@ export async function build(
     {
       siteUrl: config.value.siteUrl.href,
       basePath: config.value.basePath,
-      mode: options.mode,
     },
     collections,
     imaged.value.documents,
