@@ -177,6 +177,7 @@ describe("the documentation", () => {
       "static-files-and-images.md",
       "templates.md",
       "troubleshooting.md",
+      "why.md",
     ]);
     const sections: unknown[] = ["Start", "Guides", "Reference", "About"];
     const pages = guidePages().map((path) => guidePage(path).data);
@@ -197,8 +198,9 @@ describe("the documentation", () => {
           Number(orderA) - Number(orderB),
       );
     expect(inOrder).toEqual([
-      ["Start", 1, "Getting started"],
-      ["Start", 2, "Coming from Hugo, Jekyll or Eleventy"],
+      ["Start", 1, "Why Sheaf"],
+      ["Start", 2, "Getting started"],
+      ["Start", 3, "Coming from Hugo, Jekyll or Eleventy"],
       ["Guides", 1, "Content"],
       ["Guides", 2, "Templates"],
       ["Guides", 3, "Static files and images"],

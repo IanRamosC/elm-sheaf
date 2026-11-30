@@ -25,6 +25,7 @@ const SECTIONS = ["Start", "Guides", "Reference", "About"] as const;
 
 /** Every page of the guide, in the order of its index. */
 const GUIDE = [
+  ["why", "Why Sheaf", "Start"],
   ["getting-started", "Getting started", "Start"],
   ["coming-from", "Coming from Hugo, Jekyll or Eleventy", "Start"],
   ["content", "Content", "Guides"],
@@ -254,6 +255,7 @@ describe("the documentation site", () => {
         ([, attributes, label]) => [label, attributes],
       ),
     ).toEqual([
+      ["Why Sheaf", `href="${BASE}/guide/why/"`],
       ["Guide", `href="${BASE}/guide/"`],
       ["Search", `href="${BASE}/search/"`],
       ["API", `href="${BASE}/guide/api/"`],

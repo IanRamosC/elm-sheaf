@@ -1,7 +1,7 @@
 ---
 title: Coming from Hugo, Jekyll or Eleventy
 section: Start
-order: 2
+order: 3
 description: How the ideas of Hugo, Jekyll and Eleventy map onto Sheaf, and how to bring an existing blog's posts across.
 ---
 
