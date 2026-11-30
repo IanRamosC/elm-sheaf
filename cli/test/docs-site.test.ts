@@ -34,6 +34,7 @@ const GUIDE = [
   ["configuration", "Configuration", "Reference"],
   ["cli", "CLI reference", "Reference"],
   ["api", "API reference", "Reference"],
+  ["troubleshooting", "Troubleshooting", "Reference"],
   ["performance", "Performance", "About"],
 ] as const;
 

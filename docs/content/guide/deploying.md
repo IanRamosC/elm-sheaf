@@ -12,12 +12,10 @@ never in `dist/`.
 
 ## Before the packages are published
 
-A site made with `sheaf init --local` depends on your clone of Sheaf by its
-absolute path, in both `package.json` and `elm.json`. A build server doesn't
-have that clone, so the setups below can't build such a site yet: `bun install`
-fails there. Until the packages are published, build on your machine and upload
-`dist/` with your host's own tools. `sheaf init --local` leaves out the
-starter's `.github/workflows/deploy.yml` for the same reason. Build with:
+Sheaf isn't published yet, so a build server can't install a site made with
+`sheaf init --local`: see
+[Before the first release](getting-started.md#before-the-first-release). Build
+on your machine and upload `dist/` with your host's own tools:
 
 ```sh
 bun sheaf build --site-url https://example.com/
@@ -53,16 +51,134 @@ yourself.
 
 GitHub Pages serves `404.html` for addresses with no page.
 
-## Netlify and Cloudflare Pages
+## Vercel
 
-Set the build command and the output directory in the host's settings for the
-site:
+Vercel builds the site and serves `dist/`. These settings are for a Sheaf site
+in its own Vercel project; the last part covers serving one under a path of
+another project. Vercel's settings change, so each one below links the page it
+was checked against.
 
-- build command: `bun sheaf build --site-url <your URL>`
-- output directory: `dist`
+### A site at its own domain
 
-The host must provide Bun 1.4.5 or newer; Sheaf stops with an upgrade message
-on an older one. Both hosts serve `404.html` for addresses with no page.
+In the project's Settings, under Build and Deployment, choose the "Other"
+framework preset, then turn on Override for these two fields
+([Vercel: configuring a build](https://vercel.com/docs/builds/configure-a-build)):
+
+- Build Command: `bun sheaf build --site-url "https://$VERCEL_PROJECT_PRODUCTION_URL/"`
+- Output Directory: `dist`
+
+`VERCEL_PROJECT_PRODUCTION_URL` is the project's production domain, without
+`https://`, so the command adds the scheme. It is set in preview deployments
+too, so their canonical URLs and feeds point at production
+([Vercel: system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables)).
+It picks the shortest production domain; if your site has several, write the
+address you want instead of the variable.
+
+Add `vercel.json` at the root of the site:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true
+}
+```
+
+With `trailingSlash: true`, Vercel answers `/about` with a 308 redirect to
+`/about/`, the address Sheaf writes into links, feeds and the sitemap. Paths
+with a file extension don't redirect
+([Vercel: `trailingSlash`](https://vercel.com/docs/project-configuration/vercel-json#trailingslash)).
+
+**The Bun version.** Vercel finds `bun.lock` and installs with "Bun 1", without
+saying which release. Sheaf needs 1.4.5 or newer, so read the Bun version in
+the first build's log. If it's older, Vercel's guide pins Bun for the install
+step by running a release through `bunx`, and the build command, which runs
+with the container's Bun, needs the same prefix
+([Vercel: package managers](https://vercel.com/docs/package-managers#pinning-a-bun-version)):
+
+- Install Command: `bunx bun@1.4.5 install`
+- Build Command: `bunx bun@1.4.5 sheaf build --site-url "https://$VERCEL_PROJECT_PRODUCTION_URL/"`
+
+The `bunVersion` property in `vercel.json` isn't the setting you need: it
+chooses the Bun that runs Vercel Functions, and a Sheaf site has none. I
+haven't run the pinned build command on Vercel, so check the log shows the
+version you asked for.
+
+**The 404 page.** Vercel serves `404.html` from the root of the output
+directory, with a 404 status, for any address with no page, and needs no
+configuration ([Vercel: custom 404 page](https://vercel.com/kb/guide/custom-404-page)).
+Sheaf writes it as `dist/404.html`.
+
+### A site under a path of another project
+
+To serve the site at `https://example.com/blog/` while `example.com` is a
+different Vercel project, make the blog its own project as above, with the
+address of the path in the build command:
+
+```sh
+bun sheaf build --site-url https://example.com/blog/
+```
+
+`--site-url` is enough: the path in it is the base path, so every link, feed
+and sitemap entry carries `/blog/`. (`siteUrl` in `sheaf.json` does the same.)
+Then, in the project that owns `example.com`, rewrite `/blog` to the blog
+project's own address, here `my-blog.vercel.app`, leaving the prefix off
+([Vercel: rewrites](https://vercel.com/docs/project-configuration/vercel-json#rewrites)):
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/blog", "destination": "https://my-blog.vercel.app/" },
+    { "source": "/blog/:path*", "destination": "https://my-blog.vercel.app/:path*" }
+  ]
+}
+```
+
+The prefix comes off because `dist/` holds the site from its root, so
+`/blog/about/` is the file `about/index.html` of the blog project. Don't use
+`$VERCEL_PROJECT_PRODUCTION_URL` in this build command: it is the blog
+project's domain, and the build needs the address readers see.
+
+I couldn't check one thing without a Vercel account. Whether the blog
+project's `trailingSlash` redirect keeps the `/blog/` prefix when it sits
+behind the rewrite: the blog project sees `/about` and may answer with a
+redirect to `/about/` that drops `/blog`. Sheaf's own links all end in a slash,
+so only an address typed by hand is affected. To check, once deployed:
+
+```sh
+curl -sI https://example.com/blog/about | grep -i '^location'
+```
+
+It should print `location: /blog/about/`. If it prints `/about/` or the blog
+project's address, remove `trailingSlash` from the blog project. Also check
+that `curl -sI https://example.com/blog/no-such-page` answers `404`.
+
+## Netlify
+
+- Build command and publish directory, in the site's settings or in
+  `netlify.toml`: `bun sheaf build --site-url "$URL"` and `dist`. `URL` is the
+  site's main address, with its scheme, and `DEPLOY_PRIME_URL` is the address
+  of the current deploy ([Netlify: environment variables](https://docs.netlify.com/configure-builds/environment-variables/)).
+  `$URL` ends without a slash, so write `"$URL/"`.
+- Bun: Netlify detects Bun from its lockfile, and `BUN_VERSION`
+  sets the release. Set it to 1.4.5 or newer
+  ([Netlify: manage dependencies](https://docs.netlify.com/build/configure-builds/manage-dependencies/)).
+- 404: a `404.html` in the published site is shown for failed paths with no
+  redirect rule ([Netlify: redirect options](https://docs.netlify.com/manage/routing/redirects/redirect-options/)).
+
+## Cloudflare Pages
+
+- Build command and output directory, in the project's build configuration:
+  `bun sheaf build --site-url "$CF_PAGES_URL/"` and `dist`. `CF_PAGES_URL` is
+  the address of the current deployment ([Cloudflare: build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/)),
+  which is not your custom domain; for that, write the address.
+- Bun: the build image has Bun, 1.4.4 at the time of writing, which is older
+  than Sheaf needs. Set the environment variable `BUN_VERSION` to 1.4.5 or
+  newer under Settings, Variables and Secrets
+  ([Cloudflare: build image](https://developers.cloudflare.com/pages/configuration/build-image/)).
+- 404: Pages serves the closest `404.html`, so the one at the root of `dist/`
+  applies everywhere. With a `404.html` at the root, it doesn't fall back to
+  `index.html` ([Cloudflare: serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/)).
 
 ## Caching
 

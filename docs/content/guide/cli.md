@@ -27,10 +27,8 @@ Options:
 Inside a site made by `sheaf init`, run the commands with `bun run dev`,
 `bun run build` and `bun run check`, or with `bun sheaf` when you pass an
 option, or with `sheaf` if you installed the standalone binary. Outside a site,
-`bunx elm-sheaf` runs the latest published version. Before the first release,
-create a site with the CLI in your clone of this repository,
-`bun <clone>/cli/src/index.ts init my-blog --local <clone>`, as
-[Getting started](getting-started.md#before-the-first-release) shows.
+`bunx elm-sheaf` runs the latest published version. Sheaf isn't published
+yet: see [Before the first release](getting-started.md#before-the-first-release).
 
 `build`, `check` and `dev` run in the site's folder, the one with `sheaf.json`.
 An option belongs only to the commands whose usage line shows it: `--drafts`
@@ -116,8 +114,8 @@ steps.
 - `--local <path>` makes the site use a clone of this repository instead of the
   published packages: `elm.json` adds the clone's `src` to its
   `source-directories`, and `package.json` depends on the clone's `cli` folder.
-  It's for working on Sheaf itself, and for trying it before the first release,
-  when it's the only way to make a site that builds.
+  It's for working on Sheaf itself, and for trying it before the first release
+  (see [Getting started](getting-started.md#before-the-first-release)).
 
 ## The `.sheaf/` folder
 
@@ -274,6 +272,8 @@ titles.
 These point at a bug in Sheaf or in the site's Elm code rather than at the
 content. If you think it's Sheaf's, please
 [open an issue](https://github.com/IanRamosC/elm-sheaf/issues) with the output.
+[Troubleshooting](troubleshooting.md) covers the problems around them, such as
+a missing Elm, a failed install and a stale `.sheaf/`.
 
 | Title | What it means |
 |---|---|

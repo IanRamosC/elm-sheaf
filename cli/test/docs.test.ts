@@ -171,6 +171,7 @@ describe("the documentation", () => {
       "search.md",
       "static-files-and-images.md",
       "templates.md",
+      "troubleshooting.md",
     ]);
     const sections: unknown[] = ["Start", "Guides", "Reference", "About"];
     const pages = guidePages().map((path) => guidePage(path).data);
@@ -200,6 +201,7 @@ describe("the documentation", () => {
       ["Reference", 1, "Configuration"],
       ["Reference", 2, "CLI reference"],
       ["Reference", 3, "API reference"],
+      ["Reference", 4, "Troubleshooting"],
       ["About", 1, "Performance"],
     ]);
   });

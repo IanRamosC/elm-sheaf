@@ -233,7 +233,7 @@ You need Elm 0.19.3, Bun, Node.js, Hugo on your `PATH`, and a clone of this
 repository with `bun install` run in `cli/`. On a Mac with Apple Silicon, run
 everything from a native shell (`arch -arm64 /bin/bash`) with arm64 builds of
 Bun and Node.js, so that no tool runs under Rosetta (see
-[Elm on a Mac with Apple Silicon](getting-started.md#elm-on-a-mac-with-apple-silicon)),
+[Elm on a Mac with Apple Silicon](troubleshooting.md#elm-on-a-mac-with-apple-silicon)),
 and keep the Mac awake with `caffeinate -i`. Clone the harness, raise the
 versions as this diff does, and install Eleventy and Astro:
 
