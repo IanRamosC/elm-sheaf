@@ -178,6 +178,9 @@ describe("the documentation", () => {
       expect(typeof data.title).toBe("string");
       expect(sections).toContain(data.section);
       expect(Number.isInteger(data.order)).toBe(true);
+      // Site.elm orders the guide by section * 100 + order.
+      expect(data.order).toBeGreaterThanOrEqual(0);
+      expect(data.order).toBeLessThan(100);
       expect(typeof data.description).toBe("string");
     }
     const inOrder = pages

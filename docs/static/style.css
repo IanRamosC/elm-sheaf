@@ -261,7 +261,7 @@ pre {
  * block takes the theme's background, so that marked lines show their own.
  */
 @media (prefers-color-scheme: dark) {
-  /* Shiki sets the light colours inline, which only !important overrides. */
+  /* biome-ignore-start lint/complexity/noImportantStyles: Shiki sets the light colours inline, which only !important overrides */
   .shiki {
     background-color: var(--shiki-dark-bg) !important;
   }
@@ -273,6 +273,7 @@ pre {
     font-weight: var(--shiki-dark-font-weight) !important;
     text-decoration: var(--shiki-dark-text-decoration) !important;
   }
+  /* biome-ignore-end lint/complexity/noImportantStyles: see above */
 }
 
 /*

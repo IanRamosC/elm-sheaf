@@ -140,9 +140,9 @@ Elm package website. `--local` stays for working on Sheaf itself.
 5. Watch the run with `gh run watch`, or in the Actions tab, until the release
    appears on the Releases page.
 6. On `main`, set the version to the next one with `-dev`, such as
-   `1.2.0-dev`, in both places, and open a new `## Unreleased` section in the changelog. While
-   `main` carries a `-dev` version, `tag-check` refuses any tag pushed from it
-   by mistake.
+   `1.2.0-dev`, in both places, and open a new `## Unreleased` section in the
+   changelog. While `main` carries a `-dev` version, `tag-check` refuses any
+   tag pushed from it by mistake.
 
 ## The Elm package
 

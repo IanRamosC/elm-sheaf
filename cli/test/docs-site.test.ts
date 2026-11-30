@@ -278,7 +278,7 @@ describe("the documentation site", () => {
     for (const [page, file, isMarkdown] of pages) {
       expect(existsSync(join(REPO, file))).toBe(true);
       const footer = footerOf(page);
-      expect(footer).toContain(`Built with Sheaf ${version}`);
+      expect(/Built with Sheaf ([^ <]+)/.exec(footer)?.[1]).toBe(version);
       expect(linkTo(footer, "Source of this page")).toBe(
         `${REPOSITORY}/blob/main/${file}`,
       );

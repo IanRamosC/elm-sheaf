@@ -70,18 +70,12 @@ sectionName each =
 -}
 sectionRank : Section -> Int
 sectionRank each =
-    case each of
-        Start ->
-            0
-
-        Guides ->
-            1
-
-        Reference ->
-            2
-
-        About ->
-            3
+    sections
+        |> List.indexedMap Tuple.pair
+        |> List.filter (\( _, other ) -> other == each)
+        |> List.head
+        |> Maybe.map Tuple.first
+        |> Maybe.withDefault (List.length sections)
 
 
 

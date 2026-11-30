@@ -16,7 +16,7 @@ A version published there can't be taken back, so the package goes there with
 Sheaf's 1.0.0 release; until then, a site uses it [from a
 clone](getting-started.md#before-the-first-release).
 
-Until then, [elm-doc-preview](https://elm-doc-preview.netlify.app/?repo=IanRamosC/elm-sheaf&version=main)
+In the meantime, [elm-doc-preview](https://elm-doc-preview.netlify.app/?repo=IanRamosC/elm-sheaf&version=main)
 shows the documentation of the repository's `main` branch the way the package
 website will. It reads the `docs.json` at the root of the repository, which
 `elm make --docs=docs.json` writes and Sheaf's tests keep up to date. The

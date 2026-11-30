@@ -53,7 +53,7 @@ jobs:
 
       - name: Lint
         working-directory: cli
-        run: bunx --bun biome check .
+        run: bunx --bun biome check . ../docs/static
 
       - name: Type-check
         working-directory: cli
