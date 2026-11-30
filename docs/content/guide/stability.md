@@ -54,8 +54,26 @@ These can change in any release:
   CLI needs the matching release of the Elm package, and the changelog says
   so.
 
-Other changes, such as a new check or a higher minimum Bun or Elm version, are
-decided case by case and called out in the changelog.
+## New checks
+
+A minor version can add a check, but only as a warning: the build still
+succeeds, and `sheaf build` exits with 0 ([Exit codes](cli.md#exit-codes)). A
+warning becomes an error only in a new major version, so a site that builds
+today keeps building and deploying after a minor upgrade.
+
+There is one exception. A minor version can add a check as an error when the
+mistake it catches is already broken in the published site, such as a link to
+a page that doesn't exist or an image that isn't there. The changelog lists
+every new check, and says which ones are errors.
+
+## Bun and Elm versions
+
+- A minor version can raise the oldest Bun that Sheaf runs on. Upgrading Bun
+  needs no change to a site, and Sheaf refuses to start on an older Bun and
+  says which version it needs. The standalone binaries include their own Bun,
+  so they aren't affected. The changelog says when the minimum changes.
+- A change to the Elm version a site is built with comes only in a new major
+  version, because it can mean changes to a site's templates and packages.
 
 ## Before 1.0
 

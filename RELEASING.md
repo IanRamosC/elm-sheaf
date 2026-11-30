@@ -146,6 +146,11 @@ Elm package website. `--local` stays for working on Sheaf itself.
 ## Every later release
 
 1. In `CHANGELOG.md`, rename `## Unreleased` to `## [<version>] - <date>`.
+   Check the entries against the
+   [Stability](docs/content/guide/stability.md) page: in a minor version, a new
+   check is a warning unless the mistake it catches is already broken in the
+   published site, and the Elm version doesn't change. List every new check,
+   whether it's a warning or an error, and any change to the minimum Bun.
 2. Set `"version"` in `cli/package.json` to the version, dropping `-dev`:
    `1.1.0-dev` becomes `1.1.0`. Set `sheafVersion` in
    `docs/src/Docs/Layout.elm` to the same.
