@@ -6,8 +6,9 @@ description: How to build the site and put it on any host that serves static fil
 ---
 
 `sheaf build` writes the whole site to `dist/`: HTML, CSS, images, feeds and
-`sitemap.xml`, with no JavaScript and nothing that needs a server. Any host
-that serves static files can serve it. Drafts and future-dated documents are
+`sitemap.xml`, and nothing that needs a server. Sheaf adds no JavaScript to
+your pages; you can link your own script files. Any host that serves static
+files can serve it. Drafts and future-dated documents are
 never in `dist/`.
 
 ## Before the packages are published

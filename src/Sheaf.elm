@@ -1,6 +1,7 @@
 module Sheaf exposing (Site, Metadata, site, withRoutes, withFeeds, withComponents, link, groupLink)
 
-{-| Sheaf is a static site generator whose templates are written in Elm.
+{-| Sheaf is a static site generator for blogs, with typed Elm templates and a
+build that checks the links between your pages.
 
 This package is used with the `sheaf` command-line tool, which reads your
 Markdown and generates the `Content.*` modules. Start with the guide:

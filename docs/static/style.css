@@ -380,6 +380,36 @@ del.line::after {
 
 /* Landing page */
 
+.tagline {
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.features h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.features p {
+  margin: 0;
+}
+
 .screenshots img {
   display: block;
   border: 1px solid var(--surface);

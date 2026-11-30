@@ -1,7 +1,7 @@
 {
     "type": "package",
     "name": "ianramosc/elm-sheaf",
-    "summary": "Typed templates for a static site generator.",
+    "summary": "Static blogs with typed Elm templates and checked links.",
     "license": "BSD-3-Clause",
     "version": "1.0.0",
     "exposed-modules": [

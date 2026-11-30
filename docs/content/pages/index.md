@@ -1,27 +1,51 @@
 ---
-title: Sheaf
-description: A static site generator whose templates are written in Elm.
+title: "Sheaf: static sites with templates in Elm"
+description: A static site generator for blogs, with typed Elm templates and a build that checks the links between your pages.
 ---
 
-Sheaf builds a website from Markdown files and templates written in Elm. A
-template is a typed function from a document to a page, so the compiler
-checks the templates against the types of the frontmatter. The build stops at
-a missing field or a broken link, and points at the line.
+Sheaf is for people who want a blog, or a small site of their own, that
+doesn't break quietly. You write posts in Markdown; the build checks your
+frontmatter, your links between pages and your images, and stops at a mistake
+with the line it's on. Sheaf adds no JavaScript to your pages; you can link
+your own script files.
 
-Create a blog and run it:
+Not sure? [Why Sheaf](guide:why) says what it gives you, and when another tool
+fits better.
+
+Sheaf isn't published yet, so until 1.0 you [create a site from a
+clone](guide:getting-started#before-the-first-release):
 
 ```sh
-bunx elm-sheaf init my-blog
+git clone https://github.com/IanRamosC/elm-sheaf.git
+cd elm-sheaf/cli
+bun install
+cd ../..
+bun elm-sheaf/cli/src/index.ts init my-blog --local elm-sheaf
 cd my-blog
 bun install
 bun run dev
 ```
 
-Sheaf isn't published yet. Until 1.0, [create a site from a
-clone](../guide/getting-started.md#before-the-first-release).
+Misspell a frontmatter key in a post, and the build says so:
 
-- Frontmatter is typed, and [links are checked](guide:content) when the site
-  is built.
-- The pages [have no JavaScript](guide:deploying).
-- A [blog preset](guide:templates) comes with feeds and images.
-- [Get started](guide:getting-started) with a blog from the starter.
+```
+-- UNKNOWN FIELD ---------------------------------- content/posts/welcome.md:4:1
+
+This document has a `sumary` field, but its collection does not declare one.
+
+    4| sumary: What's here, and what to change first.
+       ^^^^^^
+
+Did you mean `summary`?
+```
+
+It knows, because `src/Site.elm` declares what a post's frontmatter holds:
+
+```elm
+postFrontmatter : Frontmatter PostMeta
+postFrontmatter =
+    Frontmatter.succeed PostMeta
+        |> Frontmatter.required "title" Frontmatter.string
+        |> Frontmatter.optional "summary" Frontmatter.string
+        |> Frontmatter.withDefault "tags" [] (Frontmatter.list Frontmatter.string)
+```

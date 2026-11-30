@@ -1,12 +1,17 @@
 module Docs.Home exposing (view)
 
-{-| The landing page, written in `content/pages/index.md`.
+{-| The landing page, written in `content/pages/index.md`. Its description is
+the tagline under the heading; the feature cards and the links after them are
+written here.
 -}
 
+import Content.Guide
 import Docs.Layout as Layout
+import Sheaf
 import Sheaf.Document exposing (Document)
-import Sheaf.Html exposing (Html, a, h1, img, p, text)
-import Sheaf.Html.Attributes exposing (alt, class, height, siteHref, siteSrc, width)
+import Sheaf.Html exposing (Html, a, h1, h2, h3, img, li, p, section, text, ul)
+import Sheaf.Html.Attributes exposing (alt, attribute, class, height, id, siteHref, siteSrc, width)
+import Sheaf.Ref exposing (Ref)
 import Sheaf.Route exposing (Page)
 
 
@@ -20,32 +25,29 @@ view documents =
                 , head = []
                 , source = Layout.Markdown "docs/content/pages/index.md"
                 , body =
-                    h1 [] [ text landing.meta.title ]
-                        :: afterPitch screenshots landing.body
-                        ++ [ p [ class "call-to-action" ] [ a [ siteHref "/guide/" ] [ text "Read the guide" ] ] ]
+                    h1 [] [ text "Sheaf" ]
+                        :: p [ class "tagline" ] [ text landing.meta.description ]
+                        :: landing.body
+                        ++ [ screenshots
+                           , features
+                           , p [ class "call-to-action" ]
+                                [ Sheaf.link Content.Guide.gettingStarted [ text "Get started" ]
+                                , text " · "
+                                , a [ siteHref "/guide/" ] [ text "Read the guide" ]
+                                , text " · "
+                                , Sheaf.link Content.Guide.performance [ text "See how fast it builds" ]
+                                ]
+                           ]
                 }
 
         [] ->
             Layout.view
                 { title = "Sheaf"
-                , description = "A static site generator whose templates are written in Elm."
+                , description = "A static site generator for blogs, with typed Elm templates and a build that checks the links between your pages."
                 , head = []
                 , source = Layout.Template "docs/src/Docs/Home.elm"
                 , body = [ h1 [] [ text "Sheaf" ] ]
                 }
-
-
-{-| Puts `html` after the first paragraph of the page, which says what Sheaf
-is.
--}
-afterPitch : Html -> List Html -> List Html
-afterPitch html body =
-    case body of
-        pitch :: rest ->
-            pitch :: html :: rest
-
-        [] ->
-            [ html ]
 
 
 {-| The starter's home page in the reader's colour scheme. The stylesheet
@@ -69,3 +71,38 @@ screenshot scheme =
         , height 480
         ]
         []
+
+
+features : Html
+features =
+    section [ attribute "aria-labelledby" "what-you-get" ]
+        [ h2 [ id "what-you-get" ] [ text "What you get" ]
+        , ul [ class "features" ]
+            [ feature "Typed frontmatter"
+                "A misspelled or missing field stops the build, at its line."
+                Content.Guide.content
+            , feature "Checked links"
+                "Links between your pages are checked, in Markdown and in templates."
+                Content.Guide.content
+            , feature "No JavaScript added"
+                "Pages are plain HTML and CSS. Link your own scripts if you want them."
+                Content.Guide.templates
+            , feature "Images handled"
+                "Markdown images become a picture with WebP and several widths."
+                Content.Guide.staticFilesAndImages
+            , feature "Feeds and sitemap built in"
+                "RSS and Atom, feeds per tag, a sitemap and a 404 page."
+                Content.Guide.templates
+            , feature "A starter that's yours"
+                "The layouts are copied into your site, ready to edit."
+                Content.Guide.gettingStarted
+            ]
+        ]
+
+
+feature : String -> String -> Ref -> Html
+feature title description more =
+    li []
+        [ h3 [] [ Sheaf.link more [ text title ] ]
+        , p [] [ text description ]
+        ]

@@ -20,7 +20,7 @@ site =
     Sheaf.site
         { metadata =
             { title = "Sheaf"
-            , description = "A static site generator whose templates are written in Elm."
+            , description = "A static site generator for blogs, with typed Elm templates and a build that checks the links between your pages."
             , author = { name = "Ian Ramos", email = Nothing }
             , language = "en"
             }

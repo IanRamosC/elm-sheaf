@@ -1,56 +1,29 @@
 # Sheaf
 
-Static sites with templates in Elm.
+A static site generator for blogs, with typed Elm templates and a build that checks the links between your pages.
 
-Sheaf is a static site generator for Elm developers who want a blog, or a
-small site of their own, without an application framework. Your content is
-Markdown with frontmatter, your pages are typed Elm functions, and the result
-is a folder of plain HTML and CSS with no JavaScript in it. The build fails,
-with a message that points at the line, on a misspelled frontmatter field, a
-link to a document that doesn't exist, or an image that isn't there.
-
-## Status
-
-Sheaf isn't published yet. Until 1.0, [create a site from a
-clone](https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/getting-started.md#before-the-first-release).
-
-## Requirements
-
-- [Bun](https://bun.sh) 1.4.5 or newer, or a standalone binary (see
-  [Without Bun](#without-bun)).
-- [Elm 0.19.3](https://guide.elm-lang.org/install/elm.html). A site made by
-  `sheaf init` has Elm in its `package.json`, so `bun install` usually provides
-  it.
+Sheaf builds a blog, or a small site, from Markdown, and its build checks your
+frontmatter, your links between pages and your images before anything ships.
+Your pages are typed Elm functions, and the result is a folder of plain HTML
+and CSS that any static host serves. Sheaf adds no JavaScript to your pages;
+you can link your own script files.
 
 ## Quick start
 
-```sh
-bunx elm-sheaf init my-blog
-cd my-blog
-bun install
-bun run dev
-```
+Sheaf isn't published yet, so until 1.0 you
+[create a site from a clone](https://ianramosc.github.io/elm-sheaf/guide/getting-started/#before-the-first-release).
 
-The package provides the command `sheaf`, also available as `elm-sheaf`, so
-that `bunx elm-sheaf` works without installing anything first. Inside a site,
-`sheaf dev` serves it and reloads the browser on every save, `sheaf build`
-renders it into `dist/`, and `sheaf check` reports problems without writing
-anything.
-
-## Without Bun
-
-Each [release](https://github.com/IanRamosC/elm-sheaf/releases) has a
-standalone binary for macOS, Linux and Windows, which needs no Bun, only Elm
-0.19.3 on your `PATH`.
-[Getting started](https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/getting-started.md#after-10)
-says which file to download and how to install it on each system.
+Inside a site, `sheaf dev` serves it and reloads the browser on every save,
+`sheaf build` renders it into `dist/`, and `sheaf check` reports problems
+without writing anything.
 
 ## Documentation
 
-[The Sheaf website](https://ianramosc.github.io/elm-sheaf/) has the guide to
-the content format, templates, configuration and deployment. The
-[guide is also on GitHub](https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/getting-started.md),
-next to the [repository README](https://github.com/IanRamosC/elm-sheaf#readme).
+[The Sheaf website](https://ianramosc.github.io/elm-sheaf/) has the guide:
+[Why Sheaf](https://ianramosc.github.io/elm-sheaf/guide/why/),
+[Getting started](https://ianramosc.github.io/elm-sheaf/guide/getting-started/)
+and the [CLI reference](https://ianramosc.github.io/elm-sheaf/guide/cli/).
+The [repository](https://github.com/IanRamosC/elm-sheaf) has the source.
 
 ## Licence
 

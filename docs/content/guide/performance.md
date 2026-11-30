@@ -6,8 +6,10 @@ description: What Sheaf does on each build, how long builds take, and how those 
 ---
 
 This page gives Sheaf's build times as measured, the method behind them, and
-the commands to measure them again. Hugo builds the same Markdown faster than
-Sheaf at every size. Eleventy is faster than a first Sheaf build at every
+the commands to measure them again. A 500-post blog made from the starter
+builds in 0.62 s when nothing needs compiling, 0.68 s clean and 1.77 s from a
+fresh clone ([Sheaf's own benchmark](#sheafs-own-benchmark)). Hugo builds the
+same Markdown faster than Sheaf at every size. Eleventy is faster than a first Sheaf build at every
 size, than a clean one from 500 files up, and than a warm one from 1,000 files
 up; at 500 files it and a warm Sheaf build are level. The comparison below has
 the numbers.
@@ -122,6 +124,12 @@ Each time is the median of five runs, in seconds, measured with the shell's
 | 2,000 | 1.88 | 1.24 | 1.14 | 0.82 | 3.36 | 0.35 |
 | 4,000 | 2.79 | 2.13 | 2.03 | 1.51 | 7.39 | 0.69 |
 
+The tools don't write the same site. Sheaf builds the starter, which writes,
+besides the posts, a paginated home page, an archive, an about page, RSS and
+Atom feeds and a sitemap, and checks every link: 4,404 pages for 4,000 files.
+The harness's Eleventy, Astro and Hugo sites write the posts with little or no
+layout around them, as the harness has them.
+
 Where the other tools are faster:
 
 - Hugo is faster than Sheaf at every size, in every kind of build: 0.69 s
@@ -140,12 +148,6 @@ A first Sheaf build takes about 1 s even for 250 files, most of it Elm asking
 package.elm-lang.org for news of its packages, as described above. A clean
 build of 250 files takes 0.36 s, of which compiling the site's Elm is less
 than 0.1 s.
-
-The tools don't write the same site. Sheaf builds the starter, which writes,
-besides the posts, a paginated home page, an archive, an about page, RSS and
-Atom feeds and a sitemap, and checks every link: 4,404 pages for 4,000 files.
-The harness's Eleventy, Astro and Hugo sites write the posts with little or no
-layout around them, as the harness has them.
 
 ### How the comparison was run
 
