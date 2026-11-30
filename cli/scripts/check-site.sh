@@ -10,10 +10,11 @@
 # at the root of its domain, and under /blog/, the way GitHub Pages serves a
 # project site, so that a link which forgets the base path is caught. "docs"
 # builds the documentation website in docs/, which lives under /elm-sheaf/,
-# and audits it at a desktop width and at a phone's. With no argument, both
-# are checked. Needs Bun, Elm 0.19.3, Docker and Google Chrome (set CHROME to
-# its executable when it isn't in its usual place), and `bun install` run in
-# cli/ and tools/a11y/.
+# indexes it with Pagefind, audits it at a desktop width and at a phone's,
+# and searches it; it also builds the search recipe's test site under /blog/
+# and searches that. With no argument, both are checked. Needs Bun, Elm
+# 0.19.3, Docker and Google Chrome (set CHROME to its executable when it isn't
+# in its usual place), and `bun install` run in cli/, docs/ and tools/a11y/.
 
 set -euo pipefail
 
@@ -33,12 +34,19 @@ esac
 repo=$(cd "$(dirname "$0")/../.." && pwd -P)
 sheaf=("bun" "$repo/cli/src/index.ts")
 audit=("bun" "$repo/tools/a11y/audit.ts")
+search=("bun" "$repo/tools/a11y/search.ts")
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # Resolved, because Docker mounts it at the same path and a symlinked temporary
 # folder (macOS's /var) would not match the links lychee reads.
 work=$(cd "$work" && pwd -P)
+
+# Through Bun, not Node: Pagefind's npm wrapper picks the binary for Node's
+# architecture, which under Rosetta is one that was never installed.
+pagefind() {
+  (cd "$repo/docs" && bun --bun x pagefind --site "$1")
+}
 
 step() {
   printf '\n== %s\n' "$1" >&2
@@ -144,6 +152,9 @@ check_docs() {
   (cd "$repo/docs" && "${sheaf[@]}" build)
   mkdir -p "$root"
   mv "$repo/docs/dist" "$out"
+
+  step "Indexing the documentation website"
+  pagefind "$out"
   if ! grep -q 'aria-current="page"' "$out/guide/getting-started/index.html"; then
     echo "$out/guide/getting-started/index.html has no sidebar" >&2
     exit 1
@@ -159,6 +170,28 @@ check_docs() {
   step "Auditing the documentation website's accessibility"
   "${audit[@]}" --base /elm-sheaf/ "$out"
   "${audit[@]}" --base /elm-sheaf/ --width 375 "$out"
+
+  step "Searching the documentation website"
+  "${search[@]}" --base /elm-sheaf/ --query frontmatter \
+    --expect /elm-sheaf/guide/content/ "$out"
+
+  check_search_recipe
+}
+
+# The test site the search recipe is built in, under a base path, so a
+# search.js that forgets it finds no index.
+check_search_recipe() {
+  local site=$repo/cli/test/fixtures/search
+  local out=$work/search
+
+  step "Building and indexing the search recipe's site under /blog/"
+  (cd "$site" && "${sheaf[@]}" build --site-url https://example.com/blog/)
+  mv "$site/dist" "$out"
+  pagefind "$out"
+
+  step "Searching the search recipe's site"
+  "${search[@]}" --base /blog/ --query frontmatter \
+    --expect /blog/posts/frontmatter/ "$out"
 }
 
 if [ "$which" != docs ]; then

@@ -27,6 +27,7 @@ const GUIDE = [
   ["deploying", "Deploying"],
   ["cli", "CLI reference"],
   ["performance", "Performance"],
+  ["search", "Search"],
 ] as const;
 
 /**
@@ -38,7 +39,8 @@ async function buildDocs(extraFiles: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), "sheaf-docs-"));
   cpSync(join(REPO, "docs"), root, {
     recursive: true,
-    filter: (source) => !/[\\/](\.sheaf|dist|elm-stuff)$/.test(source),
+    filter: (source) =>
+      !/[\\/](\.sheaf|dist|elm-stuff|node_modules)$/.test(source),
   });
 
   const elmJsonPath = join(root, "elm.json");
@@ -97,6 +99,7 @@ describe("the documentation site", () => {
       "index.html",
       "guide/index.html",
       ...GUIDE.map(([slug]) => `guide/${slug}/index.html`),
+      "search/index.html",
       "404.html",
       "sitemap.xml",
       "robots.txt",
@@ -104,6 +107,38 @@ describe("the documentation site", () => {
     expect(
       pages.filter((page) => !existsSync(join(site.output, page))),
     ).toEqual([]);
+  });
+
+  test("writes the landing page once, at the root", () => {
+    expect(existsSync(join(site.output, "index/index.html"))).toBe(false);
+  });
+
+  test("links search.js on the Search page only, as a module", () => {
+    const scripts = (html: string) =>
+      [...html.matchAll(/<script[^>]*>/g)].map(([tag]) => tag);
+    expect(scripts(read("search/index.html"))).toEqual([
+      expect.stringMatching(
+        new RegExp(
+          `^<script src="${BASE}/search\\.[0-9a-f]+\\.js" type="module">$`,
+        ),
+      ),
+    ]);
+    const others = [
+      "index.html",
+      "guide/index.html",
+      ...GUIDE.map(([slug]) => `guide/${slug}/index.html`),
+      "404.html",
+    ];
+    expect(others.filter((page) => read(page).includes("<script"))).toEqual([]);
+  });
+
+  test("marks only the pages to search for Pagefind", () => {
+    expect(read("guide/content/index.html")).toContain(
+      '<main id="main" data-pagefind-body="">',
+    );
+    for (const page of ["search/index.html", "404.html"]) {
+      expect(read(page)).not.toContain("data-pagefind-body");
+    }
   });
 
   test("lists the guide in order", () => {
@@ -126,8 +161,12 @@ describe("the documentation site", () => {
     expect(relHref(cli, "prev")).toBe(`${BASE}/guide/deploying/`);
     expect(relHref(cli, "next")).toBe(`${BASE}/guide/performance/`);
 
-    const last = read("guide/performance/index.html");
-    expect(relHref(last, "prev")).toBe(`${BASE}/guide/cli/`);
+    const performance = read("guide/performance/index.html");
+    expect(relHref(performance, "prev")).toBe(`${BASE}/guide/cli/`);
+    expect(relHref(performance, "next")).toBe(`${BASE}/guide/search/`);
+
+    const last = read("guide/search/index.html");
+    expect(relHref(last, "prev")).toBe(`${BASE}/guide/performance/`);
     expect(relHref(last, "next")).toBeUndefined();
   });
 

@@ -91,6 +91,26 @@ describe("the docs workflow", () => {
     expect(upload?.with?.path).toBe("docs/dist");
   });
 
+  test("installs Pagefind from docs/ and indexes the build before uploading it", () => {
+    const steps = stepsOf(jobs.build);
+    const runs = steps.map(({ run }) => run ?? "");
+    const install = runs.findIndex((run) =>
+      run.split("\n").includes("bun install --frozen-lockfile --cwd docs"),
+    );
+    const build = runs.indexOf("bun ../cli/src/index.ts build");
+    const index = runs.indexOf("bun --bun x pagefind --site dist");
+    const upload = steps.findIndex(({ uses }) =>
+      uses?.startsWith("actions/upload-pages-artifact@"),
+    );
+    expect(install).toBeGreaterThanOrEqual(0);
+    expect(steps[index]?.["working-directory"]).toBe("docs");
+    expect([install < build, build < index, index < upload]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
   test("deploys in the github-pages environment, after the build", () => {
     const deploy = jobs.deploy;
     expect(deploy?.needs).toBe("build");
@@ -128,6 +148,17 @@ describe("the docs workflow", () => {
     expect(ci.size).toBe(1);
     expect(new Set(setupBun(workflow))).toEqual(ci);
   });
+});
+
+test("the CI workflow installs Pagefind for the tests and the site check", () => {
+  const jobs = readWorkflow("ci.yml").jobs ?? {};
+  for (const name of ["test", "sites"]) {
+    expect(
+      stepsOf(jobs[name]).some(({ run }) =>
+        run?.split("\n").includes("bun install --frozen-lockfile --cwd docs"),
+      ),
+    ).toBe(true);
+  }
 });
 
 test("the CI workflow checks the starter and the documentation site", () => {

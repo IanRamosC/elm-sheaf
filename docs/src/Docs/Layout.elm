@@ -1,11 +1,11 @@
-module Docs.Layout exposing (view, withSidebar)
+module Docs.Layout exposing (unsearched, view, withSidebar)
 
 {-| The frame around every page: the skip link, the header with the site's
 navigation, the main content and the footer.
 -}
 
 import Sheaf.Head as Head
-import Sheaf.Html exposing (Html, a, div, footer, header, li, main_, nav, p, text, ul)
+import Sheaf.Html exposing (Attribute, Html, a, div, footer, header, li, main_, nav, p, text, ul)
 import Sheaf.Html.Attributes exposing (attribute, class, href, id, siteHref, title)
 import Sheaf.Route exposing (Page)
 import Sheaf.Svg exposing (path, rect, svg)
@@ -25,6 +25,14 @@ The title is the whole `<title>`, so it should name the site too.
 -}
 view : Content -> Page
 view content =
+    frame content (main_ searched content.body)
+
+
+{-| Like [`view`](#view), for a page the site's search leaves out, such as
+the search page itself.
+-}
+unsearched : Content -> Page
+unsearched content =
     frame content (main_ [ id "main" ] content.body)
 
 
@@ -36,9 +44,18 @@ withSidebar sidebar content =
     frame content
         (div [ class "with-sidebar" ]
             [ sidebar
-            , main_ [ id "main" ] content.body
+            , main_ searched content.body
             ]
         )
+
+
+{-| The main element of a page Pagefind indexes. Once one page has
+`data-pagefind-body`, Pagefind indexes only the pages that have it, so the
+not-found page and the redirect pages stay out of the results.
+-}
+searched : List Attribute
+searched =
+    [ id "main", attribute "data-pagefind-body" "" ]
 
 
 frame : Content -> Html -> Page

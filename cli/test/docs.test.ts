@@ -167,6 +167,7 @@ describe("the documentation", () => {
       "deploying.md",
       "getting-started.md",
       "performance.md",
+      "search.md",
       "static-files-and-images.md",
       "templates.md",
     ]);
@@ -188,6 +189,7 @@ describe("the documentation", () => {
       [6, "Deploying"],
       [7, "CLI reference"],
       [8, "Performance"],
+      [9, "Search"],
     ]);
   });
 

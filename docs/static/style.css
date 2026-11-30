@@ -404,6 +404,23 @@ del.line::after {
   font-weight: 700;
 }
 
+/* Search page */
+
+/*
+ * Pagefind's stylesheet sets its colours on :root, for a white page. Set on
+ * the element the search box lives in, the site's tokens win, in both colour
+ * schemes, and keep the contrast measured above.
+ */
+.search {
+  --pagefind-ui-primary: var(--accent);
+  --pagefind-ui-text: var(--text);
+  --pagefind-ui-background: var(--bg);
+  --pagefind-ui-border: var(--muted);
+  --pagefind-ui-tag: var(--surface);
+  --pagefind-ui-font: var(--sans);
+  max-width: var(--measure);
+}
+
 /* Guide index */
 
 .guide-list li {

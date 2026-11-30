@@ -41,9 +41,11 @@ jobs:
       - name: Install Elm tools
         run: npm install --global elm@0.19.3-0 elm-test-rs@3.2.0-0 elm-review@2.13.5 elm-format@0.8.8
 
+      # docs/ has Pagefind, which the search recipe's tests run.
       - name: Install dependencies
-        working-directory: cli
-        run: bun install --frozen-lockfile
+        run: |
+          bun install --frozen-lockfile --cwd cli
+          bun install --frozen-lockfile --cwd docs
 
       # Before the tests, which build the fixtures in place and write .sheaf/gen/.
       - name: Check Elm formatting
@@ -155,6 +157,7 @@ jobs:
       - name: Install dependencies
         run: |
           bun install --frozen-lockfile --cwd cli
+          bun install --frozen-lockfile --cwd docs
           bun install --frozen-lockfile --cwd tools/a11y
 
       - name: Lint and type-check the audit

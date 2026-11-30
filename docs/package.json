@@ -1,0 +1,11 @@
+{
+  "name": "sheaf-docs",
+  "private": true,
+  "description": "The Sheaf documentation website, searched with Pagefind.",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "devDependencies": {
+    "pagefind": "1.6.0"
+  }
+}

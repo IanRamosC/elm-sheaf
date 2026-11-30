@@ -11,7 +11,7 @@ import Sheaf.Route exposing (Page)
 
 view : Page
 view =
-    Layout.view
+    Layout.unsearched
         { title = "Page not found - Sheaf"
         , description = "Nothing lives at this address."
         , head = []
