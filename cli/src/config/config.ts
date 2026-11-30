@@ -23,12 +23,23 @@ export type Config = {
   };
   /** The widths local images are resized to, and the formats written besides the original's. */
   images: { widths: number[]; formats: ImageFormat[] };
+  /**
+   * Site paths, without the base path, whose links the build doesn't check,
+   * because what serves them is not in `dist/`; each starts and ends with `/`.
+   */
+  uncheckedPaths: string[];
 };
 
 /** A format Sheaf writes image variants in, besides each image's own. */
 export type ImageFormat = "webp";
 
-const knownKeys = ["siteUrl", "timezone", "highlight", "images"];
+const knownKeys = [
+  "siteUrl",
+  "timezone",
+  "highlight",
+  "images",
+  "uncheckedPaths",
+];
 
 const defaultTimezone = "UTC";
 
@@ -118,11 +129,21 @@ export function parseConfig(
     );
   }
 
+  const uncheckedPaths = parseUncheckedPaths(fields.uncheckedPaths);
+  if (!uncheckedPaths.ok) {
+    problems.push(
+      ...uncheckedPaths.error.map(({ message, hint }) =>
+        badConfig(message, hint),
+      ),
+    );
+  }
+
   if (
     !siteUrl.ok ||
     !timezone.ok ||
     !highlight.ok ||
     !images.ok ||
+    !uncheckedPaths.ok ||
     problems.length > 0
   ) {
     return err(problems);
@@ -134,7 +155,42 @@ export function parseConfig(
     timezone: timezone.value,
     highlight: highlight.value,
     images: images.value,
+    uncheckedPaths: uncheckedPaths.value,
   });
+}
+
+const UNCHECKED_PATHS_HINT =
+  'Write each as a path from the root of the site, without the base path, such as "/pagefind/".';
+
+/**
+ * A path must end with `/` so that it names a folder: `/pagefind` would also
+ * cover `/pagefinder/`.
+ */
+function parseUncheckedPaths(value: unknown): Result<string[], Problem[]> {
+  if (value === undefined) return ok([]);
+  if (!Array.isArray(value)) {
+    return err([
+      {
+        message: '"uncheckedPaths" must be a list of paths.',
+        hint: UNCHECKED_PATHS_HINT,
+      },
+    ]);
+  }
+  const problems: Problem[] = [];
+  for (const path of value) {
+    if (typeof path !== "string") {
+      problems.push({
+        message: `${JSON.stringify(path)} in "uncheckedPaths" is not a string.`,
+        hint: UNCHECKED_PATHS_HINT,
+      });
+    } else if (!path.startsWith("/") || !path.endsWith("/")) {
+      problems.push({
+        message: `${JSON.stringify(path)} in "uncheckedPaths" does not start and end with "/".`,
+        hint: UNCHECKED_PATHS_HINT,
+      });
+    }
+  }
+  return problems.length > 0 ? err(problems) : ok(value);
 }
 
 /** `{ "widths": [480, 960, 1600], "formats": ["webp"] }`, where both are optional. */

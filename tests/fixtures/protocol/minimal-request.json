@@ -32,6 +32,18 @@
       "hashed": "app.4d5e6f70.mjs"
     }
   ],
+  "files": [
+    "css/style.css",
+    "css/style.3f2a9c1e.css",
+    "js/search.js",
+    "js/search.9b1c2d3e.js",
+    "app.mjs",
+    "app.4d5e6f70.mjs",
+    "robots.txt"
+  ],
+  "uncheckedPaths": [
+    "/pagefind/"
+  ],
   "collections": [
     "posts"
   ],

@@ -210,7 +210,8 @@ titles.
 
 | Title | What it means |
 |---|---|
-| `BROKEN LINK` | A link to a collection or slug that doesn't exist, or to a missing file. |
+| `BROKEN LINK` | A link to a collection or slug that doesn't exist, or a link in Markdown or a template to a path where the build writes no page or file, or outside the site's base path. |
+| `MISSING FRAGMENT` | A link's `#fragment` isn't the id of any element on the page it points into. |
 | `CASE MISMATCH` | A linked file or image exists, but with different capitals, which Linux treats as a different name. |
 | `LOCAL FILE LINK` | A link to a file in `content/` that isn't a document, which wouldn't be published. |
 | `LINK TO DRAFT` | A published page links to a draft or a future-dated document. |

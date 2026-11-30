@@ -54,6 +54,11 @@ requestTests =
                                 ]
                             )
                         )
+        , test "decodes the files written besides pages and the unchecked paths" <|
+            \_ ->
+                decodeRequest ProtocolFixtures.minimalRequest
+                    |> Result.map (\request -> ( List.member "robots.txt" request.files, request.uncheckedPaths ))
+                    |> Expect.equal (Ok ( True, [ "/pagefind/" ] ))
         , test "decodes the hashed path of each stylesheet" <|
             \_ ->
                 decodeRequest ProtocolFixtures.minimalRequest

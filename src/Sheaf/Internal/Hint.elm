@@ -1,9 +1,9 @@
-module Sheaf.Internal.Hint exposing (didYouMean, joinWith)
+module Sheaf.Internal.Hint exposing (didYouMean, closest, joinWith)
 
 {-| Hints for a name that matches nothing, shared by every diagnostic that
 suggests one.
 
-@docs didYouMean, joinWith
+@docs didYouMean, closest, joinWith
 
 -}
 
@@ -14,14 +14,25 @@ as "`a`, `b` and `c`". There is no hint when nothing is known.
 -}
 didYouMean : (String -> String) -> List String -> String -> Maybe String
 didYouMean listAll known typed =
+    case ( closest known typed, known ) of
+        ( Just hint, _ ) ->
+            Just hint
+
+        ( Nothing, [] ) ->
+            Nothing
+
+        ( Nothing, _ ) ->
+            Just (listAll (joinWith "and" (List.map (\name -> "`" ++ name ++ "`") known)))
+
+
+{-| A hint naming the known names close to `typed`, if any are, for when
+there are too many known names to list them all.
+-}
+closest : List String -> String -> Maybe String
+closest known typed =
     case suggestions known typed of
         [] ->
-            case known of
-                [] ->
-                    Nothing
-
-                _ ->
-                    Just (listAll (joinWith "and" (List.map (\name -> "`" ++ name ++ "`") known)))
+            Nothing
 
         [ only ] ->
             Just ("Did you mean `" ++ only ++ "`?")

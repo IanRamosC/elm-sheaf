@@ -2,6 +2,7 @@ module Sheaf.Internal.Check exposing
     ( Location(..), urlOf, UncheckedPage, Build, check, CheckedPage
     , BrokenLink, LinkProblem(..), GroupLinkProblem(..), linkDiagnostic
     , brokenLinkDiagnostics
+    , Repeated, groupByRoute, renderingSubject
     )
 
 {-| Checking the pages routes made, before they are written: their HTML, the
@@ -13,6 +14,7 @@ since a layout they share usually made it.
 @docs Location, urlOf, UncheckedPage, Build, check, CheckedPage
 @docs BrokenLink, LinkProblem, GroupLinkProblem, linkDiagnostic
 @docs brokenLinkDiagnostics
+@docs Repeated, groupByRoute, renderingSubject
 
 -}
 
@@ -280,34 +282,41 @@ reference and route, in the order they are first found.
 -}
 brokenLinkDiagnostics : List CheckedPage -> List Diagnostic
 brokenLinkDiagnostics pages =
-    List.map brokenLinkDiagnostic (groupBrokenLinks pages)
+    List.map brokenLinkDiagnostic (groupByRoute (List.map (\page -> ( page.unchecked, page.brokenLinks )) pages))
 
 
-{-| The same broken link on the pages of one route. A page links to it once or
-more, and is counted once: its URL is the last one counted.
+{-| The same problem on the pages of one route. A page has it once or more,
+and is counted once: its URL is the last one counted.
 -}
-type alias RepeatedLink =
+type alias Repeated problem =
     { route : Int
     , routeName : String
-    , link : BrokenLink
+    , link : problem
     , firstUrl : String
     , lastUrl : String
     , pages : Int
     }
 
 
-groupBrokenLinks : List CheckedPage -> List RepeatedLink
-groupBrokenLinks pages =
+type alias RepeatedLink =
+    Repeated BrokenLink
+
+
+{-| Each problem of the pages, once for each route that has it, in the order
+they are first found.
+-}
+groupByRoute : List ( UncheckedPage, List problem ) -> List (Repeated problem)
+groupByRoute pages =
     List.foldl
-        (\{ unchecked, brokenLinks } found -> List.foldl (addBrokenLink unchecked) found brokenLinks)
+        (\( unchecked, found ) grouped -> List.foldl (addRepeated unchecked) grouped found)
         []
         pages
 
 
-addBrokenLink : UncheckedPage -> BrokenLink -> List RepeatedLink -> List RepeatedLink
-addBrokenLink page link found =
+addRepeated : UncheckedPage -> problem -> List (Repeated problem) -> List (Repeated problem)
+addRepeated page link found =
     let
-        isSame : RepeatedLink -> Bool
+        isSame : Repeated problem -> Bool
         isSame repeated =
             repeated.route == page.route && repeated.link == link
 
@@ -330,6 +339,24 @@ addBrokenLink page link found =
         found ++ [ { route = page.route, routeName = page.routeName, link = link, firstUrl = url, lastUrl = url, pages = 1 } ]
 
 
+{-| How a message about a template starts: the page, or how many pages of
+its route, it was found while rendering.
+-}
+renderingSubject : Repeated problem -> String
+renderingSubject repeated =
+    if repeated.pages == 1 then
+        "While rendering `" ++ repeated.firstUrl ++ "` from the route `" ++ repeated.routeName ++ "`,"
+
+    else
+        "While rendering "
+            ++ String.fromInt repeated.pages
+            ++ " pages from the route `"
+            ++ repeated.routeName
+            ++ "` (the first is `"
+            ++ repeated.firstUrl
+            ++ "`),"
+
+
 {-| The diagnostic of a broken link, naming its page, or how many pages of its
 route have it.
 -}
@@ -338,17 +365,7 @@ brokenLinkDiagnostic repeated =
     let
         subject : String
         subject =
-            if repeated.pages == 1 then
-                "While rendering `" ++ repeated.firstUrl ++ "` from the route `" ++ repeated.routeName ++ "`,"
-
-            else
-                "While rendering "
-                    ++ String.fromInt repeated.pages
-                    ++ " pages from the route `"
-                    ++ repeated.routeName
-                    ++ "` (the first is `"
-                    ++ repeated.firstUrl
-                    ++ "`),"
+            renderingSubject repeated
     in
     case repeated.link of
         BrokenDocumentLink ref problem ->

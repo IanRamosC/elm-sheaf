@@ -28,7 +28,8 @@ This is every key, with the defaults of those you can leave out:
     "grammars": {},
     "themes": {}
   },
-  "images": { "widths": [480, 960, 1600], "formats": ["webp"] }
+  "images": { "widths": [480, 960, 1600], "formats": ["webp"] },
+  "uncheckedPaths": []
 }
 ```
 
@@ -127,3 +128,22 @@ it is `["webp"]`, or `[]` to write each image in its own format only. `"avif"`
 is refused, because Bun's image encoder can't write AVIF on Linux, where most
 sites are built. See
 [Static files and images](static-files-and-images.md).
+
+## `uncheckedPaths`
+
+The build checks every local link of every page against the files it writes
+([Links between documents](content.md#links-between-documents)). Some correct
+links point to what it can't see: files added after the build, such as
+Pagefind's index, or paths the host serves, such as `/.well-known/` or an
+`/api/`. `uncheckedPaths` lists the paths whose links aren't checked, for their
+path or their fragment:
+
+```json
+{ "siteUrl": "https://example.com/blog/", "uncheckedPaths": ["/pagefind/"] }
+```
+
+Each entry is a path from the root of the site, without the base path, like a
+route's pattern, and starts and ends with `/`. It covers every link under it:
+`/pagefind/` covers `/pagefind/pagefind.js`, but not `/pagefind` itself. A link
+outside the base path leaves the site and is always `BROKEN LINK`; for another
+app on the same domain, write its full URL.

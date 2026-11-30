@@ -18,6 +18,16 @@
     }
   ],
   "scripts": [],
+  "files": [
+    "_sheaf/images/36454e773ed1eac0-480.png",
+    "_sheaf/images/36454e773ed1eac0-480.webp",
+    "_sheaf/images/36454e773ed1eac0-600.png",
+    "_sheaf/images/36454e773ed1eac0-600.webp",
+    "css/style.css",
+    "css/style.3f2a9c1e.css",
+    "robots.txt"
+  ],
+  "uncheckedPaths": [],
   "collections": [
     "pages",
     "posts"

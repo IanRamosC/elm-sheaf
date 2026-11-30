@@ -5,6 +5,9 @@ function parse(json: string) {
   return parseConfig(json, "sheaf.json");
 }
 
+const UNCHECKED_PATHS_HINT =
+  'Write each as a path from the root of the site, without the base path, such as "/pagefind/".';
+
 function errorsOf(json: string) {
   const result = parse(json);
   if (result.ok) throw new Error("expected the config to be rejected");
@@ -372,6 +375,55 @@ describe("parseConfig", () => {
 
   test("rejects JSON that is not an object", () => {
     expect(errorsOf("[]")).toHaveLength(1);
+  });
+
+  test("checks every link by default", () => {
+    const result = parse('{"siteUrl":"https://example.com/"}');
+    expect(result.ok && result.value.uncheckedPaths).toEqual([]);
+  });
+
+  test("keeps the unchecked paths it is given", () => {
+    const result = parse(
+      '{"siteUrl":"https://example.com/blog/","uncheckedPaths":["/pagefind/","/.well-known/"]}',
+    );
+    expect(result.ok && result.value.uncheckedPaths).toEqual([
+      "/pagefind/",
+      "/.well-known/",
+    ]);
+  });
+
+  test("rejects an unchecked path that does not start and end with a slash", () => {
+    const problems = errorsOf(
+      '{"siteUrl":"https://example.com/","uncheckedPaths":["pagefind/","/pagefind",3]}',
+    );
+    expect(
+      problems.map(({ title, message, hint }) => ({ title, message, hint })),
+    ).toEqual([
+      {
+        title: "BAD CONFIG",
+        message:
+          '"pagefind/" in "uncheckedPaths" does not start and end with "/".',
+        hint: UNCHECKED_PATHS_HINT,
+      },
+      {
+        title: "BAD CONFIG",
+        message:
+          '"/pagefind" in "uncheckedPaths" does not start and end with "/".',
+        hint: UNCHECKED_PATHS_HINT,
+      },
+      {
+        title: "BAD CONFIG",
+        message: '3 in "uncheckedPaths" is not a string.',
+        hint: UNCHECKED_PATHS_HINT,
+      },
+    ]);
+  });
+
+  test("rejects unchecked paths that are not a list", () => {
+    const [problem] = errorsOf(
+      '{"siteUrl":"https://example.com/","uncheckedPaths":"/pagefind/"}',
+    );
+    expect(problem?.message).toBe('"uncheckedPaths" must be a list of paths.');
   });
 
   test("returns every problem in the file together", () => {

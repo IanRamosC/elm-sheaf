@@ -3,7 +3,7 @@ module Sheaf.Internal.Html exposing
     , text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
     , script
     , attributeName
-    , urls, resolveUrls, rewriteUrls
+    , urls, writtenUrls, resolveUrls, rewriteUrls, ids
     , withoutHeadingLinks
     , toString, document, problems
     )
@@ -17,7 +17,7 @@ directly.
 @docs text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
 @docs script
 @docs attributeName
-@docs urls, resolveUrls, rewriteUrls
+@docs urls, writtenUrls, resolveUrls, rewriteUrls, ids
 @docs withoutHeadingLinks
 @docs toString, document, problems
 
@@ -202,6 +202,70 @@ deferredUrls attr =
 
         _ ->
             []
+
+
+{-| Every URL the tree already has, in document order: the value of each
+`href` and `src`, and each URL of a `srcset`.
+-}
+writtenUrls : Html -> List String
+writtenUrls html =
+    case html of
+        Text _ ->
+            []
+
+        Element _ attributes children ->
+            List.concatMap writtenAttributeUrls attributes ++ List.concatMap writtenUrls children
+
+        Link _ children ->
+            List.concatMap writtenUrls children
+
+        Script _ ->
+            []
+
+
+writtenAttributeUrls : Attribute -> List String
+writtenAttributeUrls attr =
+    case attr of
+        Valued name value ->
+            if name == "href" || name == "src" then
+                [ value ]
+
+            else if name == "srcset" then
+                List.map Tuple.first (srcsetCandidates (String.toList value))
+
+            else
+                []
+
+        _ ->
+            []
+
+
+{-| The `id` of every element in the tree, in document order.
+-}
+ids : Html -> List String
+ids html =
+    case html of
+        Text _ ->
+            []
+
+        Element _ attributes children ->
+            List.filterMap idOf attributes ++ List.concatMap ids children
+
+        Link _ children ->
+            List.concatMap ids children
+
+        Script _ ->
+            []
+
+
+idOf : Attribute -> Maybe String
+idOf attr =
+    case attr of
+        Valued "id" value ->
+            Just value
+
+        _ ->
+            Nothing
 
 
 {-| Write every URL the tree leaves to the renderer, in one pass, so that

@@ -16,6 +16,7 @@ const config: Config = {
     themes: new Map(),
   },
   images: { widths: [480, 960, 1600], formats: ["webp"] },
+  uncheckedPaths: [],
 };
 const buildStart = new Date("2026-11-23T12:00:00Z");
 

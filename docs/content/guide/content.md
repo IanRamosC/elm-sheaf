@@ -204,9 +204,23 @@ Other relative links are checked against the files in `content/` too:
 - a file name that matches only when case is ignored is `CASE MISMATCH`, since
   the site would build on macOS but not on Linux.
 
-A relative path without an extension (`../archive/`), a path starting with `/`
-that doesn't end in `.md`, and URLs with a scheme (`https:`, `mailto:`) aren't
-checked. Fragments aren't checked either.
+Every other local link is checked once the pages are rendered: a path
+starting with `/`, or a relative one such as `../archive/`, must point to a
+file the build writes (a page, a redirect, a feed, the sitemap, a file from
+`static/` or an image), or else it is `BROKEN LINK`. A path ending in `/`
+points to that folder's `index.html`, and capitals must match, as on Linux
+hosts. A fragment must be the id of an element on the page it points into,
+or else it is `MISSING FRAGMENT`, with the closest ids as suggestions;
+`#` and `#top` always work. Links in templates are checked the same way. URLs
+with a scheme (`https:`, `mailto:`) or a host (`//cdn.example.com/`) aren't
+checked.
+
+Some links point to what the build can't see: files added after it, such as
+Pagefind's `/pagefind/`, or paths the host serves, such as `/.well-known/`.
+List those paths in [`uncheckedPaths`](configuration.md#uncheckedpaths) and
+their links aren't checked. A fragment pointing into a page whose head links a
+script (`Head.script`) isn't checked either, since the script may make the
+element.
 
 A document link becomes a URL when Elm renders the page, so the target's
 collection needs a `Route.eachItem` route that gives each of its documents a

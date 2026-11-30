@@ -31,16 +31,10 @@ Known gaps, in no particular order.
 
 ### Links and pages
 
-- **Checked links to pages outside a collection.** A Markdown link can point
-  at a document, such as `posts:hello-world`, and the build checks it. A page
-  that no document is behind, such as a search page made with `Route.single`,
-  can only be linked by its path, which isn't checked.
 - **Checked links that carry attributes.** `Sheaf.link` makes a checked link,
   but can't add attributes such as `aria-current` or `rel`, so a sidebar or a
-  previous and next link that needs them is written with `siteHref` and isn't
-  checked.
-- **Checked fragments.** A link's `#fragment` isn't checked against the
-  headings of the page it points at.
+  previous and next link that needs them is written with `siteHref`, whose
+  path the build checks but the compiler doesn't.
 - **The excerpt of the previous and next documents**, for templates that show
   it beside the link.
 

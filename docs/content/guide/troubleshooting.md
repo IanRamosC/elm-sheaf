@@ -2,7 +2,7 @@
 title: Troubleshooting
 section: Reference
 order: 4
-description: Fixes for the problems people meet first, from Elm on Apple Silicon to a missing Elm, a failed install, a taken port, a stale cache and Pagefind on a Mac.
+description: Fixes for the problems people meet first, from Elm on Apple Silicon to a missing Elm, a failed install, a broken link from a template, a taken port, a stale cache and Pagefind on a Mac.
 ---
 
 Each heading is a symptom. Sheaf's own diagnostics, the ones with a title in
@@ -35,6 +35,25 @@ protocol between them. The message says which one is older:
 
 [Stability](stability.md#two-packages-two-versions) says which versions work
 together.
+
+## A `BROKEN LINK` from a template
+
+A link written in a template has no line in your content to point to, so the
+message names the route and the page it was found on instead:
+
+```
+While rendering 12 pages from the route `/posts/:slug/` (the first is
+`/posts/hello/`), a link points to `/blog/archve/`, but the site has no page
+or file there.
+```
+
+The route is the pattern given to `Route.eachItem`, `Route.single` or another
+route in `src/Site.elm`; look in its template, and in the layout it shares,
+for the path, written without the base path: here `siteHref "/archve/"`. A
+link on many pages of a route usually comes from the shared layout. A link to
+a file that is added after the build or served by the host, such as
+Pagefind's `/pagefind/`, belongs in
+[`uncheckedPaths`](configuration.md#uncheckedpaths).
 
 ## `bun install` fails on Elm's install script
 

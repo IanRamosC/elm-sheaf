@@ -40,7 +40,9 @@ import Time
 have no documents. `slugs` is the host's table of group slugs, by the value
 that was slugged. `stylesheets` and `scripts` have the hashed path of each
 stylesheet and script in `static/`, by its path, both relative to the site's
-root.
+root. `files` are the other files the host writes besides pages, such as
+static files and images, relative to `dist/`, and `uncheckedPaths` the site
+paths whose links are not checked.
 
 -}
 type alias Request =
@@ -48,6 +50,8 @@ type alias Request =
     , slugs : Dict String GroupSlug
     , stylesheets : Dict String String
     , scripts : Dict String String
+    , files : List String
+    , uncheckedPaths : List String
     , collections : List String
     , documents : List Document
     }
@@ -180,11 +184,13 @@ requestDecoder =
         |> Decode.andThen
             (\version ->
                 if version == protocolVersion then
-                    Decode.map6 Request
+                    Decode.map8 Request
                         (Decode.field "build" buildDecoder)
                         (Decode.field "slugs" slugsDecoder)
                         (Decode.field "stylesheets" fingerprintedDecoder)
                         (Decode.field "scripts" fingerprintedDecoder)
+                        (Decode.field "files" (Decode.list Decode.string))
+                        (Decode.field "uncheckedPaths" (Decode.list Decode.string))
                         (Decode.field "collections" (Decode.list Decode.string))
                         (Decode.field "documents" (Decode.list documentDecoder))
 

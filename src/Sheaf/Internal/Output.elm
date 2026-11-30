@@ -1,9 +1,9 @@
-module Sheaf.Internal.Output exposing (Output(..), pathOf, withoutClashes)
+module Sheaf.Internal.Output exposing (Output(..), pathOf, fileOf, withoutClashes)
 
 {-| The files a build writes into `dist/`, and the ones that would overwrite
 each other.
 
-@docs Output, pathOf, withoutClashes
+@docs Output, pathOf, fileOf, withoutClashes
 
 -}
 
@@ -44,6 +44,8 @@ pathOf location =
         relative
 
 
+{-| The file an output is written at in `dist/`.
+-}
 fileOf : Output -> String
 fileOf output =
     case output of

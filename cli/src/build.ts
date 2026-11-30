@@ -164,6 +164,7 @@ export async function build(
   if (!compiled.ok) return compiled;
   timings?.step(compiled.value.cached ? "Compile Elm (cached)" : "Compile Elm");
 
+  const images = imageOutputs(imaged.value.published);
   const request = encodeRequest(
     {
       siteUrl: config.value.siteUrl.href,
@@ -173,6 +174,13 @@ export async function build(
     imaged.value.documents,
     slugTable(documents.value),
     fingerprints,
+    {
+      // robots.txt is always written: the site's own, a route's or the default.
+      files: [...staticOutputs, ...images, robotsFile(config.value)].map(
+        ({ path }) => path,
+      ),
+      uncheckedPaths: config.value.uncheckedPaths,
+    },
   );
   const ran = await runElm(
     compiled.value.code,
@@ -187,10 +195,7 @@ export async function build(
   if (diagnostics.some(({ severity }) => severity === "error")) {
     return err(diagnostics);
   }
-  const outputs = [
-    ...outputFiles(response, config.value),
-    ...imageOutputs(imaged.value.published),
-  ];
+  const outputs = [...outputFiles(response, config.value), ...images];
   // A default: the site's own file, or a route's, takes its place unreported.
   const writtenPaths = [...outputs, ...staticOutputs].map(({ path }) => path);
   if (!providesRobots(writtenPaths)) {

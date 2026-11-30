@@ -13,7 +13,9 @@ module RenderFixtures exposing
     , imageWith
     , leafDirective
     , link
+    , linkAt
     , markdownLink
+    , markdownLinkWithFragment
     , metadata
     , page
     , paragraph
@@ -28,6 +30,7 @@ module RenderFixtures exposing
     , renderWithFeeds
     , request
     , requestUnder
+    , requestWithLinks
     , requestWithScripts
     , requestWithSlugs
     , requestWithStylesheets
@@ -168,7 +171,16 @@ request =
 -}
 requestUnder : String -> List String -> List Source -> Value
 requestUnder basePath =
-    requestWith { basePath = basePath, slugs = [], stylesheets = [], scripts = [] }
+    requestWith { requestDefaults | basePath = basePath }
+
+
+{-| A request for the site at `https://example.com` and `basePath`, with the
+files the host writes besides pages, and the paths links are not checked
+under.
+-}
+requestWithLinks : { basePath : String, files : List String, uncheckedPaths : List String } -> List String -> List Source -> Value
+requestWithLinks { basePath, files, uncheckedPaths } =
+    requestWith { requestDefaults | basePath = basePath, files = files, uncheckedPaths = uncheckedPaths }
 
 
 {-| A request for the site at `https://example.com/blog/`, with the host's
@@ -176,7 +188,7 @@ table of group slugs: each value, its slug and its folded form.
 -}
 requestWithSlugs : List ( String, String, String ) -> List String -> List Source -> Value
 requestWithSlugs slugs =
-    requestWith { basePath = "/blog/", slugs = slugs, stylesheets = [], scripts = [] }
+    requestWith { requestDefaults | slugs = slugs }
 
 
 {-| A request for the site at `https://example.com/blog/`, with the stylesheets
@@ -184,7 +196,7 @@ of its `static/` folder: each path and its hashed path.
 -}
 requestWithStylesheets : List ( String, String ) -> List String -> List Source -> Value
 requestWithStylesheets stylesheets =
-    requestWith { basePath = "/blog/", slugs = [], stylesheets = stylesheets, scripts = [] }
+    requestWith { requestDefaults | stylesheets = stylesheets }
 
 
 {-| A request for the site at `https://example.com/blog/`, with the scripts of
@@ -192,11 +204,26 @@ its `static/` folder: each path and its hashed path.
 -}
 requestWithScripts : List ( String, String ) -> List String -> List Source -> Value
 requestWithScripts scripts =
-    requestWith { basePath = "/blog/", slugs = [], stylesheets = [], scripts = scripts }
+    requestWith { requestDefaults | scripts = scripts }
 
 
-requestWith : { basePath : String, slugs : List ( String, String, String ), stylesheets : List ( String, String ), scripts : List ( String, String ) } -> List String -> List Source -> Value
-requestWith { basePath, slugs, stylesheets, scripts } collections sources =
+type alias RequestOptions =
+    { basePath : String
+    , slugs : List ( String, String, String )
+    , stylesheets : List ( String, String )
+    , scripts : List ( String, String )
+    , files : List String
+    , uncheckedPaths : List String
+    }
+
+
+requestDefaults : RequestOptions
+requestDefaults =
+    { basePath = "/blog/", slugs = [], stylesheets = [], scripts = [], files = [], uncheckedPaths = [] }
+
+
+requestWith : RequestOptions -> List String -> List Source -> Value
+requestWith { basePath, slugs, stylesheets, scripts, files, uncheckedPaths } collections sources =
     let
         fingerprinted : List ( String, String ) -> Value
         fingerprinted =
@@ -229,6 +256,8 @@ requestWith { basePath, slugs, stylesheets, scripts } collections sources =
           )
         , ( "stylesheets", fingerprinted stylesheets )
         , ( "scripts", fingerprinted scripts )
+        , ( "files", Encode.list Encode.string files )
+        , ( "uncheckedPaths", Encode.list Encode.string uncheckedPaths )
         , ( "collections", Encode.list Encode.string collections )
         , ( "documents", Encode.list encodeSource sources )
         ]
@@ -388,11 +417,39 @@ markdownLink id at =
             Encode.null
 
 
+{-| A Markdown link to the fragment `fragment` of the document `id`, written
+at `at`.
+-}
+markdownLinkWithFragment : String -> String -> Span -> Value
+markdownLinkWithFragment id fragment at =
+    case String.split "/" id of
+        [ collection, slug ] ->
+            Encode.object
+                [ ( "type", Encode.string "sheafLink" )
+                , ( "position", encodeSpan at )
+                , ( "destination", encodeSpan at )
+                , ( "collection", Encode.string collection )
+                , ( "slug", Encode.string slug )
+                , ( "fragment", Encode.string fragment )
+                , ( "children", Encode.list identity [ textNode "link" ] )
+                ]
+
+        _ ->
+            Encode.null
+
+
 {-| A plain Markdown link to `url`.
 -}
 link : String -> Value
 link url =
-    markdownNode "link" [ ( "destination", encodeSpan (span 1 1 2) ), ( "url", Encode.string url ), ( "children", Encode.list identity [ textNode "link" ] ) ]
+    linkAt url (span 1 1 2)
+
+
+{-| A plain Markdown link to `url`, whose destination is written at `at`.
+-}
+linkAt : String -> Span -> Value
+linkAt url at =
+    markdownNode "link" [ ( "destination", encodeSpan at ), ( "url", Encode.string url ), ( "children", Encode.list identity [ textNode "link" ] ) ]
 
 
 {-| A Markdown image of `url` that is not in the site, as a remote one is.

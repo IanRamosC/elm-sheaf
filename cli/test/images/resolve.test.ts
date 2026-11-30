@@ -41,6 +41,7 @@ const config: Config = {
     themes: new Map(),
   },
   images: { widths: [480, 960, 1600], formats: ["webp"] },
+  uncheckedPaths: [],
 };
 
 const roots: string[] = [];

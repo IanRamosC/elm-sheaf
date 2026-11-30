@@ -37,7 +37,9 @@ Did you mean `summary`?
   whose case only matches on macOS ([Links between documents](content.md#links-between-documents)).
   In a template, `Sheaf.link Content.Pages.about` fails to compile if the
   page is renamed or deleted ([Paths and links](templates.md#paths-and-links)).
-  Links to other sites and `#fragments` aren't checked.
+  Every other link within the site, in Markdown or a template, is checked
+  against the files the build writes, and its `#fragment` against the ids of
+  the page it points into. Links to other sites aren't checked.
 - **Everything else a page refers to.** Missing images, links to drafts, code
   in a language Sheaf can't highlight and a misused component each have a
   named diagnostic. The [CLI reference](cli.md#diagnostics) lists every one,

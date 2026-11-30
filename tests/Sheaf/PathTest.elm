@@ -10,6 +10,7 @@ suite =
     describe "Sheaf.Internal.Path"
         [ encodeSegmentsTests
         , resolveTests
+        , percentDecodeTests
         ]
 
 
@@ -71,6 +72,36 @@ resolveTests =
             \_ ->
                 from "/a/./b/../c"
                     |> Expect.equal "/a/c"
+        ]
+
+
+percentDecodeTests : Test
+percentDecodeTests =
+    describe "percentDecode"
+        [ test "decodes escapes in either case and keeps the rest" <|
+            \_ ->
+                Path.percentDecode "/tags/c%2B%2b/a b"
+                    |> Expect.equal (Just "/tags/c++/a b")
+        , test "decodes the bytes of a UTF-8 character" <|
+            \_ ->
+                ( Path.percentDecode "caf%C3%A9", Path.percentDecode "%F0%9F%8C%BF" )
+                    |> Expect.equal ( Just "café", Just "🌿" )
+        , test "a string without escapes is itself" <|
+            \_ ->
+                Path.percentDecode "/日本/"
+                    |> Expect.equal (Just "/日本/")
+        , test "a % without two hex digits does not decode" <|
+            \_ ->
+                ( Path.percentDecode "100%", Path.percentDecode "%zz", Path.percentDecode "%4" )
+                    |> Expect.equal ( Nothing, Nothing, Nothing )
+        , test "bytes that are not UTF-8 do not decode" <|
+            \_ ->
+                ( Path.percentDecode "%C3", Path.percentDecode "%E9", Path.percentDecode "%C0%AF" )
+                    |> Expect.equal ( Nothing, Nothing, Nothing )
+        , test "an encoded surrogate does not decode" <|
+            \_ ->
+                Path.percentDecode "%ED%A0%80"
+                    |> Expect.equal Nothing
         ]
 
 

@@ -1,8 +1,8 @@
-module Sheaf.Internal.Path exposing (join, resolve, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments)
+module Sheaf.Internal.Path exposing (join, resolve, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments, percentDecode)
 
 {-| URL paths, shared by the renderer and the parts of a page that hold a path.
 
-@docs join, resolve, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments
+@docs join, resolve, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments, percentDecode
 
 -}
 
@@ -183,3 +183,127 @@ encodeChar char =
 hexDigit : Int -> String
 hexDigit digit =
     String.slice digit (digit + 1) "0123456789ABCDEF"
+
+
+{-| The text a URL's escapes stand for, as a browser reads them: each `%` and
+two hex digits is a byte, and the bytes in a row are UTF-8. A `%` without two
+hex digits, or bytes that are not UTF-8, make it undecodable.
+
+    percentDecode "caf%C3%A9" == Just "café"
+
+-}
+percentDecode : String -> Maybe String
+percentDecode url =
+    case String.split "%" url of
+        first :: escaped ->
+            decodeEscapes escaped { text = first, bytes = [] }
+
+        [] ->
+            Just url
+
+
+{-| Each part after a `%` starts with the two hex digits of a byte. The bytes
+of escapes in a row are decoded together, since a character may take several.
+-}
+decodeEscapes : List String -> { text : String, bytes : List Int } -> Maybe String
+decodeEscapes parts decoded =
+    case parts of
+        [] ->
+            Maybe.map (\chars -> decoded.text ++ chars) (fromUtf8 (List.reverse decoded.bytes))
+
+        part :: rest ->
+            hexByte (String.left 2 part)
+                |> Maybe.andThen
+                    (\byte ->
+                        let
+                            after : String
+                            after =
+                                String.dropLeft 2 part
+                        in
+                        if String.isEmpty after then
+                            decodeEscapes rest { decoded | bytes = byte :: decoded.bytes }
+
+                        else
+                            fromUtf8 (List.reverse (byte :: decoded.bytes))
+                                |> Maybe.andThen (\chars -> decodeEscapes rest { text = decoded.text ++ chars ++ after, bytes = [] })
+                    )
+
+
+hexByte : String -> Maybe Int
+hexByte digits =
+    case List.map hexValue (String.toList digits) of
+        [ Just high, Just low ] ->
+            Just (high * 16 + low)
+
+        _ ->
+            Nothing
+
+
+hexValue : Char -> Maybe Int
+hexValue char =
+    let
+        code : Int
+        code =
+            Char.toCode (Char.toLower char)
+    in
+    if Char.isDigit char then
+        Just (code - Char.toCode '0')
+
+    else if code >= Char.toCode 'a' && code <= Char.toCode 'f' then
+        Just (code - Char.toCode 'a' + 10)
+
+    else
+        Nothing
+
+
+{-| The text of UTF-8 bytes, if they are UTF-8: no stray continuation byte,
+no character written in more bytes than it needs, and no surrogate.
+-}
+fromUtf8 : List Int -> Maybe String
+fromUtf8 bytes =
+    case bytes of
+        [] ->
+            Just ""
+
+        first :: rest ->
+            let
+                ( length, initial, smallest ) =
+                    if first < 0x80 then
+                        ( 0, first, 0 )
+
+                    else if first >= 0xC0 && first < 0xE0 then
+                        ( 1, first - 0xC0, 0x80 )
+
+                    else if first >= 0xE0 && first < 0xF0 then
+                        ( 2, first - 0xE0, 0x0800 )
+
+                    else if first >= 0xF0 && first < 0xF8 then
+                        ( 3, first - 0xF0, 0x00010000 )
+
+                    else
+                        ( -1, 0, 0 )
+
+                continuation : List Int
+                continuation =
+                    List.take length rest
+
+                code : Int
+                code =
+                    List.foldl (\byte sum -> sum * 64 + byte - 0x80) initial continuation
+            in
+            if
+                length
+                    < 0
+                    || List.length continuation
+                    /= length
+                    || List.any (\byte -> byte < 0x80 || byte >= 0xC0) continuation
+                    || code
+                    < smallest
+                    || code
+                    > 0x0010FFFF
+                    || (code >= 0xD800 && code <= 0xDFFF)
+            then
+                Nothing
+
+            else
+                Maybe.map (String.cons (Char.fromCode code)) (fromUtf8 (List.drop length rest))

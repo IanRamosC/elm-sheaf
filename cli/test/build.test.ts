@@ -945,6 +945,40 @@ describe("the blog fixture", () => {
   );
 
   test(
+    "checks a template's link to a static file, under any site URL",
+    async () => {
+      const root = copyFixture("blog");
+      writeFileSync(join(root, "static/cv.pdf"), "%PDF-1.4\n");
+      const site = join(root, "src/Site.elm");
+      writeFileSync(
+        site,
+        readFileSync(site, "utf8").replace(
+          'a [ siteHref "/feed.xml" ] [ text "RSS" ]',
+          'a [ siteHref "/feed.xml" ] [ text "RSS" ], a [ siteHref "/cv.pdf" ] [ text "CV" ]',
+        ),
+      );
+
+      const built = await build(root, options(root));
+      const elsewhere = await build(
+        root,
+        options(root, { siteUrl: "https://x.dev/blog/" }),
+      );
+      rmSync(join(root, "static/cv.pdf"));
+      const missing = await build(root, options(root));
+
+      expect(titlesOf(built)).toEqual([]);
+      expect(titlesOf(elsewhere)).toEqual([]);
+      // Reported once for each route whose pages have the footer.
+      expect(missing.ok).toBe(false);
+      for (const { title, message } of missing.ok ? [] : missing.error) {
+        expect(title).toBe("BROKEN LINK");
+        expect(message).toContain("a link points to `/blog/cv.pdf`");
+      }
+    },
+    SLOW,
+  );
+
+  test(
     "builds drafts and future posts with --drafts",
     async () => {
       const root = copyFixture("blog");

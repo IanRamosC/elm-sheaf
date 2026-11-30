@@ -75,6 +75,7 @@ describe("encodeRequest", () => {
           sourcesOf(expected),
           expected.slugs,
           { stylesheets: expected.stylesheets, scripts: expected.scripts },
+          { files: expected.files, uncheckedPaths: expected.uncheckedPaths },
         ),
       ).toEqual(expected);
     });
@@ -90,6 +91,7 @@ describe("encodeRequest", () => {
       [],
       [],
       { stylesheets: [], scripts: [] },
+      { files: [], uncheckedPaths: [] },
     );
     expect(request.build.origin).toBe("https://example.com");
   });
@@ -102,6 +104,7 @@ describe("encodeRequest", () => {
       sourcesOf(expected),
       expected.slugs,
       { stylesheets: expected.stylesheets, scripts: expected.scripts },
+      { files: expected.files, uncheckedPaths: expected.uncheckedPaths },
     );
 
     expect(request.protocolVersion).toBe(9);
@@ -126,6 +129,7 @@ describe("encodeRequest", () => {
       [{ source: expected.source, tree: parsed.value }],
       [],
       { stylesheets: [], scripts: [] },
+      { files: [], uncheckedPaths: [] },
     );
     expect(request.documents.map((document) => document.wordCount)).toEqual([
       5,
@@ -187,6 +191,7 @@ describe("the all-nodes fixture tree", () => {
             themes: new Map(),
           },
           images: { widths: [480, 960, 1600], formats: ["webp"] },
+          uncheckedPaths: [],
         },
         new ContentFiles([document.sourcePath, imagePath]),
       );

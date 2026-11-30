@@ -60,6 +60,13 @@ export type Request = {
   stylesheets: Fingerprinted[];
   /** The `.js` and `.mjs` files of `static/`, each with its copy named by its contents. */
   scripts: Fingerprinted[];
+  /**
+   * Every file the host writes besides the worker's pages, relative to
+   * `dist/`: static files and their copies, images and `robots.txt`.
+   */
+  files: string[];
+  /** Site paths, without the base path, whose links the worker doesn't check. */
+  uncheckedPaths: string[];
   /** Every folder in `content/`, including empty ones, which send no documents. */
   collections: string[];
   documents: RequestDocument[];
@@ -127,6 +134,7 @@ export function encodeRequest(
   documents: ParsedDocument[],
   slugs: GroupSlug[],
   { stylesheets, scripts }: Fingerprints,
+  { files, uncheckedPaths }: { files: string[]; uncheckedPaths: string[] },
 ): Request {
   return {
     protocolVersion: PROTOCOL_VERSION,
@@ -137,6 +145,8 @@ export function encodeRequest(
     slugs,
     stylesheets,
     scripts,
+    files,
+    uncheckedPaths,
     collections,
     documents: documents.map(({ source, tree, image }) => ({
       id: source.id,

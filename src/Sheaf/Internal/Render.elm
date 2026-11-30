@@ -10,15 +10,17 @@ It takes the request as JSON, so that tests drive it exactly as the host does.
 
 import Dict exposing (Dict)
 import Json.Decode as Decode
+import Set
 import Sheaf.Internal.Check as Check exposing (CheckedPage, LinkProblem(..), Location(..), UncheckedPage)
 import Sheaf.Internal.Component as Component exposing (Component)
 import Sheaf.Internal.Feed as Feed
 import Sheaf.Internal.Frontmatter as Frontmatter
 import Sheaf.Internal.Grouping as Grouping exposing (GroupPages, Grouped)
-import Sheaf.Internal.Head exposing (FeedFormat(..))
+import Sheaf.Internal.Head as Head exposing (FeedFormat(..))
 import Sheaf.Internal.Hint as Hint
 import Sheaf.Internal.Html as Html exposing (Url(..))
 import Sheaf.Internal.Listing as Listing exposing (Body)
+import Sheaf.Internal.LocalLinks as LocalLinks
 import Sheaf.Internal.Markdown as Markdown exposing (Problem(..))
 import Sheaf.Internal.Output as Output exposing (Output(..))
 import Sheaf.Internal.Path as Path
@@ -161,14 +163,16 @@ renderSite (Site site) request =
         feeds =
             List.map (Feed.render context (urlTarget context groupPages) bodies) preparedFeeds
 
+        outputs : List Output
+        outputs =
+            List.map PageFile (List.filterMap Result.toMaybe made)
+                ++ List.concatMap Feed.outputs preparedFeeds
+                ++ [ Sitemap ]
+                ++ List.map RedirectFile (List.concatMap (redirectsOf context) published)
+
         written : { pages : List UncheckedPage, redirects : List Redirect, diagnostics : List Diagnostic }
         written =
-            Output.withoutClashes
-                (List.map PageFile (List.filterMap Result.toMaybe made)
-                    ++ List.concatMap Feed.outputs preparedFeeds
-                    ++ [ Sitemap ]
-                    ++ List.map RedirectFile (List.concatMap (redirectsOf context) published)
-                )
+            Output.withoutClashes outputs
 
         checked : List CheckedPage
         checked =
@@ -189,6 +193,40 @@ renderSite (Site site) request =
         good : List CheckedPage
         good =
             List.filter (\page -> List.isEmpty page.brokenLinks && List.isEmpty page.problems) checked
+
+        -- A page that failed is missing, so links to it would look broken.
+        somePageFailed : Bool
+        somePageFailed =
+            List.any (\route -> RouteCheck.badRoute route /= Nothing) site.routes
+                || List.any (Tuple.second >> isErr) bodies
+                || List.any isErr made
+                || List.length good
+                /= List.length checked
+                || not (List.isEmpty written.diagnostics)
+
+        localLinkDiagnostics : List Diagnostic
+        localLinkDiagnostics =
+            if somePageFailed then
+                []
+
+            else
+                LocalLinks.check
+                    { basePath = context.basePath
+                    , files = Set.fromList (request.files ++ List.map Output.fileOf outputs)
+                    , ids =
+                        Dict.fromList
+                            (List.map
+                                (\page -> ( Output.pathOf page.unchecked.location, Set.fromList (List.concatMap Html.ids page.unchecked.page.body) ))
+                                good
+                            )
+                    , scripted =
+                        good
+                            |> List.filter (\page -> List.any isScript page.unchecked.page.head)
+                            |> List.map (\page -> Output.pathOf page.unchecked.location)
+                            |> Set.fromList
+                    , unchecked = request.uncheckedPaths
+                    }
+                    good
     in
     { site = site.metadata
     , pages =
@@ -214,9 +252,25 @@ renderSite (Site site) request =
                 , List.concatMap .problems checked
                 , List.filterMap (aliasWithoutPage context) published
                 , written.diagnostics
+                , localLinkDiagnostics
                 ]
             )
     }
+
+
+isErr : Result e a -> Bool
+isErr result =
+    Results.error result /= Nothing
+
+
+isScript : Head.Tag -> Bool
+isScript tag =
+    case tag of
+        Head.Script _ ->
+            True
+
+        _ ->
+            False
 
 
 {-| The paths of the feed files in a format, as a head tag links to them.
