@@ -3,10 +3,11 @@ module Sheaf.HeadTest exposing (suite)
 import Dict exposing (Dict)
 import Expect
 import Sheaf.Date exposing (Date)
-import Sheaf.Head as Head exposing (Card(..), Kind(..), Tag)
+import Sheaf.Head as Head exposing (Card(..), CrossOrigin(..), Kind(..), Loading(..), Tag)
 import Sheaf.Html as Html
 import Sheaf.Internal.Date as Date
 import Sheaf.Internal.Head as Internal
+import Sheaf.Internal.Html as InternalHtml
 import Test exposing (Test, describe, test)
 import Time
 
@@ -15,6 +16,7 @@ suite : Test
 suite =
     describe "Sheaf.Head"
         [ renderingTests
+        , scriptTests
         , pathTests
         , problemTests
         ]
@@ -32,10 +34,92 @@ render tag =
 path, have the given hashed paths.
 -}
 renderWith : Dict String String -> Tag -> String
-renderWith stylesheets tag =
-    Internal.toHtml { origin = "https://example.com", basePath = "/blog/", stylesheets = stylesheets, url = Just "/posts/a/" } tag
+renderWith stylesheets =
+    renderIn { stylesheets = stylesheets, scripts = Dict.empty }
+
+
+{-| A tag as it is rendered on the same page of a site whose scripts, by path,
+have the given hashed paths.
+-}
+renderWithScripts : Dict String String -> Tag -> String
+renderWithScripts scripts =
+    renderIn { stylesheets = Dict.empty, scripts = scripts }
+
+
+renderIn : { stylesheets : Dict String String, scripts : Dict String String } -> Tag -> String
+renderIn { stylesheets, scripts } tag =
+    Internal.toHtml { origin = "https://example.com", basePath = "/blog/", stylesheets = stylesheets, scripts = scripts, url = Just "/posts/a/" } tag
         |> List.map Html.toString
         |> String.concat
+
+
+{-| A script at `src` with no `crossorigin` and no data attributes.
+-}
+script : String -> Loading -> Tag
+script src loading =
+    Head.script { src = src, loading = loading, crossOrigin = Nothing, data = [] }
+
+
+scriptTests : Test
+scriptTests =
+    describe "scripts"
+        [ test "a script loads deferred, asynchronously or as a module" <|
+            \_ ->
+                [ render (script "https://cdn.example/a.js" Defer)
+                , render (script "https://cdn.example/a.js" Async)
+                , render (script "https://cdn.example/a.mjs" Module)
+                ]
+                    |> Expect.equal
+                        [ "<script src=\"https://cdn.example/a.js\" defer></script>"
+                        , "<script src=\"https://cdn.example/a.js\" async></script>"
+                        , "<script src=\"https://cdn.example/a.mjs\" type=\"module\"></script>"
+                        ]
+        , test "crossorigin follows how it loads" <|
+            \_ ->
+                [ render (Head.script { src = "https://cdn.example/a.js", loading = Async, crossOrigin = Just Anonymous, data = [] })
+                , render (Head.script { src = "https://cdn.example/a.js", loading = Defer, crossOrigin = Just UseCredentials, data = [] })
+                ]
+                    |> Expect.equal
+                        [ "<script src=\"https://cdn.example/a.js\" async crossorigin=\"anonymous\"></script>"
+                        , "<script src=\"https://cdn.example/a.js\" defer crossorigin=\"use-credentials\"></script>"
+                        ]
+        , test "data attributes come last, in the order given" <|
+            \_ ->
+                render
+                    (Head.script
+                        { src = "https://giscus.app/client.js"
+                        , loading = Async
+                        , crossOrigin = Just Anonymous
+                        , data = [ ( "repo", "me/blog" ), ( "category", "Comments" ), ( "input-position", "top" ) ]
+                        }
+                    )
+                    |> Expect.equal "<script src=\"https://giscus.app/client.js\" async crossorigin=\"anonymous\" data-repo=\"me/blog\" data-category=\"Comments\" data-input-position=\"top\"></script>"
+        , test "a data attribute's value is escaped and cannot end the tag" <|
+            \_ ->
+                render (Head.script { src = "https://cdn.example/a.js", loading = Defer, crossOrigin = Nothing, data = [ ( "x", "a\"b&c<d\ne>'" ) ] })
+                    |> Expect.equal "<script src=\"https://cdn.example/a.js\" defer data-x=\"a&quot;b&amp;c&lt;d\ne&gt;&#39;\"></script>"
+        , test "a script of the site is linked by its hashed path, under the base path" <|
+            \_ ->
+                renderWithScripts (Dict.fromList [ ( "js/search.js", "js/search.0123abcd.js" ) ]) (script "/js/search.js" Defer)
+                    |> Expect.equal "<script src=\"/blog/js/search.0123abcd.js\" defer></script>"
+        , test "a full URL is linked as given even when its path is a script of the site" <|
+            \_ ->
+                renderWithScripts (Dict.fromList [ ( "js/search.js", "js/search.0123abcd.js" ) ]) (script "https://example.com/js/search.js" Defer)
+                    |> Expect.equal "<script src=\"https://example.com/js/search.js\" defer></script>"
+        , test "a data attribute with a bad name is left out" <|
+            \_ ->
+                render (Head.script { src = "https://cdn.example/a.js", loading = Defer, crossOrigin = Nothing, data = [ ( "Repo", "a" ), ( "ok", "b" ), ( "a b", "c" ) ] })
+                    |> Expect.equal "<script src=\"https://cdn.example/a.js\" defer data-ok=\"b\"></script>"
+        , test "a script has no problems as HTML" <|
+            \_ ->
+                Internal.toHtml { origin = "https://example.com", basePath = "/blog/", stylesheets = Dict.empty, scripts = Dict.empty, url = Nothing } (script "https://cdn.example/a.js" Defer)
+                    |> List.concatMap InternalHtml.problems
+                    |> Expect.equal []
+        , test "a script's relative path is reported, and the tag left out" <|
+            \_ ->
+                ( Internal.problems (script "js/search.js" Defer), render (script "js/search.js" Defer) )
+                    |> Expect.equal ( [ { function = "Head.script", path = "js/search.js" } ], "" )
+        ]
 
 
 renderingTests : Test

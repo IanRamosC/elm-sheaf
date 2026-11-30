@@ -83,8 +83,8 @@ type alias CheckedPage =
 {-| What checking a page needs from the build: where the site is, and what is
 wrong with a link to a document or a group, if anything, the site paths of
 the feeds it writes in a format and the paths of its feeds as written, with
-`:group` in a feed for each group, and the hashed path of each stylesheet of
-the site by its path.
+`:group` in a feed for each group, and the hashed path of each stylesheet and
+script of the site by its path.
 -}
 type alias Build =
     { origin : String
@@ -94,6 +94,7 @@ type alias Build =
     , feedPaths : FeedFormat -> List String
     , feedPatterns : FeedFormat -> List String
     , stylesheets : Dict String String
+    , scripts : Dict String String
     }
 
 
@@ -122,7 +123,7 @@ check build unchecked =
         head : List Html
         head =
             Html.node "title" [] [ Html.text page.title ]
-                :: List.concatMap (Head.toHtml { origin = build.origin, basePath = build.basePath, stylesheets = build.stylesheets, url = ownUrl }) page.head
+                :: List.concatMap (Head.toHtml { origin = build.origin, basePath = build.basePath, stylesheets = build.stylesheets, scripts = build.scripts, url = ownUrl }) page.head
     in
     { unchecked = unchecked
     , head = head
@@ -144,11 +145,13 @@ check build unchecked =
         )
             ++ List.filterMap (unknownFeed build) page.head
             ++ List.filterMap (unknownStylesheet build.stylesheets) page.head
+            ++ List.filterMap (unknownScript build.scripts) page.head
 
     -- Checked before resolving, which would hide a bad site path.
     , problems =
         List.map (invalidHtml subject) (List.concatMap Html.problems (head ++ page.body))
             ++ List.map (invalidHeadPath subject) (List.concatMap Head.problems page.head)
+            ++ List.map (badScriptAttribute subject) (List.concatMap Head.scriptProblems page.head)
     }
 
 
@@ -158,13 +161,15 @@ check build unchecked =
 
 {-| A link of a template with nowhere to point, and why. A head tag can also
 link to a feed the site does not write, given the paths of the feeds it does,
-or to a stylesheet that is not in `static/`, given the paths of those that are.
+or to a stylesheet or script that is not in `static/`, given the paths of
+those that are.
 -}
 type BrokenLink
     = BrokenDocumentLink Ref LinkProblem
     | BrokenGroupLink GroupLink GroupLinkProblem
     | UnknownFeed FeedFormat String (List String)
     | UnknownStylesheet String (List String)
+    | UnknownScript String (List String)
 
 
 {-| Feeds are written at their path without the leading slash, so that is how
@@ -197,6 +202,21 @@ unknownStylesheet stylesheets tag =
 
                 else
                     Just (UnknownStylesheet path (List.map (\name -> "/" ++ name) (Dict.keys stylesheets)))
+            )
+
+
+{-| Scripts are found as stylesheets are.
+-}
+unknownScript : Dict String String -> Head.Tag -> Maybe BrokenLink
+unknownScript scripts tag =
+    Head.siteScript tag
+        |> Maybe.andThen
+            (\path ->
+                if Dict.member (Path.dropLeadingSlash path) scripts then
+                    Nothing
+
+                else
+                    Just (UnknownScript path (List.map (\name -> "/" ++ name) (Dict.keys scripts)))
             )
 
 
@@ -346,6 +366,9 @@ brokenLinkDiagnostic repeated =
         UnknownStylesheet path known ->
             unknownStylesheetDiagnostic repeated path known
 
+        UnknownScript path known ->
+            unknownScriptDiagnostic repeated path known
+
 
 {-| The message starts with what the head tag did, and then where it was.
 -}
@@ -375,6 +398,20 @@ unknownStylesheetDiagnostic repeated path known =
     , hint =
         Hint.didYouMean (\names -> "The stylesheets in `static/` are " ++ names ++ ".") known path
             |> Maybe.withDefault "Stylesheets are `.css` files under `static/`, linked by their path from the site root."
+            |> Just
+    }
+
+
+unknownScriptDiagnostic : RepeatedLink -> String -> List String -> Diagnostic
+unknownScriptDiagnostic repeated path known =
+    { severity = Error
+    , title = "UNKNOWN SCRIPT"
+    , message = linksTo repeated ++ " the script `" ++ path ++ "`, which isn't a `.js` or `.mjs` file in `static/`.\n\n" ++ foundWhile repeated
+    , sourcePath = Nothing
+    , span = Nothing
+    , hint =
+        Hint.didYouMean (\names -> "The scripts in `static/` are " ++ names ++ ".") known path
+            |> Maybe.withDefault "Scripts are `.js` and `.mjs` files under `static/`, linked by their path from the site root."
             |> Just
     }
 
@@ -506,3 +543,59 @@ invalidHeadPath subject { function, path } =
     , span = Nothing
     , hint = Just "Write a site path from the root of the site, such as `/style.css`. The base path is added for you."
     }
+
+
+badScriptAttribute : String -> Head.ScriptProblem -> Diagnostic
+badScriptAttribute subject problem =
+    let
+        diagnostic : String -> String -> Diagnostic
+        diagnostic message hint =
+            { severity = Error
+            , title = "BAD SCRIPT ATTRIBUTE"
+            , message = subject ++ " the template gave `Head.script` " ++ message
+            , sourcePath = Nothing
+            , span = Nothing
+            , hint = Just hint
+            }
+    in
+    case problem of
+        Head.InvalidDataName { src, name } ->
+            if String.isEmpty name then
+                diagnostic ("for `" ++ src ++ "` an empty data attribute name.") dataNameHint
+
+            else if String.startsWith "data-" name then
+                diagnostic ("for `" ++ src ++ "` the data attribute name `" ++ name ++ "`, which starts with `data-`, the prefix Sheaf adds.") dataNameHint
+
+            else
+                diagnostic ("for `" ++ src ++ "` the data attribute name `" ++ name ++ "`, which isn't lowercase ASCII letters, digits and hyphens starting with a letter.") dataNameHint
+
+        Head.RepeatedDataName { src, name } ->
+            diagnostic ("for `" ++ src ++ "` the data attribute `" ++ name ++ "` more than once.") "Give each data attribute once."
+
+        Head.ModuleAsClassicScript { src, loading } ->
+            diagnostic
+                ("the module `"
+                    ++ src
+                    ++ "` with `Head."
+                    ++ loadingName loading
+                    ++ "`, but a `.mjs` file is a JavaScript module, which fails to load as a classic script."
+                )
+                "Load it with `loading = Head.Module`."
+
+
+dataNameHint : String
+dataNameHint =
+    "A data attribute's name is lowercase ASCII letters, digits and hyphens, starting with a letter, and is given without `data-`: `( \"repo\", \"me/blog\" )` renders `data-repo=\"me/blog\"`."
+
+
+loadingName : Head.Loading -> String
+loadingName loading =
+    case loading of
+        Head.Defer ->
+            "Defer"
+
+        Head.Async ->
+            "Async"
+
+        Head.Module ->
+            "Module"

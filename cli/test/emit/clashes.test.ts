@@ -104,7 +104,7 @@ describe("staticClashes", () => {
   });
 });
 
-describe("staticClashes with stylesheets", () => {
+describe("staticClashes with stylesheets and scripts", () => {
   const stylesheets = [{ path: "style.css", hashed: "style.3f2a9c1e.css" }];
   const files = (...paths: string[]): OutputFile[] =>
     paths.map((path) => ({ kind: "copy", path, source: "/elsewhere" }));
@@ -123,6 +123,21 @@ describe("staticClashes with stylesheets", () => {
       ],
     ]);
     expect(diagnostics[0]?.hint).toContain("Rename static/style.3f2a9c1e.css");
+  });
+
+  test("names the hashed copy of a script, and says scripts are copied too", () => {
+    const diagnostics = staticClashes(
+      outputs,
+      files("app.js", "app.0123abcd.js"),
+      [{ path: "app.js", hashed: "app.0123abcd.js" }],
+    );
+
+    expect(diagnostics.map(({ message, hint }) => [message, hint])).toEqual([
+      [
+        "static/app.0123abcd.js would replace the hashed copy of static/app.js that Sheaf generates.",
+        "Rename static/app.0123abcd.js. Sheaf writes each stylesheet and script again under a name that carries a hash of its contents.",
+      ],
+    ]);
   });
 
   test("skips the copy of a file that is already reported", () => {

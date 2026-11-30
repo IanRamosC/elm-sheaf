@@ -3,6 +3,7 @@ module Sheaf.Head exposing
     , description, canonical
     , openGraph, Kind(..), twitterCard, Card(..)
     , stylesheet, icon, rssFeed, atomFeed
+    , script, Loading(..), CrossOrigin(..)
     , meta
     )
 
@@ -46,6 +47,13 @@ is used as given. Any other path, such as `style.css` or
 # Linked files
 
 @docs stylesheet, icon, rssFeed, atomFeed
+
+
+# Scripts
+
+Sheaf adds no JavaScript to your pages; you can link your own script files.
+
+@docs script, Loading, CrossOrigin
 
 
 # Anything else
@@ -196,6 +204,139 @@ build reports an `UNKNOWN FEED`. A full URL is not checked.
 atomFeed : { title : String, path : String } -> Tag
 atomFeed =
     Internal.AlternateFeed Internal.Atom
+
+
+{-| `<script src>`, a script file for the page to load. It has no content:
+a template cannot write a script inline, in the head or the body.
+
+    Head.script
+        { src = "/js/menu.js"
+        , loading = Head.Defer
+        , crossOrigin = Nothing
+        , data = []
+        }
+
+renders, on a site whose base path is `/blog/`,
+
+    <script src="/blog/js/menu.3f2a9c1e.js" defer></script>
+
+A path from the site root is a `.js` or `.mjs` file under `static/`, and the
+page links a copy of it whose name carries a hash of its contents, as for
+[`stylesheet`](#stylesheet). The file itself is still written under its own
+name, for a script that fetches it by that name. A path that isn't a script in
+`static/`, or has a query string such as `/js/menu.js?v=2`, is
+`UNKNOWN SCRIPT`. A full `https://` URL is linked as it is.
+
+Every `.js` and `.mjs` file in `static/` gets a hashed copy, whether a page
+links it or not.
+
+`data` holds the script's data attributes, in order, named without `data-`:
+`( "repo", "me/blog" )` renders `data-repo="me/blog"`. Their values are
+escaped. A name that isn't lowercase ASCII letters, digits and hyphens starting
+with a letter, that starts with `data-`, or that is given twice is
+`BAD SCRIPT ATTRIBUTE`, and so is a `.mjs` file loaded with `Defer` or
+`Async`, which fails as soon as it imports anything.
+
+
+## Plausible analytics
+
+Plausible's snippet loads a script made for your site and runs a few lines
+that set it up. Sheaf writes no inline script, so put those lines in a file of
+your own under `static/`, and link it first:
+
+    -- static/plausible-init.js:
+    -- window.plausible = window.plausible || function () { (plausible.q = plausible.q || []).push(arguments) };
+    -- plausible.init = plausible.init || function (i) { plausible.o = i || {} };
+    -- plausible.init();
+    [ Head.script
+        { src = "/plausible-init.js"
+        , loading = Head.Defer
+        , crossOrigin = Nothing
+        , data = []
+        }
+    , Head.script
+        { src = "https://plausible.io/js/pa-XXXXXXXXXXXXXXXX.js"
+        , loading = Head.Defer
+        , crossOrigin = Nothing
+        , data = []
+        }
+    ]
+
+Deferred scripts run in order, so `plausible.init` is set before the loader
+runs. Copy your site's script URL from Plausible, and see Plausible's
+[script update guide](https://plausible.io/docs/script-update-guide).
+
+
+## giscus comments
+
+giscus loads its comments into the element with the class `giscus`, so put
+`div [ class "giscus" ] []` where the comments go:
+
+    Head.script
+        { src = "https://giscus.app/client.js"
+        , loading = Head.Async
+        , crossOrigin = Just Head.Anonymous
+        , data =
+            [ ( "repo", "me/blog" )
+            , ( "repo-id", "R_xxxxxxxx" )
+            , ( "category", "Comments" )
+            , ( "category-id", "DIC_xxxxxxxx" )
+            , ( "mapping", "pathname" )
+            ]
+        }
+
+-}
+script :
+    { src : String
+    , loading : Loading
+    , crossOrigin : Maybe CrossOrigin
+    , data : List ( String, String )
+    }
+    -> Tag
+script options =
+    Internal.Script
+        { src = options.src
+        , loading =
+            case options.loading of
+                Defer ->
+                    Internal.Defer
+
+                Async ->
+                    Internal.Async
+
+                Module ->
+                    Internal.Module
+        , crossOrigin =
+            Maybe.map
+                (\crossOrigin ->
+                    case crossOrigin of
+                        Anonymous ->
+                            Internal.Anonymous
+
+                        UseCredentials ->
+                            Internal.UseCredentials
+                )
+                options.crossOrigin
+        , data = options.data
+        }
+
+
+{-| How a script loads: `Defer` runs it after the page is parsed, in the order
+the scripts are given (`defer`); `Async` runs it as soon as it arrives
+(`async`); `Module` loads it as a JavaScript module, deferred like `Defer`
+(`type="module"`).
+-}
+type Loading
+    = Defer
+    | Async
+    | Module
+
+
+{-| The script's `crossorigin`: `anonymous` or `use-credentials`.
+-}
+type CrossOrigin
+    = Anonymous
+    | UseCredentials
 
 
 {-| Any other `<meta name content>`, such as

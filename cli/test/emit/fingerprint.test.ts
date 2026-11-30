@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hashedPath, stylesheetCopies } from "../../src/emit/fingerprint";
+import { fingerprintedCopies, hashedPath } from "../../src/emit/fingerprint";
 import type { OutputFile } from "../../src/emit/write";
 
 const bytes = new TextEncoder().encode("body { margin: 0 }");
@@ -32,7 +32,7 @@ describe("hashedPath", () => {
   });
 });
 
-describe("stylesheetCopies", () => {
+describe("fingerprintedCopies", () => {
   test("makes one copy and stylesheet of each .css file, whatever its case, and ignores the rest", async () => {
     const folder = await mkdtemp(join(tmpdir(), "sheaf-fingerprint-"));
     const files: OutputFile[] = [];
@@ -42,8 +42,9 @@ describe("stylesheetCopies", () => {
       files.push({ kind: "copy", path, source });
     }
 
-    const { stylesheets, copies } = await stylesheetCopies(files);
+    const { stylesheets, scripts, copies } = await fingerprintedCopies(files);
 
+    expect(scripts).toEqual([]);
     expect(stylesheets).toEqual([
       { path: "style.css", hashed: `style.${digest}.css` },
       { path: "css/THEME.CSS", hashed: `css/THEME.${digest}.CSS` },
@@ -59,6 +60,30 @@ describe("stylesheetCopies", () => {
         path: `css/THEME.${digest}.CSS`,
         source: join(folder, "css-THEME.CSS"),
       },
+    ]);
+  });
+
+  test("makes one copy and script of each .js and .mjs file, and not of .json", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "sheaf-fingerprint-"));
+    const files: OutputFile[] = [];
+    for (const path of ["app.js", "js/search.mjs", "data.json", "Up.JS"]) {
+      const source = join(folder, path.replaceAll("/", "-"));
+      await writeFile(source, bytes);
+      files.push({ kind: "copy", path, source });
+    }
+
+    const { stylesheets, scripts, copies } = await fingerprintedCopies(files);
+
+    expect(stylesheets).toEqual([]);
+    expect(scripts).toEqual([
+      { path: "app.js", hashed: `app.${digest}.js` },
+      { path: "js/search.mjs", hashed: `js/search.${digest}.mjs` },
+      { path: "Up.JS", hashed: `Up.${digest}.JS` },
+    ]);
+    expect(copies.map(({ path }) => path)).toEqual([
+      `app.${digest}.js`,
+      `js/search.${digest}.mjs`,
+      `Up.${digest}.JS`,
     ]);
   });
 });

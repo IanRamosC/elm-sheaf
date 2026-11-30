@@ -1,15 +1,17 @@
 module Sheaf.Internal.Head exposing
-    ( Tag(..), OpenGraphType(..), TwitterCard(..), FeedFormat(..)
+    ( Tag(..), OpenGraphType(..), TwitterCard(..), FeedFormat(..), Loading(..), CrossOrigin(..)
     , Context, toHtml
-    , PathProblem, problems, siteFeed, siteStylesheet
+    , PathProblem, problems, siteFeed, siteStylesheet, siteScript
+    , ScriptProblem(..), scriptProblems
     )
 
 {-| The head tags behind [`Sheaf.Head`](Sheaf-Head), and how they are
 rendered.
 
-@docs Tag, OpenGraphType, TwitterCard, FeedFormat
+@docs Tag, OpenGraphType, TwitterCard, FeedFormat, Loading, CrossOrigin
 @docs Context, toHtml
-@docs PathProblem, problems, siteFeed, siteStylesheet
+@docs PathProblem, problems, siteFeed, siteStylesheet, siteScript
+@docs ScriptProblem, scriptProblems
 
 -}
 
@@ -36,6 +38,12 @@ type Tag
     | Icon { path : String, mediaType : String }
     | AlternateFeed FeedFormat { title : String, path : String }
     | Meta { name : String, content : String }
+    | Script
+        { src : String
+        , loading : Loading
+        , crossOrigin : Maybe CrossOrigin
+        , data : List ( String, String )
+        }
 
 
 {-| The Open Graph `og:type` of a page.
@@ -59,15 +67,33 @@ type FeedFormat
     | Atom
 
 
+{-| How a script loads: after the page is parsed, as soon as it arrives, or
+as a JavaScript module.
+-}
+type Loading
+    = Defer
+    | Async
+    | Module
+
+
+{-| The `crossorigin` of a script.
+-}
+type CrossOrigin
+    = Anonymous
+    | UseCredentials
+
+
 {-| Where the page is: the site's origin and base path, and the page's URL
 without the base path. The 404 page is served in place of any missing page, so
-it has no URL of its own. `stylesheets` has the hashed path of each stylesheet
-of the site, by its path, both without a leading slash.
+it has no URL of its own. `stylesheets` and `scripts` have the hashed path of
+each stylesheet and script of the site, by its path, both without a leading
+slash.
 -}
 type alias Context =
     { origin : String
     , basePath : String
     , stylesheets : Dict String String
+    , scripts : Dict String String
     , url : Maybe String
     }
 
@@ -121,7 +147,7 @@ toHtml context tag =
             [ metaNamed "twitter:card" (twitterCardName card) ]
 
         Stylesheet path ->
-            resolve (Path.join context.basePath << hashedStylesheet context.stylesheets) path
+            resolve (Path.join context.basePath << hashedPath context.stylesheets) path
                 |> Maybe.map
                     (\href ->
                         Html.node "link"
@@ -161,6 +187,62 @@ toHtml context tag =
 
         Meta { name, content } ->
             [ metaNamed name content ]
+
+        Script script ->
+            resolve (Path.join context.basePath << hashedPath context.scripts) script.src
+                |> Maybe.map
+                    (\src ->
+                        Html.script
+                            (Html.attribute "src" src
+                                :: loadingAttribute script.loading
+                                :: List.map crossOriginAttribute (maybeToList script.crossOrigin)
+                                ++ List.map (\( name, value ) -> Html.attribute ("data-" ++ name) value) (validData script.data)
+                            )
+                    )
+                |> maybeToList
+
+
+loadingAttribute : Loading -> Html.Attribute
+loadingAttribute loading =
+    case loading of
+        Defer ->
+            Html.booleanAttribute "defer" True
+
+        Async ->
+            Html.booleanAttribute "async" True
+
+        Module ->
+            Html.attribute "type" "module"
+
+
+crossOriginAttribute : CrossOrigin -> Html.Attribute
+crossOriginAttribute crossOrigin =
+    Html.attribute "crossorigin"
+        (case crossOrigin of
+            Anonymous ->
+                "anonymous"
+
+            UseCredentials ->
+                "use-credentials"
+        )
+
+
+{-| The data attributes that [`scriptProblems`](#scriptProblems) does not
+report: each valid name, the first time it is given.
+-}
+validData : List ( String, String ) -> List ( String, String )
+validData data =
+    List.foldl
+        (\( name, value ) kept ->
+            if isValidDataName name && not (List.any (\( keptName, _ ) -> keptName == name) kept) then
+                ( name, value ) :: kept
+
+            else
+                kept
+        )
+        []
+        data
+        |> List.reverse
 
 
 metaNamed : String -> String -> Html
@@ -256,13 +338,31 @@ siteStylesheet tag =
             Nothing
 
 
-{-| The name a stylesheet is linked by, which carries a hash of its contents.
-A stylesheet the site does not have keeps its path; the page is not written,
-since the link is reported.
+{-| The path of a tag that links to a script of this site. A full URL points
+to one elsewhere, which the site cannot check.
 -}
-hashedStylesheet : Dict String String -> String -> String
-hashedStylesheet stylesheets path =
-    Dict.get (Path.dropLeadingSlash path) stylesheets
+siteScript : Tag -> Maybe String
+siteScript tag =
+    case tag of
+        Script { src } ->
+            if Path.isSitePath src then
+                Just src
+
+            else
+                Nothing
+
+        _ ->
+            Nothing
+
+
+{-| The name a stylesheet or script is linked by, which carries a hash of its
+contents, given the hashed paths of the site's files of its kind. A file the
+site does not have keeps its path; the page is not written, since the link is
+reported.
+-}
+hashedPath : Dict String String -> String -> String
+hashedPath hashed path =
+    Dict.get (Path.dropLeadingSlash path) hashed
         |> Maybe.map Path.encodeSegments
         |> Maybe.withDefault path
 
@@ -342,3 +442,109 @@ problems tag =
 
         Meta _ ->
             []
+
+        Script { src } ->
+            check "Head.script" src
+
+
+
+-- SCRIPTS
+
+
+{-| Something about a script's attributes that would not work: a data
+attribute name that is not valid or is given twice, or a `.mjs` module loaded
+as a classic script, which fails on its first `import`.
+-}
+type ScriptProblem
+    = InvalidDataName { src : String, name : String }
+    | RepeatedDataName { src : String, name : String }
+    | ModuleAsClassicScript { src : String, loading : Loading }
+
+
+{-| The problems of a script tag, in the order of its data attributes. A name
+given more than twice is reported once.
+-}
+scriptProblems : Tag -> List ScriptProblem
+scriptProblems tag =
+    case tag of
+        Script { src, loading, data } ->
+            let
+                names : List String
+                names =
+                    List.map Tuple.first data
+
+                repeated : List String
+                repeated =
+                    names
+                        |> List.indexedMap (\index name -> ( index, name ))
+                        |> List.filter (\( index, name ) -> isValidDataName name && List.member name (List.take index names))
+                        |> List.map Tuple.second
+                        |> unique
+
+                moduleProblem : List ScriptProblem
+                moduleProblem =
+                    if isModulePath src && loading /= Module then
+                        [ ModuleAsClassicScript { src = src, loading = loading } ]
+
+                    else
+                        []
+            in
+            List.filterMap
+                (\name ->
+                    if isValidDataName name then
+                        Nothing
+
+                    else
+                        Just (InvalidDataName { src = src, name = name })
+                )
+                names
+                ++ List.map (\name -> RepeatedDataName { src = src, name = name }) repeated
+                ++ moduleProblem
+
+        _ ->
+            []
+
+
+{-| A name for `data-` to go in front of: lowercase ASCII letters, digits and
+hyphens, starting with a letter. A name that starts with `data-` already would
+be written with the prefix twice.
+-}
+isValidDataName : String -> Bool
+isValidDataName name =
+    case String.uncons name of
+        Just ( first, rest ) ->
+            Char.isLower first
+                && String.all (\c -> Char.isLower c || Char.isDigit c || c == '-') rest
+                && not (String.startsWith "data-" name)
+
+        Nothing ->
+            False
+
+
+{-| Whether a script's path, without its query string or fragment, names a
+`.mjs` file.
+-}
+isModulePath : String -> Bool
+isModulePath src =
+    src
+        |> String.split "?"
+        |> List.head
+        |> Maybe.withDefault src
+        |> String.split "#"
+        |> List.head
+        |> Maybe.withDefault src
+        |> String.toLower
+        |> String.endsWith ".mjs"
+
+
+unique : List String -> List String
+unique =
+    List.foldl
+        (\item kept ->
+            if List.member item kept then
+                kept
+
+            else
+                kept ++ [ item ]
+        )
+        []

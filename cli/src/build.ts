@@ -29,7 +29,7 @@ import {
 import { runElm } from "./elm/run";
 import { staticClashes } from "./emit/clashes";
 import { atomFeed, rssFeed } from "./emit/feeds";
-import { stylesheetCopies } from "./emit/fingerprint";
+import { fingerprintedCopies } from "./emit/fingerprint";
 import { providesRobots, robotsTxt } from "./emit/robots";
 import { sitemapXml } from "./emit/sitemap";
 import { listStaticFiles } from "./emit/static";
@@ -149,7 +149,9 @@ export async function build(
 
   const staticFiles = await listStaticFiles(siteRoot);
   if (!staticFiles.ok) return staticFiles;
-  const { stylesheets, copies } = await stylesheetCopies(staticFiles.value);
+  const { copies, ...fingerprints } = await fingerprintedCopies(
+    staticFiles.value,
+  );
   const staticOutputs = [...staticFiles.value, ...copies];
   timings?.step("Images and static files");
 
@@ -171,7 +173,7 @@ export async function build(
     collections,
     imaged.value.documents,
     slugTable(documents.value),
-    stylesheets,
+    fingerprints,
   );
   const ran = await runElm(compiled.value.code, request, options.log);
   if (!ran.ok) return ran;
@@ -190,7 +192,10 @@ export async function build(
   if (!providesRobots(writtenPaths)) {
     outputs.push(robotsFile(config.value));
   }
-  const clashes = staticClashes(outputs, staticFiles.value, stylesheets);
+  const clashes = staticClashes(outputs, staticFiles.value, [
+    ...fingerprints.stylesheets,
+    ...fingerprints.scripts,
+  ]);
   if (clashes.length > 0) return err(clashes);
   timings?.step("Render");
   if (options.output !== undefined) {

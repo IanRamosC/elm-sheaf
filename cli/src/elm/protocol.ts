@@ -4,12 +4,12 @@ import type { BuildMode } from "../content/load";
 import type { GroupSlug } from "../content/slug";
 import { countWords, textOf } from "../content/words";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
-import type { Stylesheet } from "../emit/fingerprint";
+import type { Fingerprinted, Fingerprints } from "../emit/fingerprint";
 import type { LocalImage, Node } from "../markdown/tree";
 import { err, ok, type Result } from "../result";
 
 /** Bumped whenever the JSON exchanged with the Elm worker changes shape. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 export type BuildInfo = {
   siteUrl: string;
@@ -60,7 +60,9 @@ export type Request = {
   /** Every string value in frontmatter, with the slug the worker groups it by. */
   slugs: GroupSlug[];
   /** The `.css` files of `static/`, each with its copy named by its contents. */
-  stylesheets: Stylesheet[];
+  stylesheets: Fingerprinted[];
+  /** The `.js` and `.mjs` files of `static/`, each with its copy named by its contents. */
+  scripts: Fingerprinted[];
   /** Every folder in `content/`, including empty ones, which send no documents. */
   collections: string[];
   documents: RequestDocument[];
@@ -127,7 +129,7 @@ export function encodeRequest(
   collections: string[],
   documents: ParsedDocument[],
   slugs: GroupSlug[],
-  stylesheets: Stylesheet[],
+  { stylesheets, scripts }: Fingerprints,
 ): Request {
   return {
     protocolVersion: PROTOCOL_VERSION,
@@ -138,6 +140,7 @@ export function encodeRequest(
     },
     slugs,
     stylesheets,
+    scripts,
     collections,
     documents: documents.map(({ source, tree, image }) => ({
       id: source.id,

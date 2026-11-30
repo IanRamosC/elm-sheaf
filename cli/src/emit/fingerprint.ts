@@ -3,8 +3,17 @@ import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import type { OutputFile } from "./write";
 
-/** A stylesheet of `static/` and the copy of it named by its contents, both relative to `dist/`. */
-export type Stylesheet = { path: string; hashed: string };
+/** A file of `static/` and the copy of it named by its contents, both relative to `dist/`. */
+export type Fingerprinted = { path: string; hashed: string };
+
+/** The stylesheets and scripts of `static/`, each with its hashed copy. */
+export type Fingerprints = {
+  stylesheets: Fingerprinted[];
+  scripts: Fingerprinted[];
+};
+
+const STYLESHEET_EXTENSIONS = new Set([".css"]);
+const SCRIPT_EXTENSIONS = new Set([".js", ".mjs"]);
 
 const HASH_LENGTH = 8;
 
@@ -23,22 +32,28 @@ export function hashedPath(path: string, bytes: Uint8Array): string {
 }
 
 /**
- * The stylesheets among the files of `static/`, and a copy of each under its
- * hashed name, so a page can link a name that changes with the contents and
- * be cached for as long as a server allows. The original stays where it is.
+ * The stylesheets and scripts among the files of `static/`, and a copy of each
+ * under its hashed name, so a page can link a name that changes with the
+ * contents and be cached for as long as a server allows. The original stays
+ * where it is, for anything that fetches it by its own name.
  */
-export async function stylesheetCopies(
+export async function fingerprintedCopies(
   staticFiles: OutputFile[],
-): Promise<{ stylesheets: Stylesheet[]; copies: OutputFile[] }> {
-  const stylesheets: Stylesheet[] = [];
+): Promise<Fingerprints & { copies: OutputFile[] }> {
+  const fingerprints: Fingerprints = { stylesheets: [], scripts: [] };
   const copies: OutputFile[] = [];
   for (const file of staticFiles) {
-    if (file.kind !== "copy" || extname(file.path).toLowerCase() !== ".css") {
-      continue;
-    }
+    if (file.kind !== "copy") continue;
+    const extension = extname(file.path).toLowerCase();
+    const kind = STYLESHEET_EXTENSIONS.has(extension)
+      ? fingerprints.stylesheets
+      : SCRIPT_EXTENSIONS.has(extension)
+        ? fingerprints.scripts
+        : undefined;
+    if (kind === undefined) continue;
     const hashed = hashedPath(file.path, await readFile(file.source));
-    stylesheets.push({ path: file.path, hashed });
+    kind.push({ path: file.path, hashed });
     copies.push({ kind: "copy", path: hashed, source: file.source });
   }
-  return { stylesheets, copies };
+  return { ...fingerprints, copies };
 }

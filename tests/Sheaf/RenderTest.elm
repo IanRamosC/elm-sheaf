@@ -2,7 +2,7 @@ module Sheaf.RenderTest exposing (suite)
 
 import Expect
 import Json.Encode as Encode
-import RenderFixtures exposing (Source, bodyAt, draft, error, headAt, leafDirective, markdownLink, metadata, page, paragraph, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithSlugs, requestWithStylesheets, span, titles)
+import RenderFixtures exposing (Source, bodyAt, draft, error, headAt, leafDirective, markdownLink, metadata, page, paragraph, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithScripts, requestWithSlugs, requestWithStylesheets, span, titles)
 import Sheaf
 import Sheaf.Collection as Collection
 import Sheaf.Date as Date
@@ -25,6 +25,7 @@ suite =
         [ pageTests
         , headTests
         , stylesheetTests
+        , scriptTests
         , linkTests
         , frontmatterTests
         , collectionTests
@@ -999,7 +1000,7 @@ badRequestTests =
                 Encode.object [ ( "protocolVersion", Encode.int 1 ) ]
                     |> render []
                     |> .diagnostics
-                    |> List.map (.message >> (\message -> String.contains "protocol version 1" message && String.contains "speaks 6" message))
+                    |> List.map (.message >> (\message -> String.contains "protocol version 1" message && String.contains "speaks 7" message))
                     |> Expect.equal [ True ]
         ]
 
@@ -1032,6 +1033,129 @@ siteTests =
                         )
                     |> paths
                     |> Expect.equal [ "index.html", "about/index.html" ]
+        ]
+
+
+scriptTests : Test
+scriptTests =
+    let
+        known : List ( String, String )
+        known =
+            [ ( "js/search.js", "js/search.0123abcd.js" ), ( "app.mjs", "app.89abcdef.mjs" ) ]
+
+        script : String -> Head.Loading -> List ( String, String ) -> Head.Tag
+        script src loading data =
+            Head.script { src = src, loading = loading, crossOrigin = Nothing, data = data }
+
+        homeWith : Head.Tag -> Route
+        homeWith tag =
+            Route.single "/" { title = "Home", head = [ tag ], body = [] }
+
+        diagnosticsFor : Head.Tag -> List Diagnostic
+        diagnosticsFor tag =
+            requestWithScripts known [] []
+                |> render [ homeWith tag ]
+                |> .diagnostics
+
+        unknown : String -> Maybe String -> Diagnostic
+        unknown path hint =
+            { severity = Error
+            , title = "UNKNOWN SCRIPT"
+            , message = "This page links to the script `" ++ path ++ "`, which isn't a `.js` or `.mjs` file in `static/`.\n\nFound while rendering `/` from the route `/`."
+            , sourcePath = Nothing
+            , span = Nothing
+            , hint = hint
+            }
+
+        badAttribute : String -> String -> Diagnostic
+        badAttribute message hint =
+            { severity = Error
+            , title = "BAD SCRIPT ATTRIBUTE"
+            , message = "While rendering `/` from the route `/`, the template gave `Head.script` " ++ message
+            , sourcePath = Nothing
+            , span = Nothing
+            , hint = Just hint
+            }
+
+        nameHint : String
+        nameHint =
+            "A data attribute's name is lowercase ASCII letters, digits and hyphens, starting with a letter, and is given without `data-`: `( \"repo\", \"me/blog\" )` renders `data-repo=\"me/blog\"`."
+    in
+    describe "scripts"
+        [ test "a page links the hashed copy of a script, under the base path" <|
+            \_ ->
+                requestWithScripts known [] []
+                    |> render [ homeWith (script "/js/search.js" Head.Defer []) ]
+                    |> headAt "index.html"
+                    |> Maybe.map (String.contains "<script src=\"/blog/js/search.0123abcd.js\" defer></script>")
+                    |> Expect.equal (Just True)
+        , test "a full URL is rendered unchanged and never checked" <|
+            \_ ->
+                requestWithScripts [] [] []
+                    |> render [ homeWith (script "https://plausible.io/js/pa-XXXX.js" Head.Async []) ]
+                    |> Expect.all
+                        [ .diagnostics >> Expect.equal []
+                        , headAt "index.html" >> Maybe.map (String.contains "<script src=\"https://plausible.io/js/pa-XXXX.js\" async></script>") >> Expect.equal (Just True)
+                        ]
+        , test "a script that is not in static/ is unknown, and the closest one is suggested" <|
+            \_ ->
+                diagnosticsFor (script "/js/serch.js" Head.Defer [])
+                    |> Expect.equal [ unknown "/js/serch.js" (Just "Did you mean `/js/search.js`?") ]
+        , test "a cache buster makes the path unknown" <|
+            \_ ->
+                diagnosticsFor (script "/js/search.js?v=2" Head.Defer [])
+                    |> Expect.equal [ unknown "/js/search.js?v=2" (Just "Did you mean `/js/search.js`?") ]
+        , test "a script that is not close to any lists them all" <|
+            \_ ->
+                diagnosticsFor (script "/missing.js" Head.Defer [])
+                    |> Expect.equal [ unknown "/missing.js" (Just "The scripts in `static/` are `/app.mjs` and `/js/search.js`.") ]
+        , test "a site without scripts says where they go" <|
+            \_ ->
+                requestWithScripts [] [] []
+                    |> render [ homeWith (script "/app.js" Head.Defer []) ]
+                    |> .diagnostics
+                    |> Expect.equal [ unknown "/app.js" (Just "Scripts are `.js` and `.mjs` files under `static/`, linked by their path from the site root.") ]
+        , test "a relative path is reported as a head path" <|
+            \_ ->
+                diagnosticsFor (script "js/search.js" Head.Defer [])
+                    |> List.map .title
+                    |> Expect.equal [ "INVALID HTML" ]
+        , test "a data attribute name must be lowercase letters, digits and hyphens, starting with a letter" <|
+            \_ ->
+                diagnosticsFor (script "/js/search.js" Head.Defer [ ( "Repo", "a" ), ( "1x", "b" ), ( "a_b", "c" ), ( "ok-2", "d" ) ])
+                    |> Expect.equal
+                        [ badAttribute "for `/js/search.js` the data attribute name `Repo`, which isn't lowercase ASCII letters, digits and hyphens starting with a letter." nameHint
+                        , badAttribute "for `/js/search.js` the data attribute name `1x`, which isn't lowercase ASCII letters, digits and hyphens starting with a letter." nameHint
+                        , badAttribute "for `/js/search.js` the data attribute name `a_b`, which isn't lowercase ASCII letters, digits and hyphens starting with a letter." nameHint
+                        ]
+        , test "a data attribute name is given without data-, and is not empty" <|
+            \_ ->
+                diagnosticsFor (script "/js/search.js" Head.Defer [ ( "data-x", "a" ), ( "", "b" ) ])
+                    |> Expect.equal
+                        [ badAttribute "for `/js/search.js` the data attribute name `data-x`, which starts with `data-`, the prefix Sheaf adds." nameHint
+                        , badAttribute "for `/js/search.js` an empty data attribute name." nameHint
+                        ]
+        , test "a data attribute given twice is reported once" <|
+            \_ ->
+                diagnosticsFor (script "/js/search.js" Head.Defer [ ( "x", "a" ), ( "x", "b" ), ( "x", "c" ) ])
+                    |> Expect.equal [ badAttribute "for `/js/search.js` the data attribute `x` more than once." "Give each data attribute once." ]
+        , test "a module cannot be loaded as a classic script" <|
+            \_ ->
+                ( diagnosticsFor (script "/app.mjs" Head.Defer [])
+                , diagnosticsFor (script "https://cdn.example/x.mjs?v=2" Head.Async [])
+                , diagnosticsFor (script "/app.mjs" Head.Module [])
+                )
+                    |> Expect.equal
+                        ( [ badAttribute "the module `/app.mjs` with `Head.Defer`, but a `.mjs` file is a JavaScript module, which fails to load as a classic script." "Load it with `loading = Head.Module`." ]
+                        , [ badAttribute "the module `https://cdn.example/x.mjs?v=2` with `Head.Async`, but a `.mjs` file is a JavaScript module, which fails to load as a classic script." "Load it with `loading = Head.Module`." ]
+                        , []
+                        )
+        , test "a page with a bad script attribute is not written" <|
+            \_ ->
+                requestWithScripts known [] []
+                    |> render [ homeWith (script "/js/search.js" Head.Defer [ ( "Repo", "a" ) ]) ]
+                    |> paths
+                    |> Expect.equal []
         ]
 
 

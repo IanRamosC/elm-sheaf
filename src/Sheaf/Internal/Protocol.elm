@@ -38,14 +38,16 @@ import Time
 
 `collections` names every folder in `content/`, including empty ones, which
 have no documents. `slugs` is the host's table of group slugs, by the value
-that was slugged. `stylesheets` has the hashed path of each stylesheet in
-`static/`, by its path, both relative to the site's root.
+that was slugged. `stylesheets` and `scripts` have the hashed path of each
+stylesheet and script in `static/`, by its path, both relative to the site's
+root.
 
 -}
 type alias Request =
     { build : Build
     , slugs : Dict String GroupSlug
     , stylesheets : Dict String String
+    , scripts : Dict String String
     , collections : List String
     , documents : List Document
     }
@@ -167,7 +169,7 @@ type alias FieldPosition =
 -}
 protocolVersion : Int
 protocolVersion =
-    6
+    7
 
 
 {-| Decodes the host's request, which must speak this protocol version.
@@ -178,10 +180,11 @@ requestDecoder =
         |> Decode.andThen
             (\version ->
                 if version == protocolVersion then
-                    Decode.map5 Request
+                    Decode.map6 Request
                         (Decode.field "build" buildDecoder)
                         (Decode.field "slugs" slugsDecoder)
-                        (Decode.field "stylesheets" stylesheetsDecoder)
+                        (Decode.field "stylesheets" fingerprintedDecoder)
+                        (Decode.field "scripts" fingerprintedDecoder)
                         (Decode.field "collections" (Decode.list Decode.string))
                         (Decode.field "documents" (Decode.list documentDecoder))
 
@@ -214,8 +217,10 @@ slugsDecoder =
         |> Decode.map Dict.fromList
 
 
-stylesheetsDecoder : Decoder (Dict String String)
-stylesheetsDecoder =
+{-| The hashed path of each stylesheet or script, by its path.
+-}
+fingerprintedDecoder : Decoder (Dict String String)
+fingerprintedDecoder =
     Decode.list
         (Decode.map2 Tuple.pair
             (Decode.field "path" Decode.string)

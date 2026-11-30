@@ -78,6 +78,7 @@ const emptyRequest: Request = {
   },
   slugs: [],
   stylesheets: [],
+  scripts: [],
   collections: [],
   documents: [],
 };
@@ -436,7 +437,7 @@ async function generateSite(siteRoot: string): Promise<Request> {
     collections,
     parsed,
     slugTable(documents),
-    [],
+    { stylesheets: [], scripts: [] },
   );
 }
 

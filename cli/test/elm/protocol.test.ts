@@ -74,7 +74,7 @@ describe("encodeRequest", () => {
           expected.collections,
           sourcesOf(expected),
           expected.slugs,
-          expected.stylesheets,
+          { stylesheets: expected.stylesheets, scripts: expected.scripts },
         ),
       ).toEqual(expected);
     });
@@ -90,22 +90,22 @@ describe("encodeRequest", () => {
       [],
       [],
       [],
-      [],
+      { stylesheets: [], scripts: [] },
     );
     expect(request.build.origin).toBe("https://example.com");
   });
 
-  test("speaks protocol version 6, without the site URL, and sends every document's aliases", () => {
+  test("speaks protocol version 7, without the site URL, and sends every document's aliases", () => {
     const expected = fixture("minimal-request") as Request;
     const request = encodeRequest(
       buildOf(expected),
       expected.collections,
       sourcesOf(expected),
       expected.slugs,
-      expected.stylesheets,
+      { stylesheets: expected.stylesheets, scripts: expected.scripts },
     );
 
-    expect(request.protocolVersion).toBe(6);
+    expect(request.protocolVersion).toBe(7);
     expect(request.build).not.toHaveProperty("siteUrl");
     expect(request.documents.map((document) => document.aliases)).toEqual([
       ["/2019/hello/", "/hello.html"],
@@ -125,7 +125,7 @@ describe("encodeRequest", () => {
       ["posts"],
       [{ source: expected.source, tree: parsed.value }],
       [],
-      [],
+      { stylesheets: [], scripts: [] },
     );
     expect(request.documents.map((document) => document.wordCount)).toEqual([
       5,

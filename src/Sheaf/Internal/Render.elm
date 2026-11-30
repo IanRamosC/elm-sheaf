@@ -161,6 +161,7 @@ renderSite (Site site) request =
                     , feedPaths = feedPaths (List.concatMap Feed.outputs preparedFeeds)
                     , feedPatterns = feedPaths (List.concatMap Feed.patterns site.feeds)
                     , stylesheets = request.stylesheets
+                    , scripts = request.scripts
                     }
                 )
                 written.pages

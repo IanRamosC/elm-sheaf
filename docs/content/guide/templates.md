@@ -115,8 +115,9 @@ mirror `elm/html` (`div`, `a`, `class`, `href`, `text` and so on) but render to
 a string. `Html` has no message type, because these pages never run Elm in the
 browser. There is no way to insert raw HTML. An element or attribute name that
 isn't valid HTML, or a `<script>` or `<style>` element, whose content can't be
-escaped, is `INVALID HTML`; put styles and scripts in files under `static/` and
-link to them.
+escaped, is `INVALID HTML`. Put styles and scripts in files under `static/` and
+link them from the head, with `Head.stylesheet` and
+[`Head.script`](#scripts).
 
 Inline icons are written with `Sheaf.Svg` and `Sheaf.Svg.Attributes`, which
 mirror `elm/svg`. Import them qualified, since `title`, `clipPath` and `mask`
@@ -320,7 +321,7 @@ tagLinks names =
 ### The head
 
 `Sheaf.Head` makes the tags of a page's `<head>`: `description`, `canonical`,
-`stylesheet`, `icon`, `rssFeed`, `atomFeed`, `meta`, and Open Graph and Twitter
+`stylesheet`, `script`, `icon`, `rssFeed`, `atomFeed`, `meta`, and Open Graph and Twitter
 tags for link previews. The starter's layout starts every page with:
 
 ```elm
@@ -362,6 +363,84 @@ buster such as `/style.css?v=2`, which the hash makes unnecessary, and a name
 written with percent escapes, such as `/my%20theme.css`: the path is looked up
 as the file's name on disk and isn't decoded. A full `https://` URL is linked
 as it is and never checked.
+
+### Scripts
+
+Sheaf adds no JavaScript to your pages; you can link your own script files.
+`Head.script` links one from the head:
+
+```elm
+Head.script
+    { src = "/js/menu.js"
+    , loading = Head.Defer
+    , crossOrigin = Nothing
+    , data = []
+    }
+```
+
+`loading` is `Head.Defer` (`defer`: run after the page is parsed, in order),
+`Head.Async` (`async`: run as soon as it arrives) or `Head.Module`
+(`type="module"`). `crossOrigin` is `Nothing`, `Just Head.Anonymous` or
+`Just Head.UseCredentials`. `data` holds the script's `data-` attributes, named
+without the prefix: `( "repo", "me/blog" )` renders `data-repo="me/blog"`. The
+tag renders in that order, with no content:
+
+```html
+<script src="/blog/js/menu.3f2a9c1e.js" defer></script>
+```
+
+A site path follows the rules for `stylesheet`: it is a `.js` or `.mjs` file
+in `static/`, linked by a copy named by a hash of its contents, and anything
+else, including a query string, is `UNKNOWN SCRIPT`. The original is still
+written under its own name, for a script that fetches it by that name, and
+every `.js` and `.mjs` file in `static/` gets a hashed copy whether a page
+links it or not. A full `https://` URL is linked as it is.
+
+A `data` name that isn't lowercase ASCII letters, digits and hyphens starting
+with a letter, that starts with `data-`, or that is given twice, is
+`BAD SCRIPT ATTRIBUTE`, and so is a `.mjs` file loaded with `Defer` or `Async`:
+a module fails as a classic script as soon as it imports anything.
+
+A widget's snippet translates directly. giscus, for comments, renders into the
+element with the class `giscus`, so put `div [ class "giscus" ] []` where the
+comments go and link its script:
+
+```elm
+Head.script
+    { src = "https://giscus.app/client.js"
+    , loading = Head.Async
+    , crossOrigin = Just Head.Anonymous
+    , data =
+        [ ( "repo", "me/blog" )
+        , ( "repo-id", "R_xxxxxxxx" )
+        , ( "category", "Comments" )
+        , ( "category-id", "DIC_xxxxxxxx" )
+        , ( "mapping", "pathname" )
+        ]
+    }
+```
+
+Plausible's snippet is a script made for your site plus a few inline lines
+that set it up. Sheaf writes no inline script, so put those lines in a file,
+`static/plausible-init.js`:
+
+```js
+window.plausible = window.plausible || function () { (plausible.q = plausible.q || []).push(arguments) };
+plausible.init = plausible.init || function (i) { plausible.o = i || {} };
+plausible.init();
+```
+
+and link it before the script Plausible gives you, both deferred, so they run
+in that order:
+
+```elm
+[ Head.script { src = "/plausible-init.js", loading = Head.Defer, crossOrigin = Nothing, data = [] }
+, Head.script { src = "https://plausible.io/js/pa-XXXXXXXXXXXXXXXX.js", loading = Head.Defer, crossOrigin = Nothing, data = [] }
+]
+```
+
+Options such as `customProperties` go in the `plausible.init()` call; see
+Plausible's [script update guide](https://plausible.io/docs/script-update-guide).
 
 ## Components
 

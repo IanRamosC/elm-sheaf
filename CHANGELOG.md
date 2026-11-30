@@ -18,6 +18,11 @@ numbers are those of the npm package `elm-sheaf`.
   the tag's pages.
 - `Feed.groupedBy` writes an RSS and an Atom feed for each group of a
   collection, such as each tag.
+- `Head.script` links a script file from a page's head, deferred, async or as a
+  module, with an optional `crossorigin` and `data-` attributes. A script in
+  `static/` is linked by a copy whose name carries a hash of its contents;
+  a missing one is `UNKNOWN SCRIPT`, and a bad `data-` name or a module loaded
+  as a classic script is `BAD SCRIPT ATTRIBUTE`.
 - `Head.stylesheet` links a copy of the stylesheet whose name carries a hash of
   its contents, so a changed theme is never served from a stale cache.
 - `sheaf init` creates a site from a starter blog: a home page, a welcome post,
@@ -89,6 +94,11 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Changed
 
+- Every `.js` and `.mjs` file in `static/` gets a copy whose name carries a
+  hash of its contents, beside the original, whether a page links it or not.
+  A site with no such file builds as before.
+- The host and the Elm worker speak protocol version 7: the build request
+  carries the scripts of `static/` with their hashed copies.
 - A rebuild skips the Elm compiler when no Elm file, elm.json or generated
   module has changed.
 - A build no longer runs `elm --version` when the compiler hasn't changed; a

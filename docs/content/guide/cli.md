@@ -259,6 +259,8 @@ titles.
 | `NO PAGE FOR FEED` | A feed's collection has no `Route.eachItem` route for its items to link to. |
 | `UNKNOWN FEED` | `Head.rssFeed` or `Head.atomFeed` names a feed the site doesn't declare. |
 | `UNKNOWN STYLESHEET` | `Head.stylesheet` links a site path that isn't a `.css` file in `static/`. |
+| `UNKNOWN SCRIPT` | `Head.script` links a site path that isn't a `.js` or `.mjs` file in `static/`. |
+| `BAD SCRIPT ATTRIBUTE` | `Head.script` has a `data` name that isn't lowercase letters, digits and hyphens starting with a letter, starts with `data-` or is given twice, or loads a `.mjs` module with `Defer` or `Async`. |
 | `MISSING SLUG` | A group value, such as a tag, has no slug, because no document's frontmatter writes it that way. |
 | `EMPTY GROUP SLUG` | A group value has no letter or digit to make a slug from. |
 | `GROUP COLLISION` | Two different group values, such as `C` and `C++`, have the same slug. |

@@ -438,6 +438,89 @@ describe("build", () => {
     );
   });
 
+  describe("scripts", () => {
+    test(
+      "links the hashed copy of one, and still writes it under its own name",
+      async () => {
+        const root = copyFixture("blog");
+        mkdirSync(join(root, "static/js"));
+        writeFileSync(join(root, "static/js/search.js"), "console.log(1);\n");
+        const site = join(root, "src/Site.elm");
+        writeFileSync(
+          site,
+          readFileSync(site, "utf8").replace(
+            'Head.stylesheet "/style.css" :: head',
+            'Head.stylesheet "/style.css" :: Head.script { src = "/js/search.js", loading = Head.Defer, crossOrigin = Nothing, data = [ ( "site", "blog" ) ] } :: head',
+          ),
+        );
+
+        const result = await build(root, options(root));
+
+        expect(titlesOf(result)).toEqual([]);
+        const bytes = readFileSync(join(root, "static/js/search.js"));
+        const hashed = hashedPath("js/search.js", bytes);
+        expect(readFileSync(join(root, "dist/js/search.js"))).toEqual(bytes);
+        expect(readFileSync(join(root, "dist", hashed))).toEqual(bytes);
+        expect(readFileSync(join(root, "dist/index.html"), "utf8")).toContain(
+          `<script src="/blog/${hashed}" defer data-site="blog"></script>`,
+        );
+      },
+      SLOW,
+    );
+
+    test(
+      "adds only the hashed copy of a script no page links",
+      async () => {
+        const root = copyFixture("minimal");
+        await build(root, options(root));
+        const before = contentsUnder(join(root, "dist"));
+        clean(root);
+        writeFileSync(join(root, "static/app.js"), "console.log(1);\n");
+
+        const result = await build(root, options(root));
+
+        expect(titlesOf(result)).toEqual([]);
+        const hashed = hashedPath(
+          "app.js",
+          readFileSync(join(root, "static/app.js")),
+        );
+        const after = contentsUnder(join(root, "dist"));
+        expect([...after.keys()].sort()).toEqual(
+          [...before.keys(), "app.js", hashed].sort(),
+        );
+        for (const [path, contents] of before) {
+          expect(after.get(path)).toEqual(contents);
+        }
+      },
+      SLOW,
+    );
+
+    test(
+      "reports a layout that links one that is not in static/",
+      async () => {
+        const root = copyFixture("minimal");
+        const layout = join(root, "src/Site.elm");
+        writeFileSync(
+          layout,
+          readFileSync(layout, "utf8")
+            .replace(
+              "import Sheaf.Frontmatter",
+              "import Sheaf.Head as Head\nimport Sheaf.Frontmatter",
+            )
+            .replace(
+              "head = []",
+              'head = [ Head.script { src = "/nope.js", loading = Head.Defer, crossOrigin = Nothing, data = [] } ]',
+            ),
+        );
+
+        const result = await build(root, options(root));
+
+        expect(titlesOf(result)).toEqual(["UNKNOWN SCRIPT"]);
+      },
+      SLOW,
+    );
+  });
+
   test(
     "highlights code and caches the tokens",
     async () => {

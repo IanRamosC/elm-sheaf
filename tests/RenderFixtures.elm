@@ -28,6 +28,7 @@ module RenderFixtures exposing
     , renderWithFeeds
     , request
     , requestUnder
+    , requestWithScripts
     , requestWithSlugs
     , requestWithStylesheets
     , span
@@ -167,7 +168,7 @@ request =
 -}
 requestUnder : String -> List String -> List Source -> Value
 requestUnder basePath =
-    requestWith { basePath = basePath, slugs = [], stylesheets = [] }
+    requestWith { basePath = basePath, slugs = [], stylesheets = [], scripts = [] }
 
 
 {-| A request for the site at `https://example.com/blog/`, with the host's
@@ -175,7 +176,7 @@ table of group slugs: each value, its slug and its folded form.
 -}
 requestWithSlugs : List ( String, String, String ) -> List String -> List Source -> Value
 requestWithSlugs slugs =
-    requestWith { basePath = "/blog/", slugs = slugs, stylesheets = [] }
+    requestWith { basePath = "/blog/", slugs = slugs, stylesheets = [], scripts = [] }
 
 
 {-| A request for the site at `https://example.com/blog/`, with the stylesheets
@@ -183,13 +184,32 @@ of its `static/` folder: each path and its hashed path.
 -}
 requestWithStylesheets : List ( String, String ) -> List String -> List Source -> Value
 requestWithStylesheets stylesheets =
-    requestWith { basePath = "/blog/", slugs = [], stylesheets = stylesheets }
+    requestWith { basePath = "/blog/", slugs = [], stylesheets = stylesheets, scripts = [] }
 
 
-requestWith : { basePath : String, slugs : List ( String, String, String ), stylesheets : List ( String, String ) } -> List String -> List Source -> Value
-requestWith { basePath, slugs, stylesheets } collections sources =
+{-| A request for the site at `https://example.com/blog/`, with the scripts of
+its `static/` folder: each path and its hashed path.
+-}
+requestWithScripts : List ( String, String ) -> List String -> List Source -> Value
+requestWithScripts scripts =
+    requestWith { basePath = "/blog/", slugs = [], stylesheets = [], scripts = scripts }
+
+
+requestWith : { basePath : String, slugs : List ( String, String, String ), stylesheets : List ( String, String ), scripts : List ( String, String ) } -> List String -> List Source -> Value
+requestWith { basePath, slugs, stylesheets, scripts } collections sources =
+    let
+        fingerprinted : List ( String, String ) -> Value
+        fingerprinted =
+            Encode.list
+                (\( path, hashed ) ->
+                    Encode.object
+                        [ ( "path", Encode.string path )
+                        , ( "hashed", Encode.string hashed )
+                        ]
+                )
+    in
     Encode.object
-        [ ( "protocolVersion", Encode.int 6 )
+        [ ( "protocolVersion", Encode.int 7 )
         , ( "build"
           , Encode.object
                 [ ( "origin", Encode.string "https://example.com" )
@@ -208,16 +228,8 @@ requestWith { basePath, slugs, stylesheets } collections sources =
                 )
                 slugs
           )
-        , ( "stylesheets"
-          , Encode.list
-                (\( path, hashed ) ->
-                    Encode.object
-                        [ ( "path", Encode.string path )
-                        , ( "hashed", Encode.string hashed )
-                        ]
-                )
-                stylesheets
-          )
+        , ( "stylesheets", fingerprinted stylesheets )
+        , ( "scripts", fingerprinted scripts )
         , ( "collections", Encode.list Encode.string collections )
         , ( "documents", Encode.list encodeSource sources )
         ]

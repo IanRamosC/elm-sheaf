@@ -1,6 +1,7 @@
 module Sheaf.Internal.Html exposing
     ( Html, Attribute, Url(..), GroupLink, HtmlProblem(..)
     , text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink
+    , script
     , attributeName
     , urls, resolveUrls, rewriteUrls
     , withoutHeadingLinks
@@ -14,6 +15,7 @@ directly.
 
 @docs Html, Attribute, Url, GroupLink, HtmlProblem
 @docs text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink
+@docs script
 @docs attributeName
 @docs urls, resolveUrls, rewriteUrls
 @docs withoutHeadingLinks
@@ -26,13 +28,14 @@ import Sheaf.Internal.Utf16 as Utf16
 import Sheaf.Ref exposing (Ref)
 
 
-{-| A piece of a page: text, an element, or a link whose URL is not known
-until the whole site is rendered.
+{-| A piece of a page: text, an element, a link whose URL is not known
+until the whole site is rendered, or a `<script>` that links a file.
 -}
 type Html
     = Text String
     | Element String (List Attribute) (List Html)
     | Link Url (List Html)
+    | Script (List Attribute)
 
 
 {-| An attribute of an element. A `Deferred` value is a URL that is not known
@@ -136,6 +139,15 @@ groupLink pattern value =
     Link (GroupUrl { pattern = pattern, value = value })
 
 
+{-| A `<script>` element with no content, which only `Sheaf.Head` makes, to
+link a script file. An element named `script` made any other way is a
+[`RawTextElement`](#HtmlProblem), so a template cannot write a script inline.
+-}
+script : List Attribute -> Html
+script =
+    Script
+
+
 
 -- URLS
 
@@ -153,6 +165,9 @@ urls html =
 
         Link url children ->
             url :: List.concatMap urls children
+
+        Script _ ->
+            []
 
 
 deferredUrls : Attribute -> List Url
@@ -191,6 +206,9 @@ resolveUrls resolve html =
                 Nothing ->
                     Link url (List.map (resolveUrls resolve) children)
 
+        Script _ ->
+            html
+
 
 resolveAttribute : (Url -> Maybe String) -> Attribute -> Attribute
 resolveAttribute resolve attr =
@@ -227,6 +245,9 @@ rewriteUrls rewrite html =
 
         Link url children ->
             Link url (List.map (rewriteUrls rewrite) children)
+
+        Script _ ->
+            html
 
 
 rewriteAttribute : (String -> String) -> Attribute -> Attribute
@@ -338,6 +359,9 @@ withoutHeadingLinks html =
         Link url children ->
             Link url (List.map withoutHeadingLinks children)
 
+        Script _ ->
+            html
+
 
 isHeading : String -> Bool
 isHeading tag =
@@ -411,6 +435,9 @@ problems html =
 
         Link _ children ->
             List.concatMap problems children
+
+        Script attributes ->
+            List.filterMap (attributeProblem "script") attributes
 
 
 attributeProblem : String -> Attribute -> Maybe HtmlProblem
@@ -568,6 +595,9 @@ toString html =
 
         Link _ children ->
             "<a>" ++ renderAll children ++ "</a>"
+
+        Script attributes ->
+            "<script" ++ renderAttributes attributes ++ "></script>"
 
 
 renderAll : List Html -> String

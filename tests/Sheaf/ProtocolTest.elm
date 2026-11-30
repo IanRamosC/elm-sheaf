@@ -56,6 +56,11 @@ requestTests =
                 decodeRequest ProtocolFixtures.minimalRequest
                     |> Result.map (.stylesheets >> Dict.toList)
                     |> Expect.equal (Ok [ ( "css/style.css", "css/style.3f2a9c1e.css" ) ])
+        , test "decodes the hashed path of each script" <|
+            \_ ->
+                decodeRequest ProtocolFixtures.minimalRequest
+                    |> Result.map (.scripts >> Dict.toList)
+                    |> Expect.equal (Ok [ ( "app.mjs", "app.4d5e6f70.mjs" ), ( "js/search.js", "js/search.9b1c2d3e.js" ) ])
         , test "decodes the names of the collections" <|
             \_ ->
                 decodeRequest ProtocolFixtures.allNodesRequest
@@ -149,7 +154,7 @@ requestTests =
         , test "rejects another protocol version" <|
             \_ ->
                 ProtocolFixtures.minimalRequest
-                    |> String.replace "\"protocolVersion\": 6" "\"protocolVersion\": 5"
+                    |> String.replace "\"protocolVersion\": 7" "\"protocolVersion\": 6"
                     |> decodeRequest
                     |> Result.mapError (always ())
                     |> Expect.equal (Err ())

@@ -1,5 +1,5 @@
 import type { Diagnostic } from "../diagnostics/diagnostic";
-import type { Stylesheet } from "./fingerprint";
+import type { Fingerprinted } from "./fingerprint";
 import type { OutputFile } from "./write";
 
 const RESERVED_FOLDER = "_sheaf/";
@@ -11,14 +11,14 @@ const IMAGE_FOLDER = "_sheaf/images/";
  * `DUPLICATE PAGE` does, because case-insensitive file systems would merge them.
  * Each static file is reported once, for the first problem found.
  *
- * The hashed copies of `stylesheets` are written beside them, so they are
- * checked too. One whose original is already reported is left out, because
+ * The hashed copies of stylesheets and scripts, `fingerprinted`, are written
+ * beside them, so they are checked too. One whose original is already reported is left out, because
  * the same problem would be reported twice.
  */
 export function staticClashes(
   outputs: OutputFile[],
   staticFiles: OutputFile[],
-  stylesheets: Stylesheet[],
+  fingerprinted: Fingerprinted[],
 ): Diagnostic[] {
   const files = new Map<string, Claimed>();
   const folders = new Map<string, Claimed>();
@@ -49,7 +49,7 @@ export function staticClashes(
     }
     claim(mine);
   }
-  for (const { path: copyOf, hashed } of stylesheets) {
+  for (const { path: copyOf, hashed } of fingerprinted) {
     const mine: Claimed = { path: hashed, static: false, copyOf };
     const problem = reported.has(copyOf)
       ? undefined
@@ -62,7 +62,7 @@ export function staticClashes(
 
 /**
  * A path taken by a static file or an output. A redirect page has `aliasOf`,
- * and the hashed copy of a stylesheet has `copyOf`, the path of the original.
+ * and the hashed copy of a stylesheet or script has `copyOf`, the path of the original.
  */
 type Claimed = {
   path: string;
@@ -114,7 +114,7 @@ function samePath(mine: Claimed, other: Claimed): Diagnostic {
     return other.static
       ? clash(
           `static/${other.path} would replace the ${describe(mine)} that Sheaf generates.`,
-          `Rename static/${other.path}. Sheaf writes each stylesheet again under a name that carries a hash of its contents.`,
+          `Rename static/${other.path}. Sheaf writes each stylesheet and script again under a name that carries a hash of its contents.`,
         )
       : clash(
           `${subject(mine)} would replace the ${describe(other)} that Sheaf generates.`,
