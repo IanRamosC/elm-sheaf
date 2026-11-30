@@ -86,8 +86,13 @@ Delete `elm-stuff/` as well if Elm itself reports a corrupt package. The
 ## Pagefind says darwin-x64 isn't supported
 
 On a Mac with Apple Silicon, `bunx pagefind` runs Pagefind's npm wrapper with
-the `node` on your `PATH`. With an x64 Node.js there, the wrapper stops and
-reports `darwin-x64` as unsupported. Run it with Bun's own runtime instead:
+the `node` on your `PATH`. With an x64 Node.js there, the wrapper stops with:
+
+```text
+Failed to install either of [pagefind_extended, pagefind]. Most likely the platform darwin-x64 is not yet a supported architecture.
+```
+
+Run it with Bun's own runtime instead:
 
 ```sh
 bun --bun x pagefind --site dist

@@ -24,8 +24,6 @@ clone](https://github.com/IanRamosC/elm-sheaf/blob/main/docs/content/guide/getti
 
 ## Quick start
 
-The commands below work once Sheaf is published (see [Status](#status)).
-
 ```sh
 bunx elm-sheaf init my-blog
 cd my-blog

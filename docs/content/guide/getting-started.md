@@ -123,7 +123,6 @@ The welcome post lists what to change first:
 3. Rewrite `content/pages/about.md`, and replace the welcome post with your own.
 4. Change the colours at the top of `static/style.css`, if you like.
 
-
 ## When something is wrong
 
 Sheaf reports problems with the file and line they come from, and lists every
@@ -148,7 +147,6 @@ Found 1 error
 
 While `sheaf dev` runs, the same report replaces the page in the browser until
 you fix it.
-
 
 ## After 1.0
 
@@ -235,7 +233,6 @@ npm install -g elm@0.19.3-0
 `sheaf --version` checks that your shell finds Sheaf, and `elm --version` that
 it finds Elm.
 
-
 ### Create a site
 
 Create the site with `bunx elm-sheaf init my-blog`, or with
@@ -293,7 +290,6 @@ line asking you to install Elm 0.19.3 if it isn't on your `PATH`.
 
 `sheaf dev` prints the address it serves the site at, such as
 `http://127.0.0.1:4000/`. Open it, then edit `content/posts/welcome.md`.
-
 
 ## Next
 

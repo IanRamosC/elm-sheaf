@@ -71,6 +71,8 @@ framework preset, then turn on Override for these two fields
 `https://`, so the command adds the scheme. It is set in preview deployments
 too, so their canonical URLs and feeds point at production
 ([Vercel: system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables)).
+The variable exists only when "Enable access to System Environment Variables"
+is checked under the project's Environment Variables settings (the same page).
 It picks the shortest production domain; if your site has several, write the
 address you want instead of the variable.
 
@@ -99,9 +101,9 @@ with the container's Bun, needs the same prefix
 - Build Command: `bunx bun@1.4.5 sheaf build --site-url "https://$VERCEL_PROJECT_PRODUCTION_URL/"`
 
 The `bunVersion` property in `vercel.json` isn't the setting you need: it
-chooses the Bun that runs Vercel Functions, and a Sheaf site has none. I
-haven't run the pinned build command on Vercel, so check the log shows the
-version you asked for.
+chooses the Bun that runs Vercel Functions, and a Sheaf site has none. This
+pinned build command hasn't been tested on Vercel, so check that the log
+shows the version you asked for.
 
 **The 404 page.** Vercel serves `404.html` from the root of the output
 directory, with a 404 status, for any address with no page, and needs no
@@ -139,9 +141,9 @@ The prefix comes off because `dist/` holds the site from its root, so
 `$VERCEL_PROJECT_PRODUCTION_URL` in this build command: it is the blog
 project's domain, and the build needs the address readers see.
 
-I couldn't check one thing without a Vercel account. Whether the blog
+One thing can't be checked without deploying: whether the blog
 project's `trailingSlash` redirect keeps the `/blog/` prefix when it sits
-behind the rewrite: the blog project sees `/about` and may answer with a
+behind the rewrite. The blog project sees `/about` and may answer with a
 redirect to `/about/` that drops `/blog`. Sheaf's own links all end in a slash,
 so only an address typed by hand is affected. To check, once deployed:
 
@@ -150,18 +152,21 @@ curl -sI https://example.com/blog/about | grep -i '^location'
 ```
 
 It should print `location: /blog/about/`. If it prints `/about/` or the blog
-project's address, remove `trailingSlash` from the blog project. Also check
+project's address, remove `trailingSlash` from the blog project. An untested
+alternative is to set `trailingSlash: true` in the project that owns
+`example.com` too, so that it redirects `/blog/about` before the rewrite runs.
+Also check
 that `curl -sI https://example.com/blog/no-such-page` answers `404`.
 
 ## Netlify
 
 - Build command and publish directory, in the site's settings or in
-  `netlify.toml`: `bun sheaf build --site-url "$URL"` and `dist`. `URL` is the
-  site's main address, with its scheme, and `DEPLOY_PRIME_URL` is the address
-  of the current deploy ([Netlify: environment variables](https://docs.netlify.com/configure-builds/environment-variables/)).
-  `$URL` ends without a slash, so write `"$URL/"`.
-- Bun: Netlify detects Bun from its lockfile, and `BUN_VERSION`
-  sets the release. Set it to 1.4.5 or newer
+  `netlify.toml`: `bun install && bun sheaf build --site-url "$URL/"` and `dist`. `URL`
+  is the site's main address, with its scheme, and `DEPLOY_PRIME_URL` is the
+  address of the current deploy ([Netlify: environment variables](https://docs.netlify.com/configure-builds/environment-variables/)).
+  The command installs explicitly because Netlify's page names only a
+  `bun.lockb` lockfile for installing on its own, and Sheaf writes `bun.lock`.
+- Bun: `BUN_VERSION` sets the release. Set it to 1.4.5 or newer
   ([Netlify: manage dependencies](https://docs.netlify.com/build/configure-builds/manage-dependencies/)).
 - 404: a `404.html` in the published site is shown for failed paths with no
   redirect rule ([Netlify: redirect options](https://docs.netlify.com/manage/routing/redirects/redirect-options/)).

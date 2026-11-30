@@ -36,6 +36,9 @@ bun sheaf build
 bunx pagefind --site dist
 ```
 
+On a Mac with Apple Silicon this can fail with a `darwin-x64` error; see
+[Troubleshooting](troubleshooting.md#pagefind-says-darwin-x64-isnt-supported).
+
 It writes the index to `dist/pagefind/`, along with the search box's script
 and stylesheet, `pagefind-ui.js` and `pagefind-ui.css`. These come from the
 index's folder, not from `static/`: they match the index they read, and
