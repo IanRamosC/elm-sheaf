@@ -10,7 +10,7 @@ body:
     id: sheaf-version
     attributes:
       label: Sheaf version
-      description: The output of `bunx sheaf --version`, or the commit of your clone if you use `--local`.
+      description: The output of `bun sheaf --version`, or the commit of your clone if you use `--local`.
     validations:
       required: true
   - type: input
@@ -39,7 +39,7 @@ body:
     attributes:
       label: Command
       description: The command you ran, with its options.
-      placeholder: bunx sheaf build --drafts
+      placeholder: bun sheaf build --drafts
     validations:
       required: true
   - type: textarea

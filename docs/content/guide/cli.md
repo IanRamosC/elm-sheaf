@@ -23,9 +23,10 @@ Options:
   -v, --version     Show the version
 ```
 
-Inside a site made by `sheaf init`, run the commands with `bunx sheaf`, or with
-`sheaf` if you installed the standalone binary. Outside a site, `bunx elm-sheaf`
-runs the latest published version. Before the first release, create a site
+Inside a site made by `sheaf init`, run the commands with `bun run dev`,
+`bun run build` and `bun run check`, or with `bun sheaf` when you pass an
+option, or with `sheaf` if you installed the standalone binary. Outside a site,
+`bunx elm-sheaf` runs the latest published version. Before the first release, create a site
 with the CLI in your clone of this repository,
 `bun <clone>/cli/src/index.ts init my-blog --local <clone>`, as
 [Getting started](getting-started.md#before-the-first-release) shows.

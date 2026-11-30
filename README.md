@@ -46,7 +46,7 @@ tags: [Sheaf]
 ---
 
 :::callout{kind=note}
-`bunx sheaf dev` rebuilds the site and reloads the browser whenever you save.
+`bun run dev` rebuilds the site and reloads the browser whenever you save.
 :::
 ```
 
@@ -111,11 +111,11 @@ cd ../..
 bun elm-sheaf/cli/src/index.ts init my-blog --local elm-sheaf
 cd my-blog
 bun install
-bunx sheaf dev
+bun run dev
 ```
 
-Such a site can't be built on a host yet, so delete the starter's
-`.github/workflows/deploy.yml` until the packages are published.
+Such a site can't be built on a host yet, so `init --local` leaves out the
+starter's `.github/workflows/deploy.yml` until the packages are published.
 [Getting started][getting-started] walks through it. Expect the API to change
 before the first release.
 
@@ -132,7 +132,7 @@ Sheaf and Elm, and `bun install` provides both:
 bunx elm-sheaf init my-blog
 cd my-blog
 bun install
-bunx sheaf dev
+bun run dev
 ```
 
 The binaries are attached to each [release][releases]. Download the one for

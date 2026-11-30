@@ -33,7 +33,7 @@ how to try it today.
 bunx elm-sheaf init my-blog
 cd my-blog
 bun install
-bunx sheaf dev
+bun run dev
 ```
 
 The package provides the command `sheaf`, also available as `elm-sheaf`, so

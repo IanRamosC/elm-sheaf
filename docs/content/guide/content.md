@@ -284,7 +284,7 @@ container wraps Markdown and ends with a line of `:::`:
 
 ```markdown
 :::callout{kind=note}
-`bunx sheaf dev` rebuilds the site and reloads the browser whenever you save.
+`bun run dev` rebuilds the site and reloads the browser whenever you save.
 :::
 ```
 

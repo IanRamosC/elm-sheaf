@@ -97,6 +97,16 @@ usual place), Elm 0.19.3 on your `PATH`, and `bun install` run in `cli/` and
 for your machine and uses it to make and build a site in a folder outside the
 repository; it needs Elm 0.19.3 on your `PATH`.
 
+## Working on the docs
+
+The documentation site in `docs/` is built with Sheaf itself. To preview it
+while you edit:
+
+```sh
+cd docs
+bun ../cli/src/index.ts dev
+```
+
 ## How the repository is laid out
 
 ```

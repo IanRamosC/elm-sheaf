@@ -14,7 +14,7 @@ Create a blog and run it:
 bunx elm-sheaf init my-blog
 cd my-blog
 bun install
-bunx sheaf dev
+bun run dev
 ```
 
 Sheaf isn't published yet. Until 1.0, [create a site from a

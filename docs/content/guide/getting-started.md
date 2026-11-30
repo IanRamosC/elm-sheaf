@@ -66,7 +66,7 @@ its own `sheaf` command, so you only need the long form to create one. Skip to
 
 There is nothing to install: `bunx elm-sheaf` downloads Sheaf and runs it.
 The site it creates lists Sheaf and Elm in its `package.json`, so `bun install`
-in the site provides both, and `bunx sheaf` runs the site's own copy.
+in the site provides both, and `bun sheaf` runs the site's own copy.
 
 ### As a standalone binary
 
@@ -176,7 +176,7 @@ Then install the site's dependencies and start the development server:
 ```sh
 cd my-blog
 bun install
-bunx sheaf dev
+bun run dev
 ```
 
 `bun install` installs Sheaf's CLI into the site, and the `elm` npm package,
@@ -244,7 +244,7 @@ The welcome post lists what to change first:
 Sheaf reports problems with the file and line they come from, and lists every
 problem of a kind at once, so ten broken links take one fix, not ten runs.
 Change `pages:about` in the welcome post to `pages:abot`
-and run `bunx sheaf check`:
+and run `bun run check`:
 
 ```
 -- BROKEN LINK ---------------------------------- content/posts/welcome.md:10:37
