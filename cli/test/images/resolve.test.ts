@@ -79,7 +79,7 @@ async function resolve(
   const [document] = loaded.value;
   if (document === undefined) throw new Error("no document");
   const tree = parseMarkdown(document);
-  if (!tree.ok) throw new Error(JSON.stringify(tree.error));
+  if (tree.problems.length > 0) throw new Error(JSON.stringify(tree.problems));
   return resolveImages(
     tree.value,
     document,
@@ -91,14 +91,16 @@ async function resolve(
 
 async function resolved(root: string, sourcePath: string) {
   const result = await resolve(root, sourcePath);
-  if (!result.ok) throw new Error(JSON.stringify(result.error, null, 2));
+  if (result.problems.length > 0)
+    throw new Error(JSON.stringify(result.problems, null, 2));
   return result.value;
 }
 
 async function problems(root: string, sourcePath: string) {
   const result = await resolve(root, sourcePath);
-  if (result.ok) throw new Error("expected resolving to fail");
-  return result.error;
+  if (result.problems.length === 0)
+    throw new Error("expected resolving to fail");
+  return result.problems;
 }
 
 function imagesIn(node: Node): Extract<Node, { type: "image" }>[] {
@@ -373,6 +375,34 @@ describe("resolveImages", () => {
         span: { start: { line: 3, column: 1 }, end: { line: 3, column: 6 } },
       },
     ]);
+  });
+
+  test("leaves out an image it cannot publish and keeps the rest", async () => {
+    const root = await site({
+      [POST]: "![gone](nope.png) ![kept](photo.png) ![bad](bad.png)\n",
+      "content/posts/a/photo.png": pngBytes(600, 400),
+      "content/posts/a/bad.png": "not an image",
+    });
+
+    const { value, problems } = await resolve(root, POST);
+
+    expect(problems.map(({ title }) => title)).toEqual([
+      "MISSING IMAGE",
+      "BAD IMAGE",
+    ]);
+    expect(imagesIn(value.tree).map(({ alt }) => alt)).toEqual(["kept"]);
+    expect(value.files.length).toBeGreaterThan(0);
+  });
+
+  test("leaves out a cover image it cannot publish", async () => {
+    const root = await site({
+      [POST]: "---\ntitle: A\nimage: cover.png\n---\n",
+    });
+
+    const { value, problems } = await resolve(root, POST);
+
+    expect(problems.map(({ title }) => title)).toEqual(["MISSING IMAGE"]);
+    expect(value.image).toBeUndefined();
   });
 });
 

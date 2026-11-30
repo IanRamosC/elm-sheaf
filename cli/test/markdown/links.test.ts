@@ -44,7 +44,7 @@ function check(
   contentFiles = files,
 ) {
   const parsed = parseMarkdown(document);
-  if (!parsed.ok) throw new Error("parse failed");
+  if (parsed.problems.length > 0) throw new Error("parse failed");
   return checkLinks(
     parsed.value,
     document,
@@ -59,7 +59,8 @@ function linkIn(
   contentFiles = files,
 ): Node {
   const result = check(body, document, documents, contentFiles);
-  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  if (result.problems.length > 0)
+    throw new Error(JSON.stringify(result.problems));
   const paragraph = result.value.type === "root" && result.value.children[0];
   if (!paragraph || !("children" in paragraph)) throw new Error("no paragraph");
   const link = paragraph.children[0];
@@ -69,8 +70,8 @@ function linkIn(
 
 function errorsFor(body: string, document = documentAt("posts", "a", body)) {
   const result = check(body, document);
-  if (result.ok) throw new Error("expected errors");
-  return result.error;
+  if (result.problems.length === 0) throw new Error("expected errors");
+  return result.problems;
 }
 
 describe("checkLinks", () => {
@@ -293,7 +294,8 @@ describe("checkLinks", () => {
 
   test("gives a link inside another node the span of its destination", () => {
     const result = check("*[x](/about/)*");
-    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    if (result.problems.length > 0)
+      throw new Error(JSON.stringify(result.problems));
     expect(JSON.stringify(result.value)).toContain(
       '"destination":{"start":{"line":1,"column":6},"end":{"line":1,"column":13}}',
     );
@@ -350,6 +352,56 @@ describe("checkLinks", () => {
     expect(link).toMatchObject({
       type: "sheafLink",
       slug: "cafe\u0301",
+    });
+  });
+});
+
+describe("checkLinks fallbacks", () => {
+  /** The paragraph of a one-paragraph body, as checked, with its problems. */
+  function paragraphOf(
+    body: string,
+    document = documentAt("posts", "a", body),
+  ) {
+    const { value, problems } = check(body, document);
+    const paragraph = value.type === "root" ? value.children[0] : undefined;
+    if (!paragraph || !("children" in paragraph))
+      throw new Error("no paragraph");
+    return {
+      types: paragraph.children.map((child) => child.type),
+      titles: problems.map((problem) => problem.title),
+    };
+  }
+
+  test("puts the text of a broken link in its place", () => {
+    expect(paragraphOf("See [the *post*](posts:nope).")).toEqual({
+      types: ["text", "text", "emphasis", "text"],
+      titles: ["BROKEN LINK"],
+    });
+  });
+
+  test("puts the text of a link whose case differs in its place", () => {
+    expect(paragraphOf("[x](./Hello-World.md)")).toEqual({
+      types: ["text"],
+      titles: ["CASE MISMATCH"],
+    });
+  });
+
+  test("puts the text of a link to a local file in its place", () => {
+    const body = "[pdf](./notes.pdf)";
+    const document = {
+      ...documentAt("posts", "a", body),
+      sourcePath: "content/posts/a/index.md",
+    };
+    expect(paragraphOf(body, document)).toEqual({
+      types: ["text"],
+      titles: ["LOCAL FILE LINK"],
+    });
+  });
+
+  test("keeps checking the links after a broken one", () => {
+    expect(paragraphOf("[a](posts:nope) [b](posts:hello-world)")).toEqual({
+      types: ["text", "text", "sheafLink"],
+      titles: ["BROKEN LINK"],
     });
   });
 });

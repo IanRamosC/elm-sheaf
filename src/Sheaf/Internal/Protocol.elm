@@ -76,7 +76,9 @@ type alias GroupSlug =
 
 
 {-| One Markdown file, with its reserved frontmatter keys already resolved.
-`wordCount` counts the words of its body's text and code.
+`wordCount` counts the words of its body's text and code. `recovered` is true
+when the host left something out of the tree because of a problem it reports,
+so an id the page would have had may be missing.
 -}
 type alias Document =
     { id : String
@@ -87,6 +89,7 @@ type alias Document =
     , updated : Maybe Date
     , draft : Bool
     , excluded : Bool
+    , recovered : Bool
     , frontmatter : Decode.Value
     , frontmatterPositions : Dict String FieldPosition
     , aliases : List String
@@ -245,6 +248,7 @@ documentDecoder =
         |> andMap (Decode.field "updated" (Decode.nullable dateDecoder))
         |> andMap (Decode.field "draft" Decode.bool)
         |> andMap (Decode.field "excluded" Decode.bool)
+        |> andMap (Decode.field "recovered" Decode.bool)
         |> andMap (Decode.field "frontmatter" Decode.value)
         |> andMap (Decode.field "frontmatterPositions" fieldPositionsDecoder)
         |> andMap (Decode.field "aliases" (Decode.list Decode.string))
@@ -550,12 +554,14 @@ nodeOfType type_ =
                 (Decode.field "value" Decode.string)
 
         "code" ->
-            Decode.map5 (\position lang value options highlight -> Code { position = position, lang = lang, value = value, options = options, highlight = highlight })
+            -- A block in a language the host can't highlight has no
+            -- highlight; its error keeps the page from being written.
+            Decode.map5 (\position lang value options highlight -> Code { position = position, lang = lang, value = value, options = options, highlight = Maybe.withDefault (unhighlighted value) highlight })
                 positionField
                 (optionalField "lang" Decode.string)
                 (Decode.field "value" Decode.string)
                 (Decode.field "options" codeOptionsDecoder)
-                (Decode.field "highlight" highlightDecoder)
+                (optionalField "highlight" highlightDecoder)
 
         "blockquote" ->
             Decode.map Blockquote containerDecoder
@@ -712,6 +718,17 @@ lineKindDecoder =
                     _ ->
                         Decode.fail ("Unknown code line kind \"" ++ kind ++ "\"")
             )
+
+
+{-| Code as plain lines, with no style. Like Shiki, an empty block has no line.
+-}
+unhighlighted : String -> Highlight
+unhighlighted code =
+    if String.isEmpty code then
+        { style = "", lines = [] }
+
+    else
+        { style = "", lines = List.map (\line -> [ { content = line, style = "" } ]) (String.lines code) }
 
 
 highlightDecoder : Decoder Highlight

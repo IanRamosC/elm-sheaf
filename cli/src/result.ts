@@ -25,3 +25,6 @@ export function collect<T, E>(results: Result<T, E[]>[]): Result<T[], E[]> {
   }
   return errors.length > 0 ? err(errors) : ok(values);
 }
+
+/** A value made in spite of problems, with the problems; empty when there were none. */
+export type Recovered<T, E> = { value: T; problems: E[] };

@@ -16,7 +16,7 @@ import { type ContentFiles, isErrno } from "../content/files";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import type { DocumentImage } from "../elm/protocol";
 import type { LocalImage, Node } from "../markdown/tree";
-import { err, ok, type Result } from "../result";
+import { err, ok, type Recovered, type Result } from "../result";
 import { suggestions } from "../suggest";
 import {
   type CodecFailure,
@@ -55,7 +55,8 @@ const PUBLISHED_FORMATS = "JPEG, PNG, WebP, GIF or SVG";
  * and gives each its published files. Images whose variants are not all in
  * `.sheaf/cache/images/` are decoded and encoded now, in `check` as in
  * `build`, so a damaged file is reported where it is used. Every problem is
- * reported, not just the first.
+ * reported, not just the first, and an image with a problem is left out of the
+ * tree, or of the document if it is its cover.
  */
 export async function resolveImages(
   tree: Node,
@@ -64,9 +65,9 @@ export async function resolveImages(
   config: Config,
   files: ContentFiles,
 ): Promise<
-  Result<
+  Recovered<
     { tree: Node; image?: DocumentImage; files: ImageFile[] },
-    Diagnostic[]
+    Diagnostic
   >
 > {
   const published = new Map<string, Promise<Result<Published, Problem>>>();
@@ -111,10 +112,11 @@ export async function resolveImages(
         ({ path }) => path === "image",
       )?.key;
       report(coverResult.error, imageKey);
+      image = undefined;
     }
   }
 
-  const locals = new Map<Image, LocalImage>();
+  const locals = new Map<Image, LocalImage | undefined>();
   images.forEach((node, index) => {
     const result = imageResults[index];
     if (result === undefined) return;
@@ -123,15 +125,16 @@ export async function resolveImages(
       imageFiles.push(...result.value.files);
     } else {
       report(result.error, node.position);
+      locals.set(node, undefined);
     }
   });
 
-  if (diagnostics.length > 0) return err(diagnostics);
-  return ok({
-    tree: withLocalImages(tree, locals),
-    ...(image && { image }),
-    files: imageFiles,
-  });
+  const [resolved] = withLocalImages(tree, locals);
+  if (resolved === undefined) throw new Error("A tree's root is an image");
+  return {
+    value: { tree: resolved, ...(image && { image }), files: imageFiles },
+    problems: diagnostics,
+  };
 }
 
 function imagesIn(node: Node): Image[] {
@@ -139,16 +142,28 @@ function imagesIn(node: Node): Image[] {
   return "children" in node ? node.children.flatMap(imagesIn) : [];
 }
 
-function withLocalImages(node: Node, locals: Map<Image, LocalImage>): Node {
+/**
+ * Gives each local image its published files. `locals` maps an image that
+ * could not be published to `undefined`, and it is left out.
+ */
+function withLocalImages(
+  node: Node,
+  locals: Map<Image, LocalImage | undefined>,
+): Node[] {
   if (node.type === "image") {
+    if (!locals.has(node)) return [node];
     const local = locals.get(node);
-    return local === undefined ? node : { ...node, local };
+    return local === undefined ? [] : [{ ...node, local }];
   }
-  if (!("children" in node)) return node;
-  return {
-    ...node,
-    children: node.children.map((child) => withLocalImages(child, locals)),
-  };
+  if (!("children" in node)) return [node];
+  return [
+    {
+      ...node,
+      children: node.children.flatMap((child) =>
+        withLocalImages(child, locals),
+      ),
+    } as Node,
+  ];
 }
 
 /**

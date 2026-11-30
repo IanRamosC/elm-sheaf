@@ -110,8 +110,9 @@ export type CodeLineKind = "mark" | "ins" | "del";
 
 /**
  * A code block as Shiki highlights it for the light and dark themes: the
- * block's style, and each line as tokens. Parsing leaves it out; every code
- * node has it once highlighting has run, and Elm requires it.
+ * block's style, and each line as tokens. Parsing leaves it out; highlighting
+ * gives it to every code node but one in a language it doesn't know, which
+ * Elm renders as plain lines.
  */
 export type Highlight = { style: string; lines: HighlightToken[][] };
 

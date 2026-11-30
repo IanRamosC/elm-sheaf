@@ -82,7 +82,9 @@ describe("parseAll", () => {
     });
     expect(started).toHaveLength(4);
     expect(pooled).toStrictEqual(all.map(parseMarkdown));
-    const failures = pooled.flatMap((result, n) => (result.ok ? [] : [n]));
+    const failures = pooled.flatMap((result, n) =>
+      result.problems.length === 0 ? [] : [n],
+    );
     expect(failures).toEqual([17, 41]);
     await allClosed();
   });

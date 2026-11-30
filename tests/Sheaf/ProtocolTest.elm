@@ -90,8 +90,13 @@ requestTests =
         , test "decodes the flags of a draft" <|
             \_ ->
                 decodeRequest ProtocolFixtures.allNodesRequest
-                    |> Result.map (List.map (\document -> ( document.draft, document.excluded )) << .documents)
-                    |> Expect.equal (Ok [ ( True, True ) ])
+                    |> Result.map (List.map (\document -> ( document.draft, document.excluded, document.recovered )) << .documents)
+                    |> Expect.equal (Ok [ ( True, True, False ) ])
+        , test "decodes whether a document's Markdown was recovered" <|
+            \_ ->
+                decodeRequest ProtocolFixtures.minimalRequest
+                    |> Result.map (List.map .recovered << .documents)
+                    |> Expect.equal (Ok [ True ])
         , test "keeps the frontmatter as JSON and its field positions by path" <|
             \_ ->
                 decodeRequest ProtocolFixtures.minimalRequest

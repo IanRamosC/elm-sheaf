@@ -224,6 +224,11 @@ renderSite (Site site) request =
                             |> List.filter (\page -> List.any isScript page.unchecked.page.head)
                             |> List.map (\page -> Output.pathOf page.unchecked.location)
                             |> Set.fromList
+                    , recovered =
+                        published
+                            |> List.filter .recovered
+                            |> List.filterMap (itemPath context)
+                            |> Set.fromList
                     , unchecked = request.uncheckedPaths
                     }
                     good
@@ -374,6 +379,15 @@ linkTarget context ref =
 
                     Nothing ->
                         Err (ToCollectionWithoutPages document.collection)
+
+
+{-| The file of a document's item page, without the base path, if its
+collection has one.
+-}
+itemPath : Context -> Document -> Maybe String
+itemPath context document =
+    Dict.get document.collection context.itemPatterns
+        |> Maybe.map (\pattern -> Output.pathOf (At (Pattern.fill Pattern.Slug document.slug pattern)))
 
 
 {-| Where a URL left to the renderer points. A site path that is not valid is

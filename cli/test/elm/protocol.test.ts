@@ -33,27 +33,29 @@ function fixture(name: string): unknown {
 
 /** Rebuilds what the loader and parser would hand to `encodeRequest`. */
 function sourcesOf(request: Request) {
-  return request.documents.map(({ tree, date, updated, image, ...rest }) => {
-    const source: SourceDocument = {
-      ...rest,
-      body: "",
-      bodyStartLine: 1,
-    };
-    if (date) {
-      source.date = {
-        instant: new Date(date.posixMillis),
-        isoDate: date.isoDate,
+  return request.documents.map(
+    ({ tree, date, updated, image, recovered, ...rest }) => {
+      const source: SourceDocument = {
+        ...rest,
+        body: "",
+        bodyStartLine: 1,
       };
-    }
-    if (updated) {
-      source.updated = {
-        instant: new Date(updated.posixMillis),
-        isoDate: updated.isoDate,
-      };
-    }
-    if (image) source.image = { src: image.url, alt: image.alt };
-    return { source, tree, ...(image && { image }) };
-  });
+      if (date) {
+        source.date = {
+          instant: new Date(date.posixMillis),
+          isoDate: date.isoDate,
+        };
+      }
+      if (updated) {
+        source.updated = {
+          instant: new Date(updated.posixMillis),
+          isoDate: updated.isoDate,
+        };
+      }
+      if (image) source.image = { src: image.url, alt: image.alt };
+      return { source, tree, recovered, ...(image && { image }) };
+    },
+  );
 }
 
 /** The build settings a fixture's `build` was encoded from. */
@@ -122,11 +124,12 @@ describe("encodeRequest", () => {
       ...expected.source,
       body: 'One [two](https://example.com/three "Four") `five` ![Six](a.png)\n\n```\nseven eight\n```\n',
     });
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+    if (parsed.problems.length > 0)
+      throw new Error(JSON.stringify(parsed.problems));
     const request = encodeRequest(
       buildOf(fixture("minimal-request") as Request),
       ["posts"],
-      [{ source: expected.source, tree: parsed.value }],
+      [{ source: expected.source, tree: parsed.value, recovered: false }],
       [],
       { stylesheets: [], scripts: [] },
       { files: [], uncheckedPaths: [] },
@@ -162,20 +165,23 @@ describe("the all-nodes fixture tree", () => {
     mkdirSync(join(siteRoot, "content/posts"), { recursive: true });
     cpSync(join(FIXTURES, "a.png"), join(siteRoot, imagePath));
     const parsed = parseMarkdown(document);
-    if (!parsed.ok) throw new Error("the sample does not parse");
+    if (parsed.problems.length > 0)
+      throw new Error("the sample does not parse");
     const checked = checkLinks(
       parsed.value,
       document,
       new LinkTargets([document], new ContentFiles([document.sourcePath])),
     );
-    if (!checked.ok) throw new Error("the sample has a broken link");
+    if (checked.problems.length > 0)
+      throw new Error("the sample has a broken link");
     using highlighter = await createCodeHighlighter(
       { light: "github-light", dark: "github-dark" },
       languagesIn([checked.value]),
       new HighlightCache(),
     );
     const highlighted = highlightCode(checked.value, document, highlighter);
-    if (!highlighted.ok) throw new Error("the sample does not highlight");
+    if (highlighted.problems.length > 0)
+      throw new Error("the sample does not highlight");
     try {
       const resolved = await resolveImages(
         highlighted.value,
@@ -195,7 +201,8 @@ describe("the all-nodes fixture tree", () => {
         },
         new ContentFiles([document.sourcePath, imagePath]),
       );
-      if (!resolved.ok) throw new Error(JSON.stringify(resolved.error));
+      if (resolved.problems.length > 0)
+        throw new Error(JSON.stringify(resolved.problems));
       expect(resolved.value.tree).toEqual(fixtureDocument.tree);
       expect(countWords(textOf(fixtureDocument.tree))).toBe(
         fixtureDocument.wordCount,

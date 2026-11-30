@@ -60,6 +60,7 @@
       "updated": null,
       "draft": false,
       "excluded": false,
+      "recovered": true,
       "frontmatter": {
         "title": "Hello",
         "tags": [

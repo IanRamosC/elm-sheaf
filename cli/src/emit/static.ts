@@ -1,7 +1,7 @@
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import type { Diagnostic } from "../diagnostics/diagnostic";
-import { err, ok, type Result } from "../result";
+import type { Recovered } from "../result";
 import type { OutputFile } from "./write";
 
 /**
@@ -13,27 +13,44 @@ import type { OutputFile } from "./write";
  * `.well-known/` belongs on the web server.
  *
  * Diagnostics carry no `sourcePath`, since the file behind a bad link is
- * exactly what must not be read.
+ * exactly what must not be read. A bad link is left out of the copy, and its
+ * path, relative to `dist/`, is in `leftOut`, so links to it are not reported
+ * as broken too.
  */
 export async function listStaticFiles(
   siteRoot: string,
-): Promise<Result<OutputFile[], Diagnostic[]>> {
+): Promise<Recovered<StaticFiles, Diagnostic>> {
   const walk: Walk = {
     root: await realpath(siteRoot),
     files: [],
+    leftOut: [],
     problems: [],
   };
   try {
     await lstat(join(siteRoot, "static"));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return ok([]);
-    throw error;
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return { value: { files: [], leftOut: [] }, problems: [] };
   }
   await visit(walk, siteRoot, "static", []);
-  return walk.problems.length > 0 ? err(walk.problems) : ok(walk.files);
+  const { files, leftOut, problems } = walk;
+  return { value: { files, leftOut }, problems };
 }
 
-type Walk = { root: string; files: OutputFile[]; problems: Diagnostic[] };
+export type StaticFiles = { files: OutputFile[]; leftOut: string[] };
+
+type Walk = StaticFiles & { root: string; problems: Diagnostic[] };
+
+function leaveOut(walk: Walk, path: string, problem: Diagnostic): void {
+  // `static/` itself is the root of `dist/`, not a file in it.
+  if (path !== "static") walk.leftOut.push(distPath(path));
+  walk.problems.push(problem);
+}
+
+/** Where a path under `static/` is copied to, relative to `dist/`. */
+function distPath(path: string): string {
+  return path.slice("static/".length);
+}
 
 /**
  * Visits `path` (relative to the site root, with `/` separators). `ancestors`
@@ -51,11 +68,11 @@ async function visit(
     real = await realpath(join(siteRoot, path));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    walk.problems.push(brokenSymlink(path));
+    leaveOut(walk, path, brokenSymlink(path));
     return;
   }
   if (!isInside(walk.root, real)) {
-    walk.problems.push(symlinkOutsideSite(path, real));
+    leaveOut(walk, path, symlinkOutsideSite(path, real));
     return;
   }
 
@@ -63,12 +80,12 @@ async function visit(
   if (target.isFile()) {
     walk.files.push({
       kind: "copy",
-      path: path.slice("static/".length),
+      path: distPath(path),
       source: real,
     });
   } else if (target.isDirectory()) {
     if (ancestors.includes(real)) {
-      walk.problems.push(symlinkLoop(path));
+      leaveOut(walk, path, symlinkLoop(path));
       return;
     }
     const names = (await readdir(real)).sort();

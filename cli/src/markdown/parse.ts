@@ -5,14 +5,19 @@ import {
   directiveFromMarkdown,
   type LeafDirective,
 } from "mdast-util-directive";
-import { fromMarkdown, type Options } from "mdast-util-from-markdown";
+import {
+  type Extension,
+  fromMarkdown,
+  type Handle,
+  type Options,
+} from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { directive } from "micromark-extension-directive";
 import { gfm } from "micromark-extension-gfm";
 import { normalizeUri } from "micromark-util-sanitize-uri";
 import type { SourceDocument } from "../content/document";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
-import { err, ok, type Result } from "../result";
+import type { Recovered } from "../result";
 import { parseCodeOptions } from "./code-options";
 import { HeadingIds } from "./heading-id";
 import type { CodeOptions, DirectiveAttribute, Node } from "./tree";
@@ -26,6 +31,34 @@ export type MarkdownSource = Pick<
 type SourcePosition = NonNullable<Nodes["position"]>;
 type SourcePoint = SourcePosition["start"];
 
+const directiveTree = directiveFromMarkdown({ verbose: true });
+// Containers and leaves share one handler for the end of their attributes.
+const exitAttributes = directiveTree.exit?.directiveLeafAttributes;
+
+/**
+ * Keeps the first value of an attribute written twice, which is reported,
+ * where `mdast-util-directive` keeps the last. Classes still combine.
+ */
+const keepFirstValue: Handle = function (token) {
+  const seen = new Set<string>();
+  this.data.directiveAttributes = this.data.directiveAttributes?.filter(
+    ([name]) => {
+      if (name === "class") return true;
+      if (seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    },
+  );
+  exitAttributes?.call(this, token);
+};
+
+const firstAttributeValue: Extension = {
+  exit: {
+    directiveContainerAttributes: keepFirstValue,
+    directiveLeafAttributes: keepFirstValue,
+  },
+};
+
 /** The syntax Sheaf reads. It holds no state, so every document shares it. */
 const MARKDOWN_OPTIONS: Options = {
   // Text directives (`:name[…]`) are not part of Sheaf, so their syntax is
@@ -33,10 +66,8 @@ const MARKDOWN_OPTIONS: Options = {
   // image descriptions and heading ids included.
   extensions: [gfm(), { flow: directive().flow }],
   // `verbose` records where a container's opening and closing fences are.
-  mdastExtensions: [
-    gfmFromMarkdown(),
-    directiveFromMarkdown({ verbose: true }),
-  ],
+  // Later extensions replace the handlers of earlier ones.
+  mdastExtensions: [gfmFromMarkdown(), directiveTree, firstAttributeValue],
 };
 
 /**
@@ -44,10 +75,15 @@ const MARKDOWN_OPTIONS: Options = {
  * strikethrough, footnotes and autolinks, and container and leaf directives)
  * into the protocol tree. Raw HTML is an error: every occurrence is reported,
  * not just the first.
+ *
+ * Each problem has a fallback, so the tree still goes through every later
+ * check: raw HTML and a labelled excerpt marker are left out, a label is
+ * dropped, an unclosed component gives way to its children, and bad code
+ * options are ignored.
  */
 export function parseMarkdown(
   document: MarkdownSource,
-): Result<Node, Diagnostic[]> {
+): Recovered<Node, Diagnostic> {
   const root = fromMarkdown(document.body, MARKDOWN_OPTIONS);
   const definitionFor = definitions(root);
   const headingIds = new HeadingIds();
@@ -160,12 +196,15 @@ export function parseMarkdown(
   /**
    * A container without a closing fence runs to the end of the document,
    * swallowing everything after it. One that an outer fence closes ends
-   * earlier, and is not a problem.
+   * earlier, and is not a problem. Reports a container left open, and says
+   * whether it is closed.
    */
-  function checkClosed(node: ContainerDirective): void {
+  function checkClosed(node: ContainerDirective): boolean {
     const fences = node.data?.position;
     const { end } = node.position ?? missingPosition(node);
-    if (fences?.closing || offsetOf(node, end) < document.body.length) return;
+    if (fences?.closing || offsetOf(node, end) < document.body.length) {
+      return true;
+    }
     errors.push(
       problem(
         "UNCLOSED COMPONENT",
@@ -174,6 +213,7 @@ export function parseMarkdown(
         "Close it with a line holding only `:::`.",
       ),
     );
+    return false;
   }
 
   /**
@@ -346,25 +386,31 @@ export function parseMarkdown(
           },
         ];
       case "containerDirective": {
-        const [first] = node.children;
-        if (first?.type === "paragraph" && first.data?.directiveLabel) {
-          reportLabel(position);
-        }
-        checkClosed(node);
+        const [first, ...rest] = node.children;
+        const labelled =
+          first?.type === "paragraph" && first.data?.directiveLabel === true;
+        if (labelled) reportLabel(position);
+        const content = labelled ? { ...node, children: rest } : node;
+        const closed = checkClosed(node);
+        const attributes = attributesOf(node, position);
+        if (!closed) return convertChildren(content);
         return [
           {
             type: "containerDirective",
             position,
             name: node.name,
-            attributes: attributesOf(node, position),
-            children: convertChildren(node),
+            attributes,
+            children: convertChildren(content),
           },
         ];
       }
       case "leafDirective":
         if (node.children.length > 0) {
-          if (node.name === "more") reportMarkerLabel(position);
-          else reportLabel(position);
+          if (node.name === "more") {
+            reportMarkerLabel(position);
+            return [];
+          }
+          reportLabel(position);
         }
         return [
           {
@@ -399,8 +445,8 @@ export function parseMarkdown(
   }
 
   const [tree] = convert(root);
-  if (errors.length > 0 || !tree) return err(errors);
-  return ok(tree);
+  if (!tree) throw new Error("A Markdown root converts to one node");
+  return { value: tree, problems: errors };
 }
 
 /**

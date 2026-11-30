@@ -166,9 +166,11 @@ Did you mean `summary`?
 
 A build runs in stages: reading `sheaf.json`, reading the content, parsing the
 Markdown and checking its links, highlighting code and processing images,
-compiling Elm, rendering the pages, and writing them. Each stage reports every
-problem it finds before the build stops, so the next run may find problems in a
-later stage. All of them are errors except `CACHE NOT SAVED`, a warning.
+compiling Elm, rendering the pages, and writing them. A problem in
+`sheaf.json`, `elm.json` or the content's frontmatter stops the build there,
+since the later stages can't trust what they would get. From the Markdown on,
+every stage runs and the build reports all their problems together, then
+writes nothing. All of them are errors except `CACHE NOT SAVED`, a warning.
 
 Elm compile errors are shown as the Elm compiler writes them, with its own
 titles.

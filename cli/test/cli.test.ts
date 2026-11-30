@@ -223,6 +223,39 @@ describe("sheaf", () => {
   );
 
   test(
+    "dev shows every error of a build on its error page",
+    async () => {
+      const root = copyFixture("minimal");
+      writeFileSync(
+        join(root, "content/posts/2026-11-23-hello-world.md"),
+        "---\ntitle: Hello\nsumary: y\n---\n\n[x](posts:nope)\n\n```elmm\nx = 1\n```\n\n![a](./nope.png)\n",
+      );
+      const dev = startDev(root);
+      try {
+        await dev.waitFor(/^Found 4 errors/);
+        const url = dev.output().match(/^Serving at (\S+)/m)?.[1] ?? "";
+
+        const page = await fetch(url);
+        const text = await page.text();
+
+        expect(page.status).toBe(500);
+        const positions = [
+          "BROKEN LINK",
+          "UNKNOWN LANGUAGE",
+          "MISSING IMAGE",
+          "UNKNOWN FIELD",
+        ].map((title) => text.indexOf(title));
+        expect(positions.every((position) => position >= 0)).toBe(true);
+        expect(positions).toEqual([...positions].sort((a, b) => a - b));
+      } finally {
+        dev.child.kill();
+        await dev.child.exited;
+      }
+    },
+    SLOW,
+  );
+
+  test(
     "dev serves drafts, rebuilds on changes and shows errors",
     async () => {
       const root = copyFixture("blog");

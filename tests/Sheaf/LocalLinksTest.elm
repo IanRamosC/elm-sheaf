@@ -243,6 +243,17 @@ fragmentTests =
                         ]
                     |> .diagnostics
                     |> Expect.equal []
+        , test "a fragment into the page of a document whose Markdown was recovered is not checked" <|
+            \_ ->
+                let
+                    hello : Source
+                    hello =
+                        postWith "hello" [ link "#gone" ]
+                in
+                requestUnder "/" [ "posts" ] [ { hello | recovered = True } ]
+                    |> render [ postRoute, linkingTo "/posts/hello/#gone" ]
+                    |> .diagnostics
+                    |> Expect.equal []
         , test "a fragment into a redirect page or a static file is not checked" <|
             \_ ->
                 let

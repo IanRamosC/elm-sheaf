@@ -498,10 +498,12 @@ async function generateSite(siteRoot: string): Promise<Request> {
   const targets = new LinkTargets(documents, contentFiles);
   const parsed: ParsedDocument[] = documents.map((source) => {
     const tree = parseMarkdown(source);
-    if (!tree.ok) throw new Error("fixture Markdown must parse");
+    if (tree.problems.length > 0)
+      throw new Error("fixture Markdown must parse");
     const checked = checkLinks(tree.value, source, targets);
-    if (!checked.ok) throw new Error("fixture links must resolve");
-    return { source, tree: checked.value };
+    if (checked.problems.length > 0)
+      throw new Error("fixture links must resolve");
+    return { source, tree: checked.value, recovered: false };
   });
 
   const names = assignValueNames(documents);

@@ -48,6 +48,7 @@
       },
       "draft": true,
       "excluded": true,
+      "recovered": false,
       "frontmatter": {
         "title": "Hello",
         "tags": [

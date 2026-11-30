@@ -63,6 +63,22 @@ frontmatter field. The host then writes the files.
 A template is a function from documents to a page. It has no way to read a
 file or reach the network, so the page it returns is all it does.
 
+## When something is wrong
+
+Some problems stop the build where they are found, because what comes after
+can't be trusted: `sheaf.json` and the highlight files it names, the Sheaf
+package in `elm.json`, and the content's frontmatter, slugs and aliases. After
+that every stage runs, and the build reports what all of them found together:
+the Markdown and its links, code, images, `static/`, the Elm compiler and
+rendering. A failed compile skips rendering, since there is nothing to run.
+
+So that one mistake isn't reported twice, the host sends Elm what it can in
+its place: a broken link as its text, a code block in an unknown language
+without colours, a page without the image it couldn't find, and a document
+without the raw HTML or the bad part of a component. Links into a page that
+lost something that way don't have their fragments checked, as the missing
+part may have held the id. Nothing is written while any error remains.
+
 ## The protocol
 
 The request and the response are plain JSON, and their shape is versioned: the

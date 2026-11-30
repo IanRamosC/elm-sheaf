@@ -49,7 +49,7 @@ import {
 } from "./images/resolve";
 import { checkLinks, LinkTargets } from "./markdown/links";
 import { type ParsePool, parseAll } from "./markdown/pool";
-import { collect, err, ok, type Result } from "./result";
+import { err, ok, type Recovered, type Result } from "./result";
 import type { Timings } from "./timings";
 
 export type BuildOptions = {
@@ -78,10 +78,12 @@ export type BuildSuccess = {
 };
 
 /**
- * Runs the pipeline in order. A stage that found errors ends the build, but
- * only after it has reported everything it can see, so one run shows all the
- * problems of that stage. `check` compiles with `--optimize` like `build`, so
- * it catches whatever `build` would reject, such as `Debug` calls.
+ * Runs the pipeline in order. Reading the config, checking `elm.json` and
+ * loading the content end the build when they find errors, since the stages
+ * after them can't trust what they made. Every later stage runs whatever the
+ * others found, and the build fails at the end if any found an error, so one
+ * run shows all the problems. `check` compiles with `--optimize` like
+ * `build`, so it catches whatever `build` would reject, such as `Debug` calls.
  */
 export async function build(
   siteRoot: string,
@@ -123,12 +125,16 @@ export async function build(
 
   timings?.step("Read content");
 
+  // From here on every stage runs on what the one before made of the content
+  // in spite of its problems, so one build reports them all.
+  const diagnostics: Diagnostic[] = [];
+
   const parsed = await parseDocuments(
     documents.value,
     await listContentFiles(siteRoot),
     options.parsePool,
   );
-  if (!parsed.ok) return parsed;
+  diagnostics.push(...parsed.problems);
   timings?.step("Parse Markdown");
 
   const highlighted = await highlightDocuments(
@@ -137,31 +143,32 @@ export async function build(
     siteHighlight.value,
     parsed.value,
   );
-  if (!highlighted.ok) return highlighted;
+  diagnostics.push(...highlighted.problems);
   timings?.step("Highlight code");
 
   const imaged = await resolveDocumentImages(
     siteRoot,
     config.value,
-    highlighted.value.documents,
+    highlighted.value,
   );
-  if (!imaged.ok) return imaged;
+  diagnostics.push(...imaged.problems);
 
   const staticFiles = await listStaticFiles(siteRoot);
-  if (!staticFiles.ok) return staticFiles;
+  diagnostics.push(...staticFiles.problems);
   const { copies, ...fingerprints } = await fingerprintedCopies(
-    staticFiles.value,
+    staticFiles.value.files,
   );
-  const staticOutputs = [...staticFiles.value, ...copies];
+  const staticOutputs = [...staticFiles.value.files, ...copies];
   timings?.step("Images and static files");
 
+  // Elm's errors are reported with the ones above, but render needs it.
   const elm = await findElm(siteRoot);
-  if (!elm.ok) return elm;
+  if (!elm.ok) return err([...diagnostics, ...elm.error]);
   const compiled = await compileElm(siteRoot, {
     elm: elm.value,
     optimize: options.optimize,
   });
-  if (!compiled.ok) return compiled;
+  if (!compiled.ok) return err([...diagnostics, ...compiled.error]);
   timings?.step(compiled.value.cached ? "Compile Elm (cached)" : "Compile Elm");
 
   const images = imageOutputs(imaged.value.published);
@@ -175,10 +182,15 @@ export async function build(
     slugTable(documents.value),
     fingerprints,
     {
-      // robots.txt is always written: the site's own, a route's or the default.
-      files: [...staticOutputs, ...images, robotsFile(config.value)].map(
-        ({ path }) => path,
-      ),
+      // robots.txt is always written: the site's own, a route's or the
+      // default. A static file left out for a bad symlink counts as written,
+      // since its problem is already reported.
+      files: [
+        ...[...staticOutputs, ...images, robotsFile(config.value)].map(
+          ({ path }) => path,
+        ),
+        ...staticFiles.value.leftOut,
+      ],
       uncheckedPaths: config.value.uncheckedPaths,
     },
   );
@@ -188,10 +200,11 @@ export async function build(
     options.log,
     elmPackage.value,
   );
-  if (!ran.ok) return ran;
+  if (!ran.ok) return err([...diagnostics, ...ran.error]);
 
   const response = ran.value;
-  const { pages, diagnostics } = response;
+  const { pages } = response;
+  diagnostics.push(...response.diagnostics);
   if (diagnostics.some(({ severity }) => severity === "error")) {
     return err(diagnostics);
   }
@@ -201,7 +214,7 @@ export async function build(
   if (!providesRobots(writtenPaths)) {
     outputs.push(robotsFile(config.value));
   }
-  const clashes = staticClashes(outputs, staticFiles.value, [
+  const clashes = staticClashes(outputs, staticFiles.value.files, [
     ...fingerprints.stylesheets,
     ...fingerprints.scripts,
   ]);
@@ -215,7 +228,7 @@ export async function build(
   return ok({
     pages: pages.length - redirects.length,
     redirects: redirects.length,
-    warnings: [...highlighted.value.warnings, ...diagnostics],
+    warnings: diagnostics,
   });
 }
 
@@ -315,19 +328,20 @@ async function parseDocuments(
   documents: SourceDocument[],
   files: ContentFiles,
   pool: ParsePool | undefined,
-): Promise<Result<ParsedDocument[], Diagnostic[]>> {
+): Promise<Recovered<ParsedDocument[], Diagnostic>> {
   const targets = new LinkTargets(documents, files);
   const trees = await parseAll(documents, pool);
-  return collect(
-    documents.map((source, n) => {
-      const tree = trees[n];
-      if (tree === undefined)
-        throw new Error(`${source.sourcePath} was not parsed`);
-      if (!tree.ok) return tree;
-      const checked = checkLinks(tree.value, source, targets);
-      return checked.ok ? ok({ source, tree: checked.value }) : checked;
-    }),
-  );
+  const problems: Diagnostic[] = [];
+  const parsed = documents.map((source, n) => {
+    const tree = trees[n];
+    if (tree === undefined)
+      throw new Error(`${source.sourcePath} was not parsed`);
+    const checked = checkLinks(tree.value, source, targets);
+    const found = [...tree.problems, ...checked.problems];
+    problems.push(...found);
+    return { source, tree: checked.value, recovered: found.length > 0 };
+  });
+  return { value: parsed, problems };
 }
 
 /**
@@ -340,9 +354,7 @@ async function highlightDocuments(
   config: Config,
   site: SiteHighlight,
   documents: ParsedDocument[],
-): Promise<
-  Result<{ documents: ParsedDocument[]; warnings: Diagnostic[] }, Diagnostic[]>
-> {
+): Promise<Recovered<ParsedDocument[], Diagnostic>> {
   const cache = await loadHighlightCache(siteRoot);
   using highlighter = await createCodeHighlighter(
     config.highlight.theme,
@@ -350,64 +362,68 @@ async function highlightDocuments(
     cache,
     site,
   );
-  const highlighted = collect(
-    documents.map(({ source, tree }) => {
-      const result = highlightCode(tree, source, highlighter);
-      return result.ok ? ok({ source, tree: result.value }) : result;
-    }),
-  );
-  if (!highlighted.ok) return highlighted;
-  const saved = await saveHighlightCache(siteRoot, cache);
-  return ok({
-    documents: highlighted.value,
-    warnings: saved.ok ? [] : [saved.error],
+  const problems: Diagnostic[] = [];
+  const highlighted = documents.map((document) => {
+    const result = highlightCode(document.tree, document.source, highlighter);
+    problems.push(...result.problems);
+    return { ...document, tree: result.value };
   });
+  if (problems.length === 0) {
+    const saved = await saveHighlightCache(siteRoot, cache);
+    if (!saved.ok) problems.push(saved.error);
+  }
+  return { value: highlighted, problems };
 }
 
 /**
  * Resolves the images of every document, drafts included, so their errors are
  * reported in every mode. Only the files of documents in this build's output
  * are published, so a draft's images never reach a production `dist/`. The
- * cache keeps the files of all of them and drops the rest.
+ * cache keeps the files of all of them and drops the rest, but only when every
+ * image was found, since a missing one may only be misspelled.
  */
 async function resolveDocumentImages(
   siteRoot: string,
   config: Config,
   documents: ParsedDocument[],
 ): Promise<
-  Result<{ documents: ParsedDocument[]; published: ImageFile[] }, Diagnostic[]>
+  Recovered<{ documents: ParsedDocument[]; published: ImageFile[] }, Diagnostic>
 > {
   const files = await listFiles(siteRoot, "content", "static");
-  const results = await Promise.all(
-    documents.map(async ({ source, tree }) => {
-      const resolved = await resolveImages(
-        tree,
-        source,
+  const resolved = await Promise.all(
+    documents.map(async (document) => {
+      const { value, problems } = await resolveImages(
+        document.tree,
+        document.source,
         siteRoot,
         config,
         files,
       );
-      if (!resolved.ok) return resolved;
-      const { image, files: imageFiles } = resolved.value;
-      return ok({
+      return {
         document: {
-          source,
-          tree: resolved.value.tree,
-          ...(image && { image }),
+          source: document.source,
+          tree: value.tree,
+          recovered: document.recovered,
+          ...(value.image && { image: value.image }),
         },
-        imageFiles,
-        published: source.excluded ? [] : imageFiles,
-      });
+        imageFiles: value.files,
+        published: document.source.excluded ? [] : value.files,
+        problems,
+      };
     }),
   );
-  const resolved = collect(results);
-  if (!resolved.ok) return resolved;
-  await pruneImageCache(
-    siteRoot,
-    resolved.value.flatMap(({ imageFiles }) => imageFiles),
-  );
-  return ok({
-    documents: resolved.value.map(({ document }) => document),
-    published: resolved.value.flatMap(({ published }) => published),
-  });
+  const problems = resolved.flatMap(({ problems }) => problems);
+  if (problems.length === 0) {
+    await pruneImageCache(
+      siteRoot,
+      resolved.flatMap(({ imageFiles }) => imageFiles),
+    );
+  }
+  return {
+    value: {
+      documents: resolved.map(({ document }) => document),
+      published: resolved.flatMap(({ published }) => published),
+    },
+    problems,
+  };
 }

@@ -12,7 +12,7 @@ import type { Config } from "../config/config";
 import type { SourceDocument } from "../content/document";
 import type { Diagnostic } from "../diagnostics/diagnostic";
 import type { Highlight, Node } from "../markdown/tree";
-import { collect, err, ok, type Result } from "../result";
+import type { Recovered } from "../result";
 import { suggestions } from "../suggest";
 import type { HighlightCache } from "./cache";
 import { excludedGrammar, excludedHint } from "./excluded";
@@ -118,28 +118,33 @@ export function languagesIn(trees: Node[]): string[] {
 /**
  * Gives every code block in `tree` its highlight. A block with no language is
  * plain text; one marked with a language Shiki doesn't know is an error, so a
- * typo never quietly turns into plain output.
+ * typo never quietly turns into plain output. That block is left without a
+ * highlight, which the build never writes.
  */
 export function highlightCode(
   tree: Node,
   document: SourceDocument,
   highlighter: CodeHighlighter,
-): Result<Node, Diagnostic[]> {
-  if (tree.type === "code") {
-    const language = tree.lang ?? PLAIN;
-    if (!highlighter.knows(language)) {
-      return err([unknownLanguage(tree, language, document, highlighter)]);
+): Recovered<Node, Diagnostic> {
+  const problems: Diagnostic[] = [];
+
+  function visit(node: Node): Node {
+    if (node.type === "code") {
+      const language = node.lang ?? PLAIN;
+      if (!highlighter.knows(language)) {
+        problems.push(unknownLanguage(node, language, document, highlighter));
+        return node;
+      }
+      return {
+        ...node,
+        highlight: highlighter.highlight(node.value, language),
+      };
     }
-    return ok({
-      ...tree,
-      highlight: highlighter.highlight(tree.value, language),
-    });
+    if (!("children" in node)) return node;
+    return { ...node, children: node.children.map(visit) } as Node;
   }
-  if (!("children" in tree)) return ok(tree);
-  const children = collect(
-    tree.children.map((child) => highlightCode(child, document, highlighter)),
-  );
-  return children.ok ? ok({ ...tree, children: children.value }) : children;
+
+  return { value: visit(tree), problems };
 }
 
 function unknownLanguage(

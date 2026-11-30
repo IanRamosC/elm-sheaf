@@ -29,7 +29,8 @@ describe("textOf", () => {
       body,
       bodyStartLine: 1,
     });
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+    if (parsed.problems.length > 0)
+      throw new Error(JSON.stringify(parsed.problems));
     return parsed.value;
   }
 

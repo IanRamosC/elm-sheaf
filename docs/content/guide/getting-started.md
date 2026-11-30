@@ -126,7 +126,7 @@ The welcome post lists what to change first:
 ## When something is wrong
 
 Sheaf reports problems with the file and line they come from, and lists every
-problem of a kind at once, so ten broken links take one fix, not ten runs.
+problem a build finds at once, so ten broken links take one fix, not ten runs.
 Change `pages:about` in the welcome post to `pages:abot`
 and run `bun run check`:
 

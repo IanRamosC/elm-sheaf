@@ -79,7 +79,7 @@ async function highlightWith(
   if (!site.ok) throw new Error(site.error[0]?.message);
   const document = documentOf(body);
   const tree = parseMarkdown(document);
-  if (!tree.ok) throw new Error("parse failed");
+  if (tree.problems.length > 0) throw new Error("parse failed");
   using highlighter = await createCodeHighlighter(
     config.theme,
     languagesIn([tree.value]),
@@ -87,7 +87,8 @@ async function highlightWith(
     site.value,
   );
   const highlighted = highlightCode(tree.value, document, highlighter);
-  if (!highlighted.ok) throw new Error(highlighted.error[0]?.hint);
+  if (highlighted.problems.length > 0)
+    throw new Error(highlighted.problems[0]?.hint);
   return highlightsIn(highlighted.value)[0];
 }
 
@@ -149,7 +150,7 @@ describe("a site's own grammars and themes", () => {
     if (!site.ok) throw new Error(site.error[0]?.message);
     const document = documentOf(body);
     const tree = parseMarkdown(document);
-    if (!tree.ok) throw new Error("parse failed");
+    if (tree.problems.length > 0) throw new Error("parse failed");
     using highlighter = await createCodeHighlighter(
       config.theme,
       languagesIn([tree.value]),
@@ -157,7 +158,8 @@ describe("a site's own grammars and themes", () => {
       site.value,
     );
     const highlighted = highlightCode(tree.value, document, highlighter);
-    if (!highlighted.ok) throw new Error(highlighted.error[0]?.hint);
+    if (highlighted.problems.length > 0)
+      throw new Error(highlighted.problems[0]?.hint);
     const [js, html] = highlightsIn(highlighted.value);
 
     expect(js?.lines[0]?.map(({ content }) => content)).toEqual([

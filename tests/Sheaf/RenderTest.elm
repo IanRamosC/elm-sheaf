@@ -2,7 +2,7 @@ module Sheaf.RenderTest exposing (suite)
 
 import Expect
 import Json.Encode as Encode
-import RenderFixtures exposing (Source, bodyAt, draft, error, headAt, leafDirective, link, markdownLink, metadata, page, paragraph, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithScripts, requestWithSlugs, requestWithStylesheets, span, titles)
+import RenderFixtures exposing (Source, bodyAt, draft, error, headAt, leafDirective, link, markdownLink, metadata, page, paragraph, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithScripts, requestWithSlugs, requestWithStylesheets, span, titles, unhighlightedCode)
 import Sheaf
 import Sheaf.Collection as Collection
 import Sheaf.Date as Date
@@ -124,6 +124,18 @@ pageTests =
                         ]
                     |> bodyAt "posts/hello-world/index.html"
                     |> Expect.equal (Just "450 3")
+        , test "renders a code block the host could not highlight as plain lines" <|
+            \_ ->
+                let
+                    hello : Source
+                    hello =
+                        post "hello-world"
+                in
+                request [ "posts" ] [ { hello | body = [ unhighlightedCode "elmm" "a < b\nc" ] } ]
+                    |> render [ postRoute ]
+                    |> bodyAt "posts/hello-world/index.html"
+                    |> Maybe.map (String.contains "<code class=\"language-elmm\"><span class=\"line\"><span>a &lt; b</span></span>\n<span class=\"line\"><span>c</span></span></code>")
+                    |> Expect.equal (Just True)
         , test "does not render excluded documents" <|
             \_ ->
                 request [ "posts" ] [ post "hello-world", draft "secret-plans" ]
@@ -456,7 +468,7 @@ linkProblemTests =
                         }
         , test "a link to a collection without an item route has no page" <|
             \_ ->
-                request [ "notes" ] [ { collection = "notes", slug = "hello", date = Nothing, updated = Nothing, excluded = False, frontmatter = [], positions = [], keyPositions = [], aliases = [], image = Nothing, body = [], wordCount = 0 } ]
+                request [ "notes" ] [ { collection = "notes", slug = "hello", date = Nothing, updated = Nothing, excluded = False, recovered = False, frontmatter = [], positions = [], keyPositions = [], aliases = [], image = Nothing, body = [], wordCount = 0 } ]
                     |> render [ homeLinkingTo "notes/hello" ]
                     |> .diagnostics
                     |> List.filter (\diagnostic -> diagnostic.title == "NO PAGE FOR LINK")

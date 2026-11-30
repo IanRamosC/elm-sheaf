@@ -45,7 +45,7 @@ function documentOf(body: string): SourceDocument {
 
 function treeOf(document: SourceDocument): Node {
   const parsed = parseMarkdown(document);
-  if (!parsed.ok) throw new Error("parse failed");
+  if (parsed.problems.length > 0) throw new Error("parse failed");
   return parsed.value;
 }
 
@@ -76,14 +76,15 @@ async function highlightsOf(
   languages?: string[],
 ) {
   const result = await highlight(body, cache, languages);
-  if (!result.ok) throw new Error(result.error[0]?.message);
+  if (result.problems.length > 0) throw new Error(result.problems[0]?.message);
   return highlightsIn(result.value);
 }
 
 async function errorsOf(body: string) {
   const result = await highlight(body);
-  if (result.ok) throw new Error("expected highlighting to fail");
-  return result.error;
+  if (result.problems.length === 0)
+    throw new Error("expected highlighting to fail");
+  return result.problems;
 }
 
 const temporaryRoots: string[] = [];
@@ -198,6 +199,17 @@ describe("highlightCode", () => {
 
       expect(error?.hint).not.toMatch(/`(nginx|racket|gnuplot)`/);
     }
+  });
+
+  test("leaves a block in an unknown language unhighlighted and highlights the rest", async () => {
+    const { value, problems } = await highlight(
+      "```elmm\nx = 1\n```\n\n```elm\nx = 1\n```\n",
+    );
+
+    expect(problems.map(({ title }) => title)).toEqual(["UNKNOWN LANGUAGE"]);
+    const [unknown, known] = highlightsIn(value);
+    expect(unknown).toBeUndefined();
+    expect(known?.lines).toHaveLength(1);
   });
 
   test("reports every unknown language in the document", async () => {

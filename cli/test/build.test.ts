@@ -10,6 +10,7 @@ import {
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -1455,4 +1456,121 @@ describe("the Elm compile cache", () => {
       SLOW,
     );
   }
+});
+
+describe("one report per build", () => {
+  const POST = "content/posts/2026-11-23-hello-world.md";
+
+  /** The minimal site with its one post written as `frontmatter` and `body`. */
+  function minimalWith(body: string, frontmatter = "title: Hello") {
+    const root = copyFixture("minimal");
+    writeFileSync(join(root, POST), `---\n${frontmatter}\n---\n\n${body}`);
+    return root;
+  }
+
+  test(
+    "reports a problem of every stage at once and writes nothing",
+    async () => {
+      const root = minimalWith(
+        "[x](posts:nope)\n\n```elmm\nx = 1\n```\n\n![a](./nope.png)\n",
+        "title: Hello\nsumary: y",
+      );
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual([
+        "BROKEN LINK",
+        "UNKNOWN LANGUAGE",
+        "MISSING IMAGE",
+        "UNKNOWN FIELD",
+      ]);
+      expect(existsSync(join(root, "dist"))).toBe(false);
+    },
+    SLOW,
+  );
+
+  test(
+    "reports raw HTML together with what Elm finds",
+    async () => {
+      const root = minimalWith("<div>\n", "title: Hello\nsumary: y");
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual(["RAW HTML", "UNKNOWN FIELD"]);
+    },
+    SLOW,
+  );
+
+  test(
+    "does not report a fragment whose id was in the raw HTML left out",
+    async () => {
+      const root = minimalWith('<a id="x"></a>\n\n[back](#x)\n');
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual(["RAW HTML"]);
+    },
+    SLOW,
+  );
+
+  test(
+    "reports a broken link together with a site that does not compile",
+    async () => {
+      const root = minimalWith("[x](posts:nope)\n");
+      const site = join(root, "src/Site.elm");
+      writeFileSync(
+        site,
+        readFileSync(site, "utf8").replace('language = "en"', "language = 1"),
+      );
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual(["BROKEN LINK", "TYPE MISMATCH"]);
+    },
+    SLOW,
+  );
+
+  test(
+    "does not report a link to a static file left out for a broken symlink",
+    async () => {
+      const root = copyFixture("minimal");
+      symlinkSync("missing.css", join(root, "static/broken.css"));
+      const site = join(root, "src/Site.elm");
+      writeFileSync(
+        site,
+        readFileSync(site, "utf8")
+          .replace(
+            "import Sheaf.Route as Route",
+            "import Sheaf.Html as Html\nimport Sheaf.Html.Attributes as Attributes\nimport Sheaf.Route as Route",
+          )
+          .replace(
+            "body = post.body",
+            'body = Html.a [ Attributes.siteHref "/broken.css" ] [ Html.text "x" ] :: post.body',
+          ),
+      );
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual(["BROKEN SYMLINK"]);
+    },
+    SLOW,
+  );
+
+  test(
+    "checks a page's links although its code and images had problems",
+    async () => {
+      const root = minimalWith(
+        "[about](/abuot/)\n\n```elmm\nx = 1\n```\n\n![a](./nope.png)\n",
+      );
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual([
+        "UNKNOWN LANGUAGE",
+        "MISSING IMAGE",
+        "BROKEN LINK",
+      ]);
+    },
+    SLOW,
+  );
 });

@@ -26,14 +26,17 @@ import Sheaf.Internal.Results as Results
 {-| What the build writes. `files` has every written path, without a leading
 slash: pages, redirects, feeds, the sitemap and the host's own files. `ids`
 has the ids of each page Sheaf renders, by its path, and `scripted` the paths
-of the pages whose head links a script, which may make more. `unchecked` has
-the site paths whose links are not checked, without the base path.
+of the pages whose head links a script, which may make more. `recovered` has
+the paths of the pages of documents whose Markdown lost a node to a problem
+already reported, which may have held an id. `unchecked` has the site paths
+whose links are not checked, without the base path.
 -}
 type alias Site =
     { basePath : String
     , files : Set String
     , ids : Dict String (Set String)
     , scripted : Set String
+    , recovered : Set String
     , unchecked : List String
     }
 
@@ -267,8 +270,8 @@ writtenFile files relative =
     List.head (List.filter (\candidate -> Set.member candidate files) candidates)
 
 
-{-| A fragment is checked only on a page Sheaf renders without a script,
-since it knows every id there. A browser handles `#` and `#top` itself, and
+{-| A fragment is checked only on a page Sheaf renders without a script, from
+Markdown it was given whole, since it knows every id there. A browser handles `#` and `#top` itself, and
 matches an id as written or else decoded.
 -}
 fragmentProblem : Site -> String -> String -> String -> Maybe Problem
@@ -278,7 +281,7 @@ fragmentProblem site file href fragment =
         decoded =
             Path.percentDecode fragment
     in
-    if fragment == "" || String.toLower (Maybe.withDefault fragment decoded) == "top" || Set.member file site.scripted then
+    if fragment == "" || String.toLower (Maybe.withDefault fragment decoded) == "top" || Set.member file site.scripted || Set.member file site.recovered then
         Nothing
 
     else

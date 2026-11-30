@@ -2,7 +2,7 @@ import { posix } from "node:path";
 import type { SourceDocument } from "../content/document";
 import type { ContentFiles } from "../content/files";
 import type { Diagnostic, Position, Span } from "../diagnostics/diagnostic";
-import { collect, err, ok, type Result } from "../result";
+import { err, ok, type Recovered, type Result } from "../result";
 import { suggestions } from "../suggest";
 import { URL_SCHEMES } from "../url-schemes";
 import type { Node } from "./tree";
@@ -20,13 +20,14 @@ const SCHEME_PREFIX = /^([A-Za-z][A-Za-z0-9+.-]*):/;
  * because only documents are published. Other links are left as they are.
  * Every link gets the span of its destination, where Elm reports a problem
  * with its URL.
- * Every broken link is reported, not just the first, at its destination.
+ * Every broken link is reported, not just the first, at its destination, and
+ * its text takes its place, so that no later check reports it again.
  */
 export function checkLinks(
   tree: Node,
   document: SourceDocument,
   targets: LinkTargets,
-): Result<Node, Diagnostic[]> {
+): Recovered<Node, Diagnostic> {
   const source = new BodySource(document);
   const { files } = targets;
 
@@ -188,19 +189,25 @@ export function checkLinks(
       : ok({ ...link, destination: source.destinationSpan(link) });
   }
 
-  function check(node: Node): Result<Node, Diagnostic[]> {
+  const problems: Diagnostic[] = [];
+
+  function check(node: Node): Node[] {
     if (node.type === "link") {
       const checked = checkLink(node);
-      if (!checked.ok) return checked;
+      if (!checked.ok) {
+        problems.push(...checked.error);
+        return node.children.flatMap(check);
+      }
       node = checked.value;
     }
-    if (!("children" in node)) return ok(node);
-    const children = collect(node.children.map(check));
-    if (!children.ok) return children;
-    return ok({ ...node, children: children.value } as Node);
+    if (!("children" in node)) return [node];
+    return [{ ...node, children: node.children.flatMap(check) } as Node];
   }
 
-  return check(tree);
+  // Only a link can turn into several nodes, and a root is never one.
+  const [root] = check(tree);
+  if (root === undefined) throw new Error("A tree's root was checked away");
+  return { value: root, problems };
 }
 
 /**

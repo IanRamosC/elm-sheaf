@@ -65,7 +65,8 @@ describe("writeSite", () => {
     writeFileSync(join(root, "static/fonts/a.txt"), "font");
 
     const staticFiles = await listStaticFiles(root);
-    if (!staticFiles.ok) throw new Error("static/ should be listed");
+    if (staticFiles.problems.length > 0)
+      throw new Error("static/ should be listed");
 
     await writeSite(
       join(root, "dist"),
@@ -73,7 +74,7 @@ describe("writeSite", () => {
         { kind: "text", path: "index.html", content: "home" },
         { kind: "text", path: "posts/one/index.html", content: "one" },
       ],
-      staticFiles.value,
+      staticFiles.value.files,
     );
 
     expect(existsSync(join(root, "dist/stale.html"))).toBe(false);
@@ -276,11 +277,14 @@ describe("writeSite", () => {
 describe("listStaticFiles", () => {
   async function titles(root: string): Promise<string[]> {
     const listed = await listStaticFiles(root);
-    return listed.ok ? [] : listed.error.map(({ title }) => title);
+    return listed.problems.map(({ title }) => title);
   }
 
   test("lists nothing without a static folder", async () => {
-    expect(await listStaticFiles(siteRoot())).toEqual({ ok: true, value: [] });
+    expect(await listStaticFiles(siteRoot())).toEqual({
+      value: { files: [], leftOut: [] },
+      problems: [],
+    });
   });
 
   test("keeps hidden files and follows symlinks that stay inside the site", async () => {
@@ -295,8 +299,8 @@ describe("listStaticFiles", () => {
 
     const listed = await listStaticFiles(root);
 
-    if (!listed.ok) throw new Error("static/ should be listed");
-    expect(listed.value.map(({ path }) => path)).toEqual([
+    if (listed.problems.length > 0) throw new Error("static/ should be listed");
+    expect(listed.value.files.map(({ path }) => path)).toEqual([
       ".well-known/security.txt",
       "fonts/a.woff2",
       "logo.svg",
@@ -333,6 +337,19 @@ describe("listStaticFiles", () => {
     writeFileSync(join(root, "static/b.css"), "body {}");
 
     expect(await titles(root)).toEqual(["BROKEN SYMLINK"]);
+  });
+
+  test("leaves a bad entry out of the copy but names its path", async () => {
+    const root = siteRoot();
+    mkdirSync(join(root, "static/nested"), { recursive: true });
+    symlinkSync("missing.css", join(root, "static/a.css"));
+    writeFileSync(join(root, "static/b.css"), "body {}");
+    symlinkSync("..", join(root, "static/nested/up"));
+
+    const { value } = await listStaticFiles(root);
+
+    expect(value.files.map(({ path }) => path)).toEqual(["b.css"]);
+    expect(value.leftOut).toEqual(["a.css", "nested/up"]);
   });
 
   test("reports a symlink to a folder that contains it", async () => {

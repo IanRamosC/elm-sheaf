@@ -42,6 +42,11 @@ export type RequestDocument = {
   updated: WireDate | null;
   draft: boolean;
   excluded: boolean;
+  /**
+   * Whether a Markdown problem was recovered from by leaving something out,
+   * which may have held an id, so links into its page don't check fragments.
+   */
+  recovered: boolean;
   frontmatter: SourceDocument["frontmatter"];
   frontmatterPositions: SourceDocument["frontmatterPositions"];
   aliases: string[];
@@ -125,6 +130,8 @@ function wireDate(date: DocumentDate | undefined): WireDate | null {
 export type ParsedDocument = {
   source: SourceDocument;
   tree: Node;
+  /** Whether parsing or checking the links of the body left something out. */
+  recovered: boolean;
   image?: DocumentImage;
 };
 
@@ -148,7 +155,7 @@ export function encodeRequest(
     files,
     uncheckedPaths,
     collections,
-    documents: documents.map(({ source, tree, image }) => ({
+    documents: documents.map(({ source, tree, recovered, image }) => ({
       id: source.id,
       collection: source.collection,
       sourcePath: source.sourcePath,
@@ -157,6 +164,7 @@ export function encodeRequest(
       updated: wireDate(source.updated),
       draft: source.draft,
       excluded: source.excluded,
+      recovered,
       frontmatter: source.frontmatter,
       frontmatterPositions: source.frontmatterPositions,
       aliases: source.aliases,

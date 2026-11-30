@@ -1,10 +1,10 @@
 import type { Diagnostic } from "../diagnostics/diagnostic";
 import { parseWorkerUrl } from "../parse-worker-url";
-import type { Result } from "../result";
+import type { Recovered } from "../result";
 import { type MarkdownSource, parseMarkdown } from "./parse";
 import type { Node } from "./tree";
 
-type Parsed = Result<Node, Diagnostic[]>;
+type Parsed = Recovered<Node, Diagnostic>;
 
 /** What the pool sends a worker: some consecutive documents, numbered from 0 in document order. */
 export type ParseBatch = { batch: number; documents: MarkdownSource[] };

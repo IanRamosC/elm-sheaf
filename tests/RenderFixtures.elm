@@ -37,6 +37,7 @@ module RenderFixtures exposing
     , span
     , textNode
     , titles
+    , unhighlightedCode
     )
 
 {-| The site, requests and response readers that the render tests share.
@@ -123,6 +124,7 @@ type alias Source =
     , date : Maybe String
     , updated : Maybe String
     , excluded : Bool
+    , recovered : Bool
     , frontmatter : List ( String, Value )
     , positions : List ( String, Span )
     , keyPositions : List ( String, Span )
@@ -140,6 +142,7 @@ post slug =
     , date = Nothing
     , updated = Nothing
     , excluded = False
+    , recovered = False
     , frontmatter = [ ( "title", Encode.string slug ) ]
     , positions = []
     , keyPositions = []
@@ -289,6 +292,7 @@ encodeSource source =
          , ( "updated", encodeDate source.updated )
          , ( "draft", Encode.bool source.excluded )
          , ( "excluded", Encode.bool source.excluded )
+         , ( "recovered", Encode.bool source.recovered )
          , ( "frontmatter", Encode.object source.frontmatter )
          , ( "frontmatterPositions", Encode.list (encodePosition source.keyPositions) source.positions )
          , ( "aliases", Encode.list Encode.string source.aliases )
@@ -379,6 +383,17 @@ encodeSpan at =
 markdownNode : String -> List ( String, Value ) -> Value
 markdownNode type_ fields =
     Encode.object (( "type", Encode.string type_ ) :: ( "position", encodeSpan (span 1 1 2) ) :: fields)
+
+
+{-| A code block in `lang` that the host could not highlight.
+-}
+unhighlightedCode : String -> String -> Value
+unhighlightedCode lang value =
+    markdownNode "code"
+        [ ( "lang", Encode.string lang )
+        , ( "value", Encode.string value )
+        , ( "options", Encode.object [ ( "lines", Encode.list identity [] ), ( "lineNumbers", Encode.bool False ) ] )
+        ]
 
 
 paragraph : List Value -> Value
