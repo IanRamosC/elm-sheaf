@@ -270,11 +270,13 @@ runs. Copy your site's script URL from Plausible, and see Plausible's
 ## giscus comments
 
 giscus loads its comments into the element with the class `giscus`, so put
-`div [ class "giscus" ] []` where the comments go:
+`div [ class "giscus" ] []` where the comments go. Load it with `Defer`, not the
+`async` of giscus's snippet: from the head, an async script can run before the
+page reaches that element, and giscus then puts its comments in the head.
 
     Head.script
         { src = "https://giscus.app/client.js"
-        , loading = Head.Async
+        , loading = Head.Defer
         , crossOrigin = Just Head.Anonymous
         , data =
             [ ( "repo", "me/blog" )

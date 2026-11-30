@@ -12,8 +12,8 @@ const IMAGE_FOLDER = "_sheaf/images/";
  * Each static file is reported once, for the first problem found.
  *
  * The hashed copies of stylesheets and scripts, `fingerprinted`, are written
- * beside them, so they are checked too. One whose original is already reported is left out, because
- * the same problem would be reported twice.
+ * beside them, so they are checked too. One whose original is already
+ * reported is left out, because the same problem would be reported twice.
  */
 export function staticClashes(
   outputs: OutputFile[],

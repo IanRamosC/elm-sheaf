@@ -228,7 +228,9 @@ crossOriginAttribute crossOrigin =
 
 
 {-| The data attributes that [`scriptProblems`](#scriptProblems) does not
-report: each valid name, the first time it is given.
+report: each valid name, the first time it is given. A page with a problem is
+never written, but its head is still checked as HTML, so leaving out a name
+such as `a b` keeps it from being reported a second time as `INVALID HTML`.
 -}
 validData : List ( String, String ) -> List ( String, String )
 validData data =

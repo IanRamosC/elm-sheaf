@@ -403,12 +403,14 @@ a module fails as a classic script as soon as it imports anything.
 
 A widget's snippet translates directly. giscus, for comments, renders into the
 element with the class `giscus`, so put `div [ class "giscus" ] []` where the
-comments go and link its script:
+comments go and link its script. Load it with `Head.Defer`, not the `async` of
+giscus's snippet: from the head, an async script can run before the page
+reaches that element, and giscus then puts its comments in the head.
 
 ```elm
 Head.script
     { src = "https://giscus.app/client.js"
-    , loading = Head.Async
+    , loading = Head.Defer
     , crossOrigin = Just Head.Anonymous
     , data =
         [ ( "repo", "me/blog" )
