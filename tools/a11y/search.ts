@@ -123,6 +123,7 @@ async function main(): Promise<number> {
 
     const violations: Violation[] = [];
     for (const scheme of SCHEMES) {
+      errors.length = 0;
       await open(page, new URL(path, server.url).href, scheme);
       let results: string[];
       try {

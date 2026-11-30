@@ -61,7 +61,8 @@ search page itself then stay out of the results.
 
 Save this file as `static/search.js`. It loads Pagefind's stylesheet and
 script from the index's folder, and starts the search box in the element
-with `id="search"`:
+with `id="search"`. Keep it at the root of `static/`: it finds the index
+relative to its own address, one folder down in `pagefind/`.
 
 ```js
 const bundle = new URL("pagefind/", import.meta.url);
@@ -94,12 +95,14 @@ new window.PagefindUI({ element, bundlePath: bundle.pathname });
 ### Why the index's path isn't written in
 
 A site served under a path, such as `https://example.com/blog/`, has its
-index at `/blog/pagefind/`, not `/pagefind/`. Templates aren't given the base
-path, and Pagefind's own guess of it doesn't work for a module. But Sheaf
-writes the base path into the address of every file it links, so
-`search.js` is loaded from `/blog/search.<hash>.js`, and `import.meta.url`,
-its own address, says where the site lives. The index is found from there, so
-the same file works at the root of a domain and under any path.
+index at `/blog/pagefind/`, not `/pagefind/`. `search.js` has to load the
+search box's files from there, and templates aren't given the base path to
+write it in. But Sheaf writes the base path into the address of every file it
+links, so `search.js` is loaded from `/blog/search.<hash>.js`, and
+`import.meta.url`, its own address, says where the site lives. The files are
+found from there, so the same file works at the root of a domain and under
+any path. Passing that folder to Pagefind as `bundlePath` then only says
+explicitly where the index is.
 
 ## Link it from one page
 
@@ -121,7 +124,7 @@ search =
     , body =
         [ main_ []
             [ h1 [] [ text "Search" ]
-            , div [ id "search" ]
+            , div [ id "search", class "search" ]
                 [ p []
                     [ text "Search needs JavaScript. Without it, "
                     , a [ siteHref "/posts/" ] [ text "every post is listed here" ]
@@ -142,14 +145,18 @@ page that lists your posts, so the page is still useful without it.
 
 Pagefind's stylesheet colours the search box for a white page. On a site with
 a dark colour scheme, set its variables from your own colours on the
-element the box lives in, so they win over Pagefind's:
+element the box lives in, so they win over Pagefind's. Here `--accent`,
+`--text`, `--bg`, `--muted`, `--surface` and `--sans` are the starter's
+tokens, which change with the colour scheme:
 
 ```css
-#search {
+.search {
   --pagefind-ui-primary: var(--accent);
   --pagefind-ui-text: var(--text);
   --pagefind-ui-background: var(--bg);
   --pagefind-ui-border: var(--muted);
+  --pagefind-ui-tag: var(--surface);
+  --pagefind-ui-font: var(--sans);
 }
 ```
 
