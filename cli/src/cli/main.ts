@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import packageJson from "../../package.json";
 import { build } from "../build";
 import { DEPLOY_WORKFLOW, initSite } from "../init/init";
+import { suggestions } from "../suggest";
 import { createTimings, formatTimings } from "../timings";
 import { runDev } from "./dev";
 import { nextSteps, runtimeOf } from "./next-steps";
@@ -33,7 +34,43 @@ Options:
   -v, --version     Show the version
 `;
 
+const COMMANDS = ["build", "check", "dev", "init"];
+
+const OPTIONS = {
+  drafts: { type: "boolean" },
+  "site-url": { type: "string" },
+  port: { type: "string" },
+  local: { type: "string" },
+  timings: { type: "boolean" },
+  help: { type: "boolean", short: "h" },
+  version: { type: "boolean", short: "v" },
+} as const;
+
+const BUILD_AND_CHECK = {
+  commands: ["build", "check"],
+  label: "`build` and `check`",
+};
+
+/** The commands that take each option that belongs to some, and how to say so. */
+const OPTION_OWNERS: Record<string, { commands: string[]; label: string }> = {
+  drafts: BUILD_AND_CHECK,
+  "site-url": BUILD_AND_CHECK,
+  timings: BUILD_AND_CHECK,
+  port: { commands: ["dev"], label: "`sheaf dev`" },
+  local: { commands: ["init"], label: "`sheaf init`" },
+};
+
+/** What a value for an option looks like, for the "needs a value" message. */
+const VALUE_EXAMPLES: Record<string, string> = {
+  "site-url": "--site-url https://example.com/",
+  port: "--port 4000",
+  local: "--local ../sheaf",
+};
+
 type Command = "build" | "check";
+
+/** A mistake on the command line, in one line that names it. */
+type UsageError = { usage: string };
 
 /** What to run, once the options are known to belong to the command. */
 type Invocation =
@@ -46,8 +83,12 @@ type Invocation =
  * site, 2 bad usage or a Bun older than `engines.bun` in package.json.
  */
 export async function main(args: string[]): Promise<number> {
+  if (args.length === 0) {
+    process.stderr.write(HELP);
+    return 2;
+  }
   const parsed = parseArguments(args);
-  if (parsed === undefined) return usageError();
+  if ("usage" in parsed) return usageError(parsed.usage);
   const { values, positionals } = parsed;
 
   if (values.help) {
@@ -59,7 +100,7 @@ export async function main(args: string[]): Promise<number> {
     return 0;
   }
   const invocation = invocationOf(positionals, values);
-  if (invocation === undefined) return usageError();
+  if ("usage" in invocation) return usageError(invocation.usage);
 
   const unsupported = unsupportedBun(Bun.version, packageJson.engines.bun);
   if (unsupported !== undefined) {
@@ -75,7 +116,7 @@ export async function main(args: string[]): Promise<number> {
   return runCommand(invocation.command, invocation);
 }
 
-type Values = NonNullable<ReturnType<typeof parseArguments>>["values"];
+type Values = ReturnType<typeof parseStrictly>["values"];
 
 /**
  * Matches the options to the command. `dev` always includes drafts and has
@@ -84,66 +125,130 @@ type Values = NonNullable<ReturnType<typeof parseArguments>>["values"];
 function invocationOf(
   positionals: string[],
   values: Values,
-): Invocation | undefined {
+): Invocation | UsageError {
   const [command, ...extra] = positionals;
-  const { drafts, "site-url": siteUrl, port, local, timings } = values;
+  if (command === undefined) {
+    return { usage: `Missing a command. ${commandList()}` };
+  }
+  if (!COMMANDS.includes(command)) return unknownCommand(command);
+
+  for (const name of Object.keys(values)) {
+    if (name === "help" || name === "version") continue;
+    const owner = OPTION_OWNERS[name];
+    if (owner === undefined || owner.commands.includes(command)) continue;
+    return {
+      usage:
+        command === "dev" && name === "drafts"
+          ? "`--drafts` is for `build` and `check`; `sheaf dev` always includes drafts."
+          : `\`--${name}\` is for ${owner.label}.`,
+    };
+  }
 
   if (command === "init") {
     const [folder, ...more] = extra;
-    if (folder === undefined || more.length > 0) return undefined;
-    if (
-      drafts !== undefined ||
-      siteUrl !== undefined ||
-      port !== undefined ||
-      timings !== undefined
-    ) {
-      return undefined;
+    if (folder === undefined) {
+      return {
+        usage:
+          "`sheaf init` needs the folder to create the site in, such as `sheaf init my-blog`.",
+      };
     }
-    return { command, folder, local };
-  }
-  if (extra.length > 0 || local !== undefined) return undefined;
-
-  if (command === "dev") {
-    if (
-      drafts !== undefined ||
-      siteUrl !== undefined ||
-      timings !== undefined
-    ) {
-      return undefined;
+    if (more.length > 0) {
+      const given = [folder, ...more].map((name) => `\`${name}\``).join(", ");
+      return {
+        usage: `\`sheaf init\` takes one folder, but was given ${more.length + 1}: ${given}.`,
+      };
     }
-    if (port === undefined) return { command, port };
-    const parsed = parsePort(port);
-    return parsed === undefined ? undefined : { command, port: parsed };
+    return { command, folder, local: values.local };
   }
-  if ((command === "build" || command === "check") && port === undefined) {
+  if (extra.length > 0) {
     return {
-      command,
-      drafts: drafts === true,
-      siteUrl,
-      timings: timings === true,
+      usage: `\`sheaf ${command}\` takes no folder; run it inside your site's folder.`,
     };
   }
-  return undefined;
+
+  if (command === "dev") {
+    const { port } = values;
+    if (port === undefined) return { command, port };
+    const parsed = parsePort(port);
+    if (parsed === undefined) {
+      return {
+        usage: `\`--port\` must be a whole number from 1 to 65535, but was \`${port}\`.`,
+      };
+    }
+    return { command, port: parsed };
+  }
+  return {
+    command: command as Command,
+    drafts: values.drafts === true,
+    siteUrl: values["site-url"],
+    timings: values.timings === true,
+  };
 }
 
-function parseArguments(args: string[]) {
+function commandList(): string {
+  const names = [...COMMANDS];
+  const last = names.pop();
+  return `The commands are ${names.join(", ")} and ${last}.`;
+}
+
+function unknownCommand(command: string): UsageError {
+  const [closest] = suggestions(command, COMMANDS, 1);
+  const hint =
+    closest === undefined ? commandList() : `Did you mean \`${closest}\`?`;
+  return { usage: `Unknown command \`${command}\`. ${hint}` };
+}
+
+function parseStrictly(args: string[]) {
+  return parseArgs({ args, allowPositionals: true, options: OPTIONS });
+}
+
+function parseArguments(
+  args: string[],
+): ReturnType<typeof parseStrictly> | UsageError {
   try {
-    return parseArgs({
-      args,
-      allowPositionals: true,
-      options: {
-        drafts: { type: "boolean" },
-        "site-url": { type: "string" },
-        port: { type: "string" },
-        local: { type: "string" },
-        timings: { type: "boolean" },
-        help: { type: "boolean", short: "h" },
-        version: { type: "boolean", short: "v" },
-      },
-    });
+    return parseStrictly(args);
   } catch {
-    return undefined;
+    return { usage: optionMistake(args) };
   }
+}
+
+/**
+ * Says what is wrong with the options of a command line `parseArgs` refused.
+ * Its errors carry only an English sentence, so the options are read again
+ * as tokens, which are never refused, and the first bad one is described.
+ */
+function optionMistake(args: string[]): string {
+  const { tokens = [] } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: OPTIONS,
+    strict: false,
+    tokens: true,
+  });
+  for (const token of tokens) {
+    if (token.kind !== "option") continue;
+    const { name, rawName, value, inlineValue } = token;
+    const option = OPTIONS[name as keyof typeof OPTIONS];
+    if (option === undefined) {
+      const [closest] = suggestions(
+        rawName,
+        Object.keys(OPTIONS).map((known) => `--${known}`),
+        1,
+      );
+      const hint = closest === undefined ? "" : ` Did you mean \`${closest}\`?`;
+      return `Unknown option \`${rawName}\`.${hint}`;
+    }
+    if (option.type === "boolean" && inlineValue === true) {
+      return `\`${rawName}\` takes no value.`;
+    }
+    if (
+      option.type === "string" &&
+      (value === undefined || (inlineValue === false && value.startsWith("-")))
+    ) {
+      return `\`${rawName}\` needs a value, such as \`${VALUE_EXAMPLES[name]}\`.`;
+    }
+  }
+  return "The command line could not be read.";
 }
 
 /**
@@ -166,8 +271,10 @@ function parsePort(text: string): number | undefined {
   return /^\d+$/.test(text) && port <= 65535 ? port : undefined;
 }
 
-function usageError(): number {
-  process.stderr.write(HELP);
+function usageError(message: string): number {
+  process.stderr.write(
+    `${message}\nRun \`sheaf --help\` to see every command and option.\n`,
+  );
   return 2;
 }
 

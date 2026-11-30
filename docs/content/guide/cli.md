@@ -143,7 +143,7 @@ needs keeping: delete it for a fresh build, which writes the same site.
 |---|---|
 | 0 | Success, including a build that printed only warnings. Also `--help` and `--version`. |
 | 1 | `build` or `check` found errors in the site, or `init` refused the folder or the `--local` path. |
-| 2 | The command line is wrong (an unknown command or option, or an option the command doesn't take), Bun is older than 1.4.5, or the port `dev` needs is taken. A usage error prints the help to standard error. |
+| 2 | The command line is wrong (an unknown command or option, or an option the command doesn't take), Bun is older than 1.4.5, or the port `dev` needs is taken. A usage error names the mistake, with a suggestion when one fits, and points to `sheaf --help`; running `sheaf` with no arguments prints the whole help. |
 
 `sheaf dev` keeps running when a build fails, and exits with 0 when you stop
 it.

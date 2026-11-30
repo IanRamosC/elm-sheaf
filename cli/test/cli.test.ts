@@ -319,26 +319,68 @@ describe("sheaf", () => {
     SLOW * 2,
   );
 
-  test("dev rejects options of other commands and a bad port", async () => {
-    for (const args of [
-      ["dev", "--port", "abc"],
-      ["dev", "--port", "65536"],
+  test.each([
+    [["biuld"], "Unknown command `biuld`. Did you mean `build`?"],
+    [
+      ["deploy"],
+      "Unknown command `deploy`. The commands are build, check, dev and init.",
+    ],
+    [
+      ["build", "--draft"],
+      "Unknown option `--draft`. Did you mean `--drafts`?",
+    ],
+    [
       ["dev", "--drafts"],
-      ["dev", "--site-url", "https://x.example/"],
-      ["build", "--port", "1"],
-      ["build", "--local", "/repo"],
-      ["init", "site", "--drafts"],
-      ["init", "site", "--port", "1"],
-      ["init", "site", "--timings"],
-      ["dev", "--timings"],
+      "`--drafts` is for `build` and `check`; `sheaf dev` always includes drafts.",
+    ],
+    [
+      ["dev", "--site-url", "https://x.dev/"],
+      "`--site-url` is for `build` and `check`.",
+    ],
+    [["dev", "--timings"], "`--timings` is for `build` and `check`."],
+    [["build", "--port", "3000"], "`--port` is for `sheaf dev`."],
+    [["build", "--local", "../sheaf"], "`--local` is for `sheaf init`."],
+    [["init", "site", "--drafts"], "`--drafts` is for `build` and `check`."],
+    [
       ["init"],
-      ["init", "one", "two"],
-    ]) {
-      const { stderr, exitCode } = await sheaf(args, import.meta.dir);
+      "`sheaf init` needs the folder to create the site in, such as `sheaf init my-blog`.",
+    ],
+    [
+      ["init", "a", "b"],
+      "`sheaf init` takes one folder, but was given 2: `a`, `b`.",
+    ],
+    [
+      ["build", "extra"],
+      "`sheaf build` takes no folder; run it inside your site's folder.",
+    ],
+    [
+      ["dev", "--port", "99999"],
+      "`--port` must be a whole number from 1 to 65535, but was `99999`.",
+    ],
+    [
+      ["dev", "--port", "abc"],
+      "`--port` must be a whole number from 1 to 65535, but was `abc`.",
+    ],
+    [
+      ["build", "--site-url"],
+      "`--site-url` needs a value, such as `--site-url https://example.com/`.",
+    ],
+    [
+      ["build", "--site-url", "--drafts"],
+      "`--site-url` needs a value, such as `--site-url https://example.com/`.",
+    ],
+    [["dev", "--port"], "`--port` needs a value, such as `--port 4000`."],
+    [["build", "--drafts=yes"], "`--drafts` takes no value."],
+  ])("sheaf %p says: %s", async (args, message) => {
+    const { stderr, exitCode } = await sheaf(args, import.meta.dir);
+    const lines = stderr.trimEnd().split("\n");
 
-      expect(exitCode).toBe(2);
-      expect(stderr).toContain("Usage:");
-    }
+    expect(exitCode).toBe(2);
+    expect(lines[0]).toBe(message);
+    expect(lines.at(-1)).toBe(
+      "Run `sheaf --help` to see every command and option.",
+    );
+    expect(stderr).not.toContain("Commands:");
   });
 
   test("init in the current empty folder prints the next steps", async () => {
@@ -411,11 +453,11 @@ describe("sheaf", () => {
     SLOW,
   );
 
-  test("prints help and exits 2 for an unknown command", async () => {
-    const { stderr, exitCode } = await sheaf(["frobnicate"], import.meta.dir);
+  test("prints the full help and exits 2 without arguments", async () => {
+    const { stderr, exitCode } = await sheaf([], import.meta.dir);
 
     expect(exitCode).toBe(2);
-    expect(stderr).toContain("Usage:");
+    expect(stderr).toContain("Commands:");
   });
 
   test("prints help for --help", async () => {
