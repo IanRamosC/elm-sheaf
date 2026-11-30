@@ -122,12 +122,12 @@ compile error, not a 404.
 ## Fast enough, and measured
 
 [Performance](performance.md) has the numbers, how they were taken and how to
-take them again. A 500-post blog builds in 0.62 s when nothing needs
-compiling, 0.68 s clean and 1.77 s from a fresh clone, on Sheaf's own
+take them again. A 500-post blog builds in 0.63 s when nothing needs
+compiling, 0.69 s clean and 1.18 s from a fresh clone, on Sheaf's own
 benchmark. On a third-party harness, Hugo is faster than Sheaf at every size.
 Eleventy is faster than a first Sheaf build at every size, than a clean one
 from 500 files up, and than a warm one from 1,000 files up; at 500 files it and
-a warm Sheaf build are level. Astro is slower than a warm or clean Sheaf build
+a warm Sheaf build are level. Astro is slower than every kind of Sheaf build
 at every size. Sheaf builds the whole starter in those runs, feeds and archive
 included, and checks every link. Every build re-renders every page: there are
 no incremental builds.

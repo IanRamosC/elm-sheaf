@@ -7,7 +7,7 @@ description: What Sheaf does on each build, how long builds take, and how those 
 
 This page gives Sheaf's build times as measured, the method behind them, and
 the commands to measure them again. A 500-post blog made from the starter
-builds in 0.62 s when nothing needs compiling, 0.68 s clean and 1.77 s from a
+builds in 0.63 s when nothing needs compiling, 0.69 s clean and 1.18 s from a
 fresh clone ([Sheaf's own benchmark](#sheafs-own-benchmark)). Hugo builds the
 same Markdown faster than Sheaf at every size. Eleventy is faster than a first
 Sheaf build at every size, than a clean one from 500 files up, and than a warm
@@ -46,10 +46,10 @@ The other steps are made to take less time:
 
 In this page, a *first build* starts without `elm-stuff/` or `.sheaf/`, as a
 fresh clone of a site does. Elm then asks package.elm-lang.org whether its
-packages have news, which can't be skipped and is most of the 0.7 s a first
-build took here beyond a clean one. A *clean build* keeps `elm-stuff/` but not
-`.sheaf/`, so it compiles the site's Elm with Elm's own cache in place. A
-*warm* build has `.sheaf/` from an earlier build, so it compiles nothing.
+packages have news, which can't be skipped and is most of the 0.4 to 0.5 s a
+first build took here beyond a clean one. A *clean build* keeps `elm-stuff/`
+but not `.sheaf/`, so it compiles the site's Elm with Elm's own cache in place.
+A *warm* build has `.sheaf/` from an earlier build, so it compiles nothing.
 
 ## Seeing where the time goes
 
@@ -89,18 +89,16 @@ bun scripts/bench.ts --posts 4000 --runs 5 --published
 
 | Posts | Pages written | First build | Clean build | Warm build (median of 5) |
 |---:|---:|---:|---:|---:|
-| 500 | 663 | 1.77 s | 0.68 s | 0.62 s |
-| 4,000 | 5,213 | 4.48 s | 3.59 s | 3.77 s |
+| 500 | 663 | 1.18 s | 0.69 s | 0.63 s |
+| 4,000 | 5,213 | 4.00 s | 3.56 s | 3.78 s |
 
-At 4,000 posts the warm build spends 1.8 s rendering, 0.8 s writing `dist/`,
+At 4,000 posts the warm build spends 1.9 s rendering, 0.7 s writing `dist/`,
 0.6 s reading content and 0.5 s parsing Markdown. The first and clean builds
 are a single run each, and at 4,000 posts the clean one came out faster than
 the warm median. CI runs the 500-post benchmark on Ubuntu and prints the
 times, without failing on them. The times above are from the machine and the
-day of the comparison below. Both commands were run twice: the first time
-they started at a 1-minute load average of 7.8 and 8.2, so they were run
-again once it had fallen, and the table has the second runs, which started
-at 2.7 and 2.9.
+day of the comparison below. Each command ran once, after the comparison,
+starting at a 1-minute load average of 2.95 and 2.81.
 
 ## Compared with Eleventy, Astro and Hugo
 
@@ -118,11 +116,11 @@ Each time is the median of five runs, in seconds, measured with the shell's
 
 | Files | Sheaf, first build | Sheaf, clean build | Sheaf, warm | Eleventy | Astro | Hugo |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 250 | 1.07 | 0.36 | 0.29 | 0.36 | 0.84 | 0.08 |
-| 500 | 1.16 | 0.49 | 0.42 | 0.41 | 1.15 | 0.12 |
-| 1,000 | 1.43 | 0.77 | 0.69 | 0.56 | 1.80 | 0.20 |
-| 2,000 | 1.88 | 1.24 | 1.14 | 0.82 | 3.36 | 0.35 |
-| 4,000 | 2.79 | 2.13 | 2.03 | 1.51 | 7.39 | 0.69 |
+| 250 | 0.81 | 0.37 | 0.29 | 0.38 | 0.89 | 0.07 |
+| 500 | 0.91 | 0.50 | 0.43 | 0.44 | 1.18 | 0.10 |
+| 1,000 | 1.18 | 0.79 | 0.71 | 0.58 | 1.85 | 0.18 |
+| 2,000 | 1.65 | 1.24 | 1.18 | 0.86 | 3.52 | 0.32 |
+| 4,000 | 2.59 | 2.16 | 2.10 | 1.51 | 6.69 | 0.69 |
 
 The tools don't write the same site. Sheaf builds the starter, which writes,
 besides the posts, a paginated home page, an archive, an about page, RSS and
@@ -133,32 +131,32 @@ layout around them, as the harness has them.
 Where the other tools are faster:
 
 - Hugo is faster than Sheaf at every size, in every kind of build: 0.69 s
-  for 4,000 files, against 2.03 s for Sheaf's warm build.
+  for 4,000 files, against 2.10 s for Sheaf's warm build.
 - Eleventy is faster than a first Sheaf build at every size, than a clean one
-  from 500 files up (at 250 files both take 0.36 s), and than a warm one from
-  1,000 files up. At 250 files a warm Sheaf build takes 0.29 s against
-  Eleventy's 0.36 s, and at 500 files the two are within 0.01 s. At 4,000
-  files Eleventy takes about three quarters of the time of Sheaf's warm
-  build.
-- Astro is faster than a first Sheaf build at 250 files, and the two are
-  within 0.01 s at 500. From 1,000 files up a first Sheaf build is faster, and
-  a clean or warm one is faster at every size.
+  from 500 files up (at 250 files the clean build takes 0.37 s and Eleventy
+  0.38 s), and than a warm one from 1,000 files up. At 250 files a warm Sheaf
+  build takes 0.29 s against Eleventy's 0.38 s, and at 500 files the two are
+  within 0.01 s. At 4,000 files Eleventy takes a little under three quarters
+  of the time of Sheaf's warm build.
 
-A first Sheaf build takes about 1 s even for 250 files, most of it Elm asking
-package.elm-lang.org for news of its packages, as described above. A clean
-build of 250 files takes 0.36 s, of which compiling the site's Elm is less
-than 0.1 s.
+Astro is slower than Sheaf at every size, in every kind of build; the closest
+is a first Sheaf build of 250 files, at 0.81 s against Astro's 0.89 s.
+
+A first Sheaf build takes about 0.8 s even for 250 files, most of it Elm
+asking package.elm-lang.org for news of its packages, as described above. A
+clean build of 250 files takes 0.37 s, of which compiling the site's Elm is
+less than 0.1 s.
 
 ### How the comparison was run
 
 - **Machine.** A MacBook Pro with an Apple M3 Max (12 performance and 4
-  efficiency cores) and 48 GB of memory, running macOS 14.4.1, on battery,
-  in the automatic energy mode.
-- **Date.** 29 November 2026.
-- **Versions.** Sheaf at commit `6274691`, run from source with Bun 1.4.5;
-  Elm 0.19.3, the official universal binary; Node.js 24.22.0, which runs
+  efficiency cores) and 48 GB of memory, running macOS 14.4.1, on mains
+  power, in the automatic energy mode, with the browser closed.
+- **Date.** 30 November 2026.
+- **Versions.** Sheaf at commit `fab5570`, run from source with Bun 1.4.5;
+  Elm 0.19.3, the official universal binary; Node.js 24.22.3, which runs
   Eleventy and Astro through `npx`; Eleventy 3.1.8; Astro 7.4.13 with
-  `@astrojs/mdx` 8.1.6; Hugo 0.170.1, the universal release binary. These
+  `@astrojs/mdx` 8.1.6; Hugo 0.171.0, the universal release binary. These
   were the current releases on the day.
 - **Architectures.** Every tool ran as arm64, with no Rosetta: the shell was
   started with `arch -arm64`, Bun and Node.js are arm64 builds, and Elm and
@@ -170,11 +168,8 @@ than 0.1 s.
   Next.js, which the harness also has, weren't run.
 - **Runs.** Each tool built 250 samples once untimed, to warm the disk
   cache, then made five timed builds at each size in a row. Sheaf's three
-  kinds of build and Eleventy ran in one pass. Hugo, then Astro, were each
-  run again in a pass of their own: in the first pass the time allowed for
-  waiting on the load (below) ran out during Astro's builds and before
-  Hugo's, and the builds after that started at a load of up to 7.6. The
-  tables have only those later runs.
+  kinds of build ran in one pass, then Eleventy, Astro and Hugo each in a
+  pass of its own.
 - **Sheaf's runs.** The site depends on Sheaf's Elm package as if it had been
   published, as a released Sheaf's sites do: before every build, the script
   copies the checkout's package into the `ELM_HOME` the build uses, if the
@@ -190,44 +185,43 @@ than 0.1 s.
 - **Load.** The machine was kept awake with `caffeinate`, and a build during
   which it slept would have been run again; none did. Before each build, the
   script waited for the 1-minute load average to fall below 3, for up to 30
-  minutes in all per pass. The load before each build was between 2.2 and
-  4.1, with a median of 2.7; only two of Astro's builds of 4,000 files started
-  above 3.
+  minutes in all per pass. Every build started below 3: the load before each
+  was between 2.22 and 2.98, with a median of 2.84.
 
 Every run:
 
 | Files | Tool | Every run (seconds) |
 | ---: | --- | --- |
-| 250 | Sheaf, first build | 1.05, 1.13, 1.07, 1.08, 1.04 |
-| 250 | Sheaf, clean build | 0.36, 0.37, 0.36, 0.36, 0.37 |
-| 250 | Sheaf, warm | 0.29, 0.30, 0.29, 0.29, 0.29 |
-| 250 | Eleventy | 0.37, 0.36, 0.36, 0.36, 0.40 |
-| 250 | Astro | 0.84, 0.85, 0.85, 0.84, 0.84 |
-| 250 | Hugo | 0.08, 0.08, 0.12, 0.08, 0.08 |
-| 500 | Sheaf, first build | 1.14, 1.29, 1.10, 1.16, 1.18 |
-| 500 | Sheaf, clean build | 0.51, 0.50, 0.49, 0.49, 0.49 |
-| 500 | Sheaf, warm | 0.41, 0.42, 0.42, 0.42, 0.42 |
-| 500 | Eleventy | 0.43, 0.41, 0.41, 0.41, 0.43 |
-| 500 | Astro | 1.17, 1.15, 1.15, 1.13, 1.13 |
-| 500 | Hugo | 0.12, 0.12, 0.12, 0.12, 0.12 |
-| 1,000 | Sheaf, first build | 1.43, 1.37, 1.46, 1.44, 1.40 |
-| 1,000 | Sheaf, clean build | 0.78, 0.76, 0.77, 0.76, 0.77 |
-| 1,000 | Sheaf, warm | 0.71, 0.69, 0.69, 0.67, 0.68 |
-| 1,000 | Eleventy | 0.54, 0.58, 0.57, 0.55, 0.56 |
-| 1,000 | Astro | 1.83, 1.75, 1.80, 1.77, 1.80 |
-| 1,000 | Hugo | 0.20, 0.20, 0.20, 0.20, 0.19 |
-| 2,000 | Sheaf, first build | 1.97, 1.88, 1.88, 1.86, 2.05 |
-| 2,000 | Sheaf, clean build | 1.25, 1.25, 1.21, 1.24, 1.21 |
-| 2,000 | Sheaf, warm | 1.12, 1.13, 1.14, 1.15, 1.17 |
-| 2,000 | Eleventy | 0.80, 0.82, 0.82, 0.79, 0.82 |
-| 2,000 | Astro | 3.36, 3.23, 3.25, 4.70, 3.38 |
-| 2,000 | Hugo | 0.35, 0.35, 0.35, 0.34, 0.34 |
-| 4,000 | Sheaf, first build | 2.77, 2.79, 2.72, 2.83, 2.86 |
-| 4,000 | Sheaf, clean build | 2.13, 2.12, 2.11, 2.15, 2.15 |
-| 4,000 | Sheaf, warm | 2.03, 2.03, 2.05, 2.05, 2.03 |
-| 4,000 | Eleventy | 1.52, 1.45, 1.51, 1.65, 1.48 |
-| 4,000 | Astro | 7.39, 7.10, 7.75, 7.83, 6.91 |
-| 4,000 | Hugo | 0.67, 0.71, 0.69, 0.74, 0.66 |
+| 250 | Sheaf, first build | 0.77, 1.06, 0.81, 0.77, 0.81 |
+| 250 | Sheaf, clean build | 0.37, 0.38, 0.37, 0.39, 0.37 |
+| 250 | Sheaf, warm | 0.29, 0.29, 0.29, 0.29, 0.29 |
+| 250 | Eleventy | 0.38, 0.38, 0.38, 0.38, 0.38 |
+| 250 | Astro | 0.89, 0.87, 0.88, 0.89, 0.89 |
+| 250 | Hugo | 0.07, 0.07, 0.06, 0.07, 0.07 |
+| 500 | Sheaf, first build | 0.92, 0.91, 0.97, 0.91, 0.90 |
+| 500 | Sheaf, clean build | 0.50, 0.51, 0.49, 0.52, 0.49 |
+| 500 | Sheaf, warm | 0.43, 0.43, 0.42, 0.43, 0.42 |
+| 500 | Eleventy | 0.43, 0.44, 0.44, 0.44, 0.44 |
+| 500 | Astro | 1.26, 1.18, 1.19, 1.17, 1.18 |
+| 500 | Hugo | 0.10, 0.10, 0.10, 0.10, 0.10 |
+| 1,000 | Sheaf, first build | 1.17, 1.18, 1.18, 1.22, 1.19 |
+| 1,000 | Sheaf, clean build | 0.77, 0.78, 0.79, 0.79, 0.79 |
+| 1,000 | Sheaf, warm | 0.70, 0.70, 0.72, 0.74, 0.71 |
+| 1,000 | Eleventy | 0.59, 0.58, 0.58, 0.58, 0.57 |
+| 1,000 | Astro | 1.94, 1.84, 1.85, 1.85, 1.82 |
+| 1,000 | Hugo | 0.17, 0.18, 0.19, 0.19, 0.17 |
+| 2,000 | Sheaf, first build | 1.69, 1.69, 1.63, 1.64, 1.65 |
+| 2,000 | Sheaf, clean build | 1.23, 1.24, 1.25, 1.24, 1.27 |
+| 2,000 | Sheaf, warm | 1.18, 1.16, 1.16, 1.18, 1.19 |
+| 2,000 | Eleventy | 0.84, 0.85, 0.86, 1.02, 0.87 |
+| 2,000 | Astro | 3.63, 3.28, 3.60, 3.52, 3.37 |
+| 2,000 | Hugo | 0.32, 0.32, 0.34, 0.34, 0.32 |
+| 4,000 | Sheaf, first build | 2.59, 2.59, 2.62, 2.67, 2.58 |
+| 4,000 | Sheaf, clean build | 2.16, 2.20, 2.16, 2.13, 2.15 |
+| 4,000 | Sheaf, warm | 2.08, 2.10, 2.19, 2.10, 2.14 |
+| 4,000 | Eleventy | 1.51, 1.46, 1.49, 1.55, 1.52 |
+| 4,000 | Astro | 7.29, 6.67, 6.63, 6.71, 6.69 |
+| 4,000 | Hugo | 0.71, 0.69, 0.67, 0.76, 0.64 |
 
 ### Running it yourself
 
