@@ -89,7 +89,8 @@ no promise until it moves to the released packages. The
 ## How upgrades are announced
 
 - [CHANGELOG.md](https://github.com/IanRamosC/elm-sheaf/blob/main/CHANGELOG.md)
-  lists what was added, changed and fixed in each version of the CLI, in the
+  summarizes the first release by topic, then lists what was added, changed and
+  fixed in each version of the CLI, in the
   [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 - Each CLI version has a
   [GitHub release](https://github.com/IanRamosC/elm-sheaf/releases) with its
