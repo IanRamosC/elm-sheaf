@@ -116,6 +116,9 @@ on npm, so 1.0.0 goes to npm by hand, and the workflow does the rest.
     with `git worktree remove ../elm-sheaf-v1.0.0`.
 11. Start the next version, as in step 6 of
     [Every later release](#every-later-release).
+12. When the maintainer's blog, built with Sheaf, goes live, add it to
+    `docs/content/pages/showcase.md` with its address and source, above "Add
+    your site". Until then the Showcase lists only the documentation website.
 
 From then on `bunx elm-sheaf init my-blog` makes a site that depends on the
 published packages: `elm-sheaf` from npm and `ianramosc/elm-sheaf` from the

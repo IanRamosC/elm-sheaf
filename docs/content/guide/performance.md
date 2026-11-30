@@ -1,7 +1,7 @@
 ---
 title: Performance
 section: About
-order: 1
+order: 2
 description: What Sheaf does on each build, how long builds take, and how those times compare with Eleventy, Astro and Hugo.
 ---
 

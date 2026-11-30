@@ -163,12 +163,17 @@ describe("the documentation", () => {
     expect(guidePages().map((path) => relative(GUIDE, path))).toEqual([
       "api.md",
       "cli.md",
+      "coming-from.md",
       "configuration.md",
       "content.md",
       "deploying.md",
+      "faq.md",
       "getting-started.md",
+      "how-it-works.md",
       "performance.md",
+      "roadmap.md",
       "search.md",
+      "stability.md",
       "static-files-and-images.md",
       "templates.md",
       "troubleshooting.md",
@@ -193,6 +198,7 @@ describe("the documentation", () => {
       );
     expect(inOrder).toEqual([
       ["Start", 1, "Getting started"],
+      ["Start", 2, "Coming from Hugo, Jekyll or Eleventy"],
       ["Guides", 1, "Content"],
       ["Guides", 2, "Templates"],
       ["Guides", 3, "Static files and images"],
@@ -202,7 +208,11 @@ describe("the documentation", () => {
       ["Reference", 2, "CLI reference"],
       ["Reference", 3, "API reference"],
       ["Reference", 4, "Troubleshooting"],
-      ["About", 1, "Performance"],
+      ["Reference", 5, "Stability"],
+      ["About", 1, "How Sheaf works"],
+      ["About", 2, "Performance"],
+      ["About", 3, "Questions and answers"],
+      ["About", 4, "Roadmap"],
     ]);
   });
 

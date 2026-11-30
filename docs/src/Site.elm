@@ -1,13 +1,14 @@
 module Site exposing (site)
 
-{-| The documentation site: the landing page, the guide, the search page and
-the not-found page.
+{-| The documentation site: the landing page, the guide, the search page, the
+showcase and the not-found page.
 -}
 
 import Docs.Guide as Guide
 import Docs.Home as Home
 import Docs.NotFound as NotFound
 import Docs.Search as Search
+import Docs.Showcase as Showcase
 import Sheaf
 import Sheaf.Collection as Collection exposing (Collection)
 import Sheaf.Frontmatter as Frontmatter
@@ -26,6 +27,7 @@ site =
         , routes =
             [ Route.allItems "/" pages Home.view
             , Route.allItems "/search/" pages Search.view
+            , Route.allItems "/showcase/" pages Showcase.view
             , Route.allItems "/guide/" guide Guide.index
             , Route.eachItemIn "/guide/:slug/" guide Guide.page
             , Route.notFound NotFound.view

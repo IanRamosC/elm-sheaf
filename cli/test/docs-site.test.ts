@@ -26,6 +26,7 @@ const SECTIONS = ["Start", "Guides", "Reference", "About"] as const;
 /** Every page of the guide, in the order of its index. */
 const GUIDE = [
   ["getting-started", "Getting started", "Start"],
+  ["coming-from", "Coming from Hugo, Jekyll or Eleventy", "Start"],
   ["content", "Content", "Guides"],
   ["templates", "Templates", "Guides"],
   ["static-files-and-images", "Static files and images", "Guides"],
@@ -35,7 +36,11 @@ const GUIDE = [
   ["cli", "CLI reference", "Reference"],
   ["api", "API reference", "Reference"],
   ["troubleshooting", "Troubleshooting", "Reference"],
+  ["stability", "Stability", "Reference"],
+  ["how-it-works", "How Sheaf works", "About"],
   ["performance", "Performance", "About"],
+  ["faq", "Questions and answers", "About"],
+  ["roadmap", "Roadmap", "About"],
 ] as const;
 
 /**
@@ -108,6 +113,7 @@ describe("the documentation site", () => {
       "guide/index.html",
       ...GUIDE.map(([slug]) => `guide/${slug}/index.html`),
       "search/index.html",
+      "showcase/index.html",
       "404.html",
       "sitemap.xml",
       "robots.txt",
@@ -135,6 +141,7 @@ describe("the documentation site", () => {
       "index.html",
       "guide/index.html",
       ...GUIDE.map(([slug]) => `guide/${slug}/index.html`),
+      "showcase/index.html",
       "404.html",
     ];
     expect(others.filter((page) => read(page).includes("<script"))).toEqual([]);
@@ -250,6 +257,7 @@ describe("the documentation site", () => {
       ["Guide", `href="${BASE}/guide/"`],
       ["Search", `href="${BASE}/search/"`],
       ["API", `href="${BASE}/guide/api/"`],
+      ["Showcase", `href="${BASE}/showcase/"`],
       ["GitHub", `href="${REPOSITORY}"`],
     ]);
   });
@@ -268,6 +276,7 @@ describe("the documentation site", () => {
     const pages: [string, string, boolean][] = [
       ["index.html", "docs/content/pages/index.md", true],
       ["search/index.html", "docs/content/pages/search.md", true],
+      ["showcase/index.html", "docs/content/pages/showcase.md", true],
       ["guide/index.html", "docs/src/Docs/Guide.elm", false],
       ["404.html", "docs/src/Docs/NotFound.elm", false],
       ...GUIDE.map(([slug]): [string, string, boolean] => [
@@ -313,6 +322,26 @@ describe("the documentation site", () => {
     ]) {
       expect(main).toContain(`<a href="${BASE}${path}">${label}</a>`);
     }
+  });
+
+  test("shows this site's source on the Showcase, and how to add a site", () => {
+    const main =
+      /<main [^>]*>(.*?)<\/main>/s.exec(read("showcase/index.html"))?.[1] ?? "";
+    const links = [...main.matchAll(/<a [^>]*href="([^"]*)"/g)].map(
+      ([, href]) => href,
+    );
+    expect(links).toContain(`${REPOSITORY}/blob/main/docs/src/Site.elm`);
+    expect(links).toContain(`${REPOSITORY}/issues/new`);
+    // Until another site is listed, every link stays on this site or in the
+    // repository.
+    expect(
+      links.filter(
+        (href) =>
+          !href?.startsWith("#") &&
+          !href?.startsWith(BASE) &&
+          !href?.startsWith(REPOSITORY),
+      ),
+    ).toEqual([]);
   });
 
   test(

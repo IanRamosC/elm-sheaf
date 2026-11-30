@@ -155,6 +155,7 @@ siteHeader =
                 [ li [] [ a [ siteHref "/guide/" ] [ text "Guide" ] ]
                 , li [] [ a [ siteHref "/search/" ] [ text "Search" ] ]
                 , li [] [ a [ siteHref "/guide/api/" ] [ text "API" ] ]
+                , li [] [ a [ siteHref "/showcase/" ] [ text "Showcase" ] ]
                 , li [] [ a [ href repository ] [ text "GitHub" ] ]
                 ]
             ]
