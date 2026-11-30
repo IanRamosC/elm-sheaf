@@ -85,10 +85,10 @@ on npm, so 1.0.0 goes to npm by hand, and the workflow does the rest.
    - Remove or reword each line that links "Before the first release" or says
      Sheaf isn't published: `cli.md` (at the top and under `--local`),
      `deploying.md` ("Before the packages are published"), `api.md`, `faq.md`
-     ("Is it ready for production?"), `why.md` ("Try it"), `stability.md` and
-     `roadmap.md` ("Publish the packages").
+     ("Is it ready for production?"), `why.md` ("Not 1.0 yet" and "Try it"),
+     `stability.md` and `roadmap.md` ("Publish the packages").
    - Check that nothing is left:
-     `grep -rn "before-the-first-release\|isn't published\|until 1.0" README.md cli/README.md docs/content`
+     `grep -rni "before-the-first-release\|isn't published\|until 1.0" README.md cli/README.md docs/content`
      prints nothing.
 4. Add the version badges to the badge row of `README.md`, with their
    references next to the others:

@@ -56,9 +56,10 @@ serve ([Deploying](deploying.md)).
 ## Is it fast?
 
 Hugo builds the same Markdown faster than Sheaf at every size measured.
-Against Eleventy it depends on the number of pages and on what Sheaf can reuse from the build
-before. [Performance](performance.md) has the measured times against Eleventy,
-Astro and Hugo, how they were taken, and how to take them again.
+Against Eleventy it depends on the number of pages and on what Sheaf can
+reuse from the build before. [Performance](performance.md) has the measured
+times against Eleventy, Astro and Hugo, how they were taken, and how to take
+them again.
 
 ## Where do I ask a question or report a bug?
 
