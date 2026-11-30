@@ -11,9 +11,8 @@ index and a search box next to them, and the search runs in the reader's
 browser. This site's search page is built this way, and the same recipe is
 built and searched in Sheaf's own tests.
 
-Sheaf adds no JavaScript to your pages; you can link your own script files.
-Search is one of those files, linked from one page, so every other page stays
-without JavaScript.
+Search is a script file linked from one page, so every other page stays without
+JavaScript.
 
 ## Install Pagefind
 

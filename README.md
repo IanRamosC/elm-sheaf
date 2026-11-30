@@ -86,8 +86,7 @@ postFrontmatter =
 ## Why Sheaf, and when to choose something else
 
 Sheaf catches a blog's usual mistakes when it builds, gives readers plain
-pages, and starts you with a blog that works. Sheaf adds no JavaScript to your
-pages; you can link your own script files. Writing posts needs no Elm.
+pages, and starts you with a blog that works. Writing posts needs no Elm.
 Another tool may suit you better:
 
 - [elm-pages][elm-pages] for Elm with server-rendered routes, forms or pages

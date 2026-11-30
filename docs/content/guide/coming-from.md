@@ -164,8 +164,7 @@ A missing `id`, or a misspelled component name, is then an error at build
 time, in every post that has it ([Components](templates.md#components)).
 
 Some embeds bring a `<script>`, such as a comment widget or a social media
-post. Sheaf adds no JavaScript to your pages; you can link your own script
-files. Link the script from the layout with `Head.script`, and keep the
+post. Link the script from the layout with `Head.script`, and keep the
 element it fills in the component or the template
 ([Scripts](templates.md#scripts) shows giscus and Plausible). For a one-off
 that isn't worth a component, plain Markdown, such as a link or an image, is

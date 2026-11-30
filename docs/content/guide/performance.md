@@ -111,8 +111,7 @@ output, copies the samples in and times one build. Sheaf's script is
 
 Each time is the median of five runs, in seconds, measured with the shell's
 `time`. Sheaf has three rows, a first, a clean and a warm build, as defined
-[above](#what-a-build-does). The versions, the machine and the date are under
-[How the comparison was run](#how-the-comparison-was-run).
+[above](#what-a-build-does).
 
 | Files | Sheaf, first build | Sheaf, clean build | Sheaf, warm | Eleventy | Astro | Hugo |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -147,48 +146,7 @@ asking package.elm-lang.org for news of its packages, as described above. A
 clean build of 250 files takes 0.37 s, of which compiling the site's Elm is
 less than 0.1 s.
 
-### How the comparison was run
-
-- **Machine.** A MacBook Pro with an Apple M3 Max (12 performance and 4
-  efficiency cores) and 48 GB of memory, running macOS 14.4.1, on mains
-  power, in the automatic energy mode, with the browser closed.
-- **Date.** 30 November 2026.
-- **Versions.** Sheaf at commit `fab5570`, run from source with Bun 1.4.5;
-  Elm 0.19.3, the official universal binary; Node.js 24.22.3, which runs
-  Eleventy and Astro through `npx`; Eleventy 3.1.8; Astro 7.4.13 with
-  `@astrojs/mdx` 8.1.6; Hugo 0.171.0, the universal release binary. These
-  were the current releases on the day.
-- **Architectures.** Every tool ran as arm64, with no Rosetta: the shell was
-  started with `arch -arm64`, Bun and Node.js are arm64 builds, and Elm and
-  Hugo, universal binaries, ran their arm64 halves. Sheaf's script prints
-  which half of Elm ran, and `hugo version` prints `darwin/arm64`.
-- **Harness.** Commit `fbda1c1` of the harness, with its scripts unchanged.
-  Only the versions of Eleventy and Astro in its `package.json` files were
-  raised to the current releases; Hugo isn't pinned by the harness. Gatsby and
-  Next.js, which the harness also has, weren't run.
-- **Runs.** Each tool built 250 samples once untimed, to warm the disk
-  cache, then made five timed builds at each size in a row. Sheaf's three
-  kinds of build ran in one pass, then Eleventy, Astro and Hugo each in a
-  pass of its own.
-- **Sheaf's runs.** The site depends on Sheaf's Elm package as if it had been
-  published, as a released Sheaf's sites do: before every build, the script
-  copies the checkout's package into the `ELM_HOME` the build uses, if the
-  copy there differs. A first build removes `dist/`, `.sheaf/` and
-  `elm-stuff/`. A clean build builds once untimed, removes `dist/` and
-  `.sheaf/`, and times the next build. A warm build builds once untimed,
-  removes `dist/` and times the next build. The samples have only a `title`,
-  and Sheaf's posts need a `date`, so the script adds the same date to each
-  sample as it copies it. The other tools get the samples unchanged.
-- **Caches.** The harness removes the other tools' output, but not the caches
-  they keep outside it, such as Astro's `.astro/` folder, which is why
-  Sheaf's clean build keeps `elm-stuff/`.
-- **Load.** The machine was kept awake with `caffeinate`, and a build during
-  which it slept would have been run again; none did. Before each build, the
-  script waited for the 1-minute load average to fall below 3, for up to 30
-  minutes in all per pass. Every build started below 3: the load before each
-  was between 2.22 and 2.98, with a median of 2.84.
-
-Every run:
+### Every run
 
 | Files | Tool | Every run (seconds) |
 | ---: | --- | --- |
@@ -223,67 +181,6 @@ Every run:
 | 4,000 | Astro | 7.29, 6.67, 6.63, 6.71, 6.69 |
 | 4,000 | Hugo | 0.71, 0.69, 0.67, 0.76, 0.64 |
 
-### Running it yourself
-
-You need Elm 0.19.3, Bun, Node.js, Hugo on your `PATH`, and a clone of this
-repository with `bun install` run in `cli/`. On a Mac with Apple Silicon, run
-everything from a native shell (`arch -arm64 /bin/bash`) with arm64 builds of
-Bun and Node.js, so that no tool runs under Rosetta (see
-[Elm on a Mac with Apple Silicon](troubleshooting.md#elm-on-a-mac-with-apple-silicon)),
-and keep the Mac awake with `caffeinate -i`. Clone the harness, raise the
-versions as this diff does, and install Eleventy and Astro:
-
-```diff
---- a/eleventy/package.json
-+++ b/eleventy/package.json
--    "@11ty/eleventy": "3.0.0-alpha.10"
-+    "@11ty/eleventy": "3.1.8"
---- a/astro-with-mdx/my-astro-site/package.json
-+++ b/astro-with-mdx/my-astro-site/package.json
--    "@astrojs/mdx": "^2.3.1",
--    "astro": "^4.7.1"
-+    "@astrojs/mdx": "^8.1.6",
-+    "astro": "^7.4.13"
-```
-
-```sh
-git clone https://github.com/zachleat/bench-framework-markdown
-cd bench-framework-markdown
-(cd eleventy && npm install)
-(cd astro-with-mdx/my-astro-site && npm install)
-```
-
-Then, from the harness's folder, time each tool at a size:
-
-```sh
-./bench-eleventy.sh 1000
-./bench-astro.sh 1000
-./bench-hugo.sh 1000
-path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000
-path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --clean
-path/to/elm-sheaf/cli/scripts/bench/bench-sheaf.sh 1000 --warm
-```
-
-Sheaf's script creates its site in `sheaf/site` the first time it runs. The
-site depends on the Elm package as if it had been published: before every
-build, the script copies the clone's package into `sheaf/elm-home`, which the
-build uses as `ELM_HOME`, if the copy there differs. It prints which `elm` ran
-and as which architecture.
-Each script prints the `time` of its build and the version of its tool.
-
-To make every run of this page in one pass, run from the harness's folder:
-
-```sh
-caffeinate -i path/to/elm-sheaf/cli/scripts/bench/run-comparison.sh results
-```
-
-Then make the page's tables from `cli/` in this repository:
-
-```sh
-bun scripts/bench/compare-table.ts path/to/bench-framework-markdown/results/results.tsv
-```
-
-The runner appends each build's time and the load average to
-`results/results.tsv`, and each build's output to `results/raw/`; a build that
-fails or prints no time gets no line. Both are in
-[`cli/scripts/bench/`](https://github.com/IanRamosC/elm-sheaf/tree/main/cli/scripts/bench).
+The versions, the machine, how each tool was run and the commands to run the
+comparison again are in the
+[benchmark README](https://github.com/IanRamosC/elm-sheaf/blob/main/cli/scripts/bench/README.md).

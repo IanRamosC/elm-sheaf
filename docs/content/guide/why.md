@@ -113,34 +113,24 @@ compile error, not a 404.
 
 ## Do I need to know Elm?
 
-- **To write posts: no.** A post is Markdown with YAML frontmatter
-  ([Content](content.md)).
-- **To change the colours and fonts: no.** They are in `static/style.css`.
-- **To add a frontmatter field, a component or a kind of page: a little.** A
-  few lines of Elm in `src/`, which [the Elm guide](https://guide.elm-lang.org/)
-  covers, and the compiler's messages say what to change
-  ([How much Elm you need to know](getting-started.md#how-much-elm-you-need-to-know)).
+Not to write posts; [the FAQ](faq.md#do-i-need-to-know-elm) says what takes a
+little Elm.
 
 ## Fast enough, and measured
 
 [Performance](performance.md) has the numbers, how they were taken and how to
 take them again. A 500-post blog builds in 0.63 s when nothing needs
-compiling, 0.69 s clean and 1.18 s from a fresh clone, on Sheaf's own
-benchmark. On a third-party harness, Hugo is faster than Sheaf at every size.
-Eleventy is faster than a first Sheaf build at every size, than a clean one
-from 500 files up, and than a warm one from 1,000 files up; at 500 files it and
-a warm Sheaf build are level. Astro is slower than every kind of Sheaf build
-at every size. Sheaf builds the whole starter in those runs, feeds and archive
-included, and checks every link. Every build re-renders every page: there are
-no incremental builds.
+compiling and 1.18 s from a fresh clone. On a third-party harness Hugo is
+faster than Sheaf at every size, Eleventy is faster at most sizes, and Astro is
+slower at every size. Every build re-renders every page: there are no
+incremental builds.
 
 ## What Sheaf doesn't do, on purpose
 
 - **No raw HTML in Markdown.** It is `RAW HTML`; write a component instead
   ([Components](content.md#components)).
-- **No inline scripts.** Sheaf adds no JavaScript to your pages; you can link
-  your own script files ([Scripts](templates.md#scripts)). A `<script>`
-  element in a template is `INVALID HTML` ([Pages](templates.md#pages)).
+- **No inline scripts.** A `<script>` element in a template is
+  `INVALID HTML` ([Pages](templates.md#pages)); link a script file instead.
 - **No server rendering, API or CMS data, or data files.** Content is
   Markdown in `content/` ([Collections](content.md#collections)), and the
   output is static files.
