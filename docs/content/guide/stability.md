@@ -20,9 +20,10 @@ Sheaf is released as two packages, each with its own version
   with. Elm itself chooses this package's version numbers from the changes to
   its API, with `elm bump`.
 
-A version of the CLI works with one major version of the Elm package. A site
-whose `elm.json` asks for another major is `UNSUPPORTED SHEAF VERSION`, and the
-changelog says when a new CLI needs a new major of the Elm package.
+The CLI and the Elm package work together, and a release of the CLI may need
+a matching, newer release of the Elm package. The changelog says when it does,
+so upgrade the two together. A site whose `elm.json` asks for another major of
+the Elm package than the CLI's is `UNSUPPORTED SHEAF VERSION`.
 
 ## What is breaking
 
@@ -49,7 +50,12 @@ These can change in any release:
 - what `--timings` reports, and how long a build takes;
 - the contents of `.sheaf/`, which a build can always write again;
 - the JSON protocol between the CLI and the Elm package, which templates never
-  see ([How Sheaf works](how-it-works.md#the-protocol)).
+  see ([How Sheaf works](how-it-works.md#the-protocol)). When it changes, the
+  CLI needs the matching release of the Elm package, and the changelog says
+  so.
+
+Other changes, such as a new check or a higher minimum Bun or Elm version, are
+decided case by case and called out in the changelog.
 
 ## Before 1.0
 

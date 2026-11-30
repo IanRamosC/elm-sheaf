@@ -43,7 +43,8 @@ promises, and the [Roadmap](roadmap.md) what is left before it.
 
 This site is built with Sheaf, from
 [`docs/src/Site.elm`](https://github.com/IanRamosC/elm-sheaf/blob/main/docs/src/Site.elm),
-and CI builds it and checks its HTML, links and accessibility on every push to
+and [CI](https://github.com/IanRamosC/elm-sheaf/blob/main/.github/workflows/ci.yml)
+builds it and checks its HTML, links and accessibility on every push to
 `main` and every pull request. The [Showcase](https://ianramosc.github.io/elm-sheaf/showcase/)
 lists the sites built with Sheaf.
 

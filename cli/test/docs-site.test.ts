@@ -328,7 +328,7 @@ describe("the documentation site", () => {
     const main =
       /<main [^>]*>(.*?)<\/main>/s.exec(read("showcase/index.html"))?.[1] ?? "";
     const links = [...main.matchAll(/<a [^>]*href="([^"]*)"/g)].map(
-      ([, href]) => href,
+      ([, href]) => href ?? "",
     );
     expect(links).toContain(`${REPOSITORY}/blob/main/docs/src/Site.elm`);
     expect(links).toContain(`${REPOSITORY}/issues/new`);
@@ -337,9 +337,9 @@ describe("the documentation site", () => {
     expect(
       links.filter(
         (href) =>
-          !href?.startsWith("#") &&
-          !href?.startsWith(BASE) &&
-          !href?.startsWith(REPOSITORY),
+          !href.startsWith("#") &&
+          !href.startsWith(BASE) &&
+          !href.startsWith(REPOSITORY),
       ),
     ).toEqual([]);
   });

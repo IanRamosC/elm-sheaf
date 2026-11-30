@@ -71,8 +71,8 @@ refuses a request of another version. The types are in
 [`cli/src/elm/protocol.ts`](https://github.com/IanRamosC/elm-sheaf/blob/main/cli/src/elm/protocol.ts)
 on the host's side and
 [`src/Sheaf/Internal/Protocol.elm`](https://github.com/IanRamosC/elm-sheaf/blob/main/src/Sheaf/Internal/Protocol.elm)
-on Elm's. The protocol isn't public: it changes when Sheaf needs it to, and
-templates never see it.
+on Elm's. The protocol isn't public: it changes when Sheaf needs it to, with a
+matching release of the CLI and the Elm package, and templates never see it.
 
 ## Where the time goes
 

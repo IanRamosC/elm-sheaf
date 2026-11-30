@@ -25,7 +25,7 @@ once, with its file and line, so an import is a list to work through.
 | Hugo [sections](https://gohugo.io/content-management/sections/) and `_index.md`, Jekyll [collections](https://jekyllrb.com/docs/collections/), Eleventy [collections](https://www.11ty.dev/docs/collections/) | [Collections](content.md#collections): each folder in `content/` is one |
 | Hugo [`aliases`](https://gohugo.io/content-management/urls/#aliases), Jekyll's [`redirect_from`](https://github.com/jekyll/jekyll-redirect-from) plugin | [`aliases`](content.md#old-urls) |
 | Permalinks ([Hugo](https://gohugo.io/configuration/permalinks/), [Jekyll](https://jekyllrb.com/docs/permalinks/), [Eleventy](https://www.11ty.dev/docs/permalinks/)) | [Route patterns](templates.md#routes), such as `/posts/:slug/` |
-| Layouts and templates in Go templates, Liquid or Nunjucks | Elm functions from a document to a page ([Templates](templates.md)) |
+| Layouts and templates in [Go templates](https://gohugo.io/templates/introduction/), [Liquid](https://jekyllrb.com/docs/liquid/) or [Nunjucks](https://www.11ty.dev/docs/languages/) | Elm functions from a document to a page ([Templates](templates.md)) |
 
 A few differences matter when you copy files across:
 
@@ -36,9 +36,11 @@ A few differences matter when you copy files across:
   `draft` and `aliases` mean the same. Jekyll's `published: false` becomes
   `draft: true`, and its `redirect_from` becomes `aliases`. An alias in Sheaf
   is a path from the site's root, starting with `/`.
-- **A file name's date counts.** Jekyll's `2026-11-23-hello-world.md` names
-  work as they are: the date comes from the prefix and the slug is
-  `hello-world` ([Slugs](content.md#slugs)). Hugo's page bundles, a folder
+- **A file name's date counts.** Jekyll's
+  [post names](https://jekyllrb.com/docs/posts/), such as
+  `2026-11-23-hello-world.md`, work as they are: the date comes from the
+  prefix and the slug is `hello-world` ([Slugs](content.md#slugs)). Hugo's
+  [page bundles](https://gohugo.io/content-management/page-bundles/), a folder
   with an `index.md` and its images, are Sheaf's folder form.
 - **Collections are folders, not tags.** An Eleventy post usually has
   `tags: post` to put it in the posts collection. In Sheaf the folder
