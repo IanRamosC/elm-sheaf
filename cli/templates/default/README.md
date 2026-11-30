@@ -7,12 +7,12 @@ Markdown, templates in Elm, and plain HTML and CSS as the result.
 
 ```sh
 bun install          # once, after cloning
-bunx sheaf dev       # serve the site with drafts, rebuilding as you save
-bunx sheaf build     # write the published site to dist/
-bunx sheaf check     # check everything without writing the site
+bun run dev        # serve the site with drafts, rebuilding as you save
+bun run build      # write the published site to dist/
+bun run check      # check everything without writing the site
 ```
 
-With the standalone `sheaf` binary, skip `bun install` and leave out `bunx`:
+With the standalone `sheaf` binary, skip `bun install` and run `sheaf` directly:
 `sheaf dev`, `sheaf build` and `sheaf check`. The binary uses the Elm 0.19.3
 on your `PATH`.
 
@@ -33,11 +33,13 @@ on your `PATH`.
 
 In the repository's Settings → Pages, choose "GitHub Actions" as the source,
 then push to `main`. The workflow in `.github/workflows/deploy.yml` builds the
-site with the address GitHub gives it, so `siteUrl` needn't match.
+site with the address GitHub gives it, so `siteUrl` needn't match. (A site made
+with `sheaf init --local` has no workflow, because it can't install the
+unpublished packages on a host.)
 
 ### Netlify and Cloudflare Pages
 
-Use the build command `bunx sheaf build --site-url <your URL>` and the output
+Use the build command `bun sheaf build --site-url <your URL>` and the output
 directory `dist`.
 
 ## Licence

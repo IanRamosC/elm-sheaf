@@ -27,7 +27,7 @@ export function nextSteps(
 ): string[] {
   const cd =
     resolve(cwd, folder) === resolve(cwd) ? [] : [`cd ${shellQuoted(folder)}`];
-  if (runtime === "bun") return [...cd, "bun install", "bunx sheaf dev"];
+  if (runtime === "bun") return [...cd, "bun install", "bun run dev"];
   return [
     `Install Elm 0.19.3 (npm install -g elm@${ELM_NPM_VERSION}, or from https://github.com/elm/compiler/releases) if it isn't on your PATH.`,
     ...cd,

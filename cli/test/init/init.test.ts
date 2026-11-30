@@ -68,6 +68,9 @@ describe("initSite", () => {
     expect(existsSync(join(folder, ".gitignore"))).toBe(true);
     expect(existsSync(join(folder, "gitignore"))).toBe(false);
     expect(existsSync(join(folder, ".github/workflows/deploy.yml"))).toBe(true);
+    expect(
+      JSON.parse(readFileSync(join(folder, "package.json"), "utf8")).scripts,
+    ).toEqual({ dev: "sheaf dev", build: "sheaf build", check: "sheaf check" });
     expect(existsSync(join(folder, "elm.json"))).toBe(true);
     expect(existsSync(join(folder, "package.json"))).toBe(true);
     const welcome = readFileSync(
@@ -115,5 +118,9 @@ describe("initSite", () => {
     expect(elm["source-directories"]).toContain(`${repo}/src`);
     const npm = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
     expect(npm.dependencies["elm-sheaf"]).toBe(`file:${repo}/cli`);
+    expect(existsSync(join(folder, ".github/workflows/deploy.yml"))).toBe(
+      false,
+    );
+    expect(existsSync(join(folder, ".github/workflows"))).toBe(false);
   });
 });

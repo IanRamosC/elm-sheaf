@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import packageJson from "../../package.json";
 import { build } from "../build";
-import { initSite } from "../init/init";
+import { DEPLOY_WORKFLOW, initSite } from "../init/init";
 import { createTimings, formatTimings } from "../timings";
 import { runDev } from "./dev";
 import { nextSteps, runtimeOf } from "./next-steps";
@@ -171,6 +171,9 @@ function usageError(): number {
   return 2;
 }
 
+const GUIDE_URL =
+  "https://ianramosc.github.io/elm-sheaf/guide/getting-started/";
+
 async function runInit(
   folder: string,
   local: string | undefined,
@@ -188,10 +191,17 @@ async function runInit(
   }
 
   write(paint("green", `Created a site in ${folder}`, colour));
+  if (local !== undefined) {
+    write(
+      `Left out ${DEPLOY_WORKFLOW}: a site made with --local can't build on a host until the packages are published.`,
+    );
+  }
   write("\nNext steps:");
   for (const step of nextSteps(folder, process.cwd(), runtimeOf(Bun.main))) {
     write(`  ${step}`);
   }
+  write("Edit content/posts/welcome.md, then read the guide:");
+  write(`  ${GUIDE_URL}`);
   return 0;
 }
 

@@ -44,6 +44,15 @@ describe("packageJson", () => {
     expect(json.dependencies["elm-sheaf"]).toBe("^0.1.0");
   });
 
+  test("has the three scripts that run the site's own sheaf", () => {
+    const json = JSON.parse(packageJson(undefined, "0.1.0"));
+    expect(json.scripts).toEqual({
+      dev: "sheaf dev",
+      build: "sheaf build",
+      check: "sheaf check",
+    });
+  });
+
   test("trusts elm so that bun runs the postinstall that downloads it", () => {
     const json = JSON.parse(packageJson(undefined, "0.1.0"));
     expect(json.trustedDependencies).toEqual(["elm"]);

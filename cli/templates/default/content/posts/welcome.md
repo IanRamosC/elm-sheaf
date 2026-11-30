@@ -23,7 +23,7 @@ follows this paragraph, and links to the rest.
 4. Change the colours at the top of `static/style.css`, if you like.
 
 :::callout{kind=note}
-`bunx sheaf dev` rebuilds the site and reloads the browser whenever you save.
+`bun run dev` rebuilds the site and reloads the browser whenever you save.
 :::
 
 ## Code

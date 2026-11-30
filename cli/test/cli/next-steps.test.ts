@@ -11,7 +11,7 @@ describe("nextSteps", () => {
     expect(nextSteps("my site", cwd, "bun")).toEqual([
       "cd 'my site'",
       "bun install",
-      "bunx sheaf dev",
+      "bun run dev",
     ]);
   });
 
@@ -24,10 +24,7 @@ describe("nextSteps", () => {
   });
 
   test("has no cd when the site is the current folder", () => {
-    expect(nextSteps(".", cwd, "bun")).toEqual([
-      "bun install",
-      "bunx sheaf dev",
-    ]);
+    expect(nextSteps(".", cwd, "bun")).toEqual(["bun install", "bun run dev"]);
     expect(nextSteps(cwd, cwd, "binary")).toEqual([INSTALL_ELM, "sheaf dev"]);
   });
 

@@ -353,7 +353,13 @@ describe("sheaf", () => {
     });
     expect(existsSync(join(folder, "sheaf.json"))).toBe(true);
     expect(stdout).toContain("bun install");
-    expect(stdout).toContain("bunx sheaf dev");
+    expect(stdout).toContain("bun run dev");
+    expect(stdout.trimEnd().split("\n").slice(-2)).toEqual([
+      "Edit content/posts/welcome.md, then read the guide:",
+      "  https://ianramosc.github.io/elm-sheaf/guide/getting-started/",
+    ]);
+    expect(stdout).not.toContain("Left out");
+    expect(existsSync(join(folder, ".github/workflows/deploy.yml"))).toBe(true);
     expect(stdout).not.toContain("cd ");
   });
 
@@ -382,12 +388,20 @@ describe("sheaf", () => {
       const built = await sheaf(["build"], site);
 
       expect(created.exitCode).toBe(0);
-      expect(created.stdout.trimEnd().split("\n").slice(-4)).toEqual([
+      expect(created.stdout).toContain(
+        "Left out .github/workflows/deploy.yml: a site made with --local can't build on a host until the packages are published.",
+      );
+      expect(created.stdout.trimEnd().split("\n").slice(-6)).toEqual([
         "Next steps:",
         `  cd '${site}'`,
         "  bun install",
-        "  bunx sheaf dev",
+        "  bun run dev",
+        "Edit content/posts/welcome.md, then read the guide:",
+        "  https://ianramosc.github.io/elm-sheaf/guide/getting-started/",
       ]);
+      expect(existsSync(join(site, ".github/workflows/deploy.yml"))).toBe(
+        false,
+      );
       expect(built.stdout).toContain("Built");
       expect(built.exitCode).toBe(0);
       expect(existsSync(join(site, "dist/index.html"))).toBe(true);

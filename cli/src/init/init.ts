@@ -7,6 +7,9 @@ import { err, ok, type Result } from "../result";
 import { elmJson, packageJson } from "./project-files";
 import { STARTER } from "./starter.generated";
 
+/** Left out of a `--local` site: it would install packages that aren't published yet. */
+export const DEPLOY_WORKFLOW = ".github/workflows/deploy.yml";
+
 const WELCOME_POST = "content/posts/welcome.md";
 
 type InitOptions = {
@@ -45,6 +48,7 @@ export async function initSite(
 
   await mkdir(target, { recursive: true });
   for (const [path, text] of STARTER) {
+    if (localRepository !== undefined && path === DEPLOY_WORKFLOW) continue;
     // npm drops files named `.gitignore` from packages, so the starter stores it without the dot.
     const file = join(target, path === "gitignore" ? ".gitignore" : path);
     await mkdir(dirname(file), { recursive: true });

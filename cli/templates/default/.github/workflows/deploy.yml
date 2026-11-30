@@ -27,7 +27,7 @@ jobs:
       - run: bun install
       - uses: actions/configure-pages@v6
         id: pages
-      - run: bunx sheaf build --site-url "${{ steps.pages.outputs.base_url }}/"
+      - run: bun sheaf build --site-url "${{ steps.pages.outputs.base_url }}/"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

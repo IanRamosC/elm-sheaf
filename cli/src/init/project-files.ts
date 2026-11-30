@@ -50,6 +50,7 @@ export function packageJson(
           : `file:${forwardSlashes(local)}/cli`,
       elm: ELM_NPM_VERSION,
     },
+    scripts: { dev: "sheaf dev", build: "sheaf build", check: "sheaf check" },
     trustedDependencies: ["elm"],
   });
 }

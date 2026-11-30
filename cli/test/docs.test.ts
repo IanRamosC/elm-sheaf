@@ -90,7 +90,7 @@ function titlesInDocs(text: string): Set<string> {
   return new Set([...text.matchAll(backticked)].map((match) => match[1] ?? ""));
 }
 
-/** `sheaf build`, `bunx sheaf dev`, `bunx elm-sheaf init`, or `…/cli/src/index.ts check` from a clone. */
+/** `sheaf build`, `bun sheaf build`, `bunx elm-sheaf init`, or `…/cli/src/index.ts check` from a clone. */
 const COMMAND =
   /(?:\bbunx (?:elm-)?sheaf|(?<![\w./-])sheaf|\bindex\.ts) (build|check|dev|init)\b/g;
 const OPTION = /(?<![\w-])--[a-z][a-z-]*/g;
