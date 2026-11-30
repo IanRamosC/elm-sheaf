@@ -1461,6 +1461,24 @@ describe("the Elm compile cache", () => {
 describe("one report per build", () => {
   const POST = "content/posts/2026-11-23-hello-world.md";
 
+  /** Gives the minimal site's post template the `head` tags and a link with `attributes`. */
+  function withTemplateHead(root: string, head: string, attributes: string) {
+    const site = join(root, "src/Site.elm");
+    writeFileSync(
+      site,
+      readFileSync(site, "utf8")
+        .replace(
+          "import Sheaf.Route as Route",
+          "import Sheaf.Head as Head\nimport Sheaf.Html as Html\nimport Sheaf.Html.Attributes as Attributes\nimport Sheaf.Route as Route",
+        )
+        .replace("head = []", `head = [ ${head} ]`)
+        .replace(
+          "body = post.body",
+          `body = Html.a ${attributes} [ Html.text "x" ] :: post.body`,
+        ),
+    );
+  }
+
   /** The minimal site with its one post written as `frontmatter` and `body`. */
   function minimalWith(body: string, frontmatter = "title: Hello") {
     const root = copyFixture("minimal");
@@ -1535,23 +1553,33 @@ describe("one report per build", () => {
     async () => {
       const root = copyFixture("minimal");
       symlinkSync("missing.css", join(root, "static/broken.css"));
-      const site = join(root, "src/Site.elm");
-      writeFileSync(
-        site,
-        readFileSync(site, "utf8")
-          .replace(
-            "import Sheaf.Route as Route",
-            "import Sheaf.Html as Html\nimport Sheaf.Html.Attributes as Attributes\nimport Sheaf.Route as Route",
-          )
-          .replace(
-            "body = post.body",
-            'body = Html.a [ Attributes.siteHref "/broken.css" ] [ Html.text "x" ] :: post.body',
-          ),
+      symlinkSync("missing.js", join(root, "static/broken.js"));
+      withTemplateHead(
+        root,
+        'Head.stylesheet "/broken.css", Head.script { src = "/broken.js", loading = Head.Defer, crossOrigin = Nothing, data = [] }',
+        '[ Attributes.siteHref "/broken.css" ]',
       );
 
       const result = await build(root, options(root));
 
-      expect(titlesOf(result)).toEqual(["BROKEN SYMLINK"]);
+      expect(titlesOf(result)).toEqual(["BROKEN SYMLINK", "BROKEN SYMLINK"]);
+    },
+    SLOW,
+  );
+
+  test(
+    "does not report a link into a static folder left out for leaving the site",
+    async () => {
+      const outside = copyFixture("minimal");
+      mkdirSync(join(outside, "fonts"));
+      writeFileSync(join(outside, "fonts/a.woff2"), "font");
+      const root = copyFixture("minimal");
+      symlinkSync(join(outside, "fonts"), join(root, "static/fonts"));
+      withTemplateHead(root, "", '[ Attributes.siteHref "/fonts/a.woff2" ]');
+
+      const result = await build(root, options(root));
+
+      expect(titlesOf(result)).toEqual(["SYMLINK OUTSIDE SITE"]);
     },
     SLOW,
   );

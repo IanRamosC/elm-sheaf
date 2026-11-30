@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fingerprintedCopies, hashedPath } from "../../src/emit/fingerprint";
+import {
+  fingerprintedCopies,
+  hashedPath,
+  standIns,
+} from "../../src/emit/fingerprint";
 import type { OutputFile } from "../../src/emit/write";
 
 const bytes = new TextEncoder().encode("body { margin: 0 }");
@@ -85,5 +89,17 @@ describe("fingerprintedCopies", () => {
       `js/search.${digest}.mjs`,
       `Up.${digest}.JS`,
     ]);
+  });
+});
+
+describe("standIns", () => {
+  test("lets each stylesheet and script left out stand for itself", () => {
+    expect(standIns(["css/a.css", "app.mjs", "b.JS", "logo.png"])).toEqual({
+      stylesheets: [{ path: "css/a.css", hashed: "css/a.css" }],
+      scripts: [
+        { path: "app.mjs", hashed: "app.mjs" },
+        { path: "b.JS", hashed: "b.JS" },
+      ],
+    });
   });
 });

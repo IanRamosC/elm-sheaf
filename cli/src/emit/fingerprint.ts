@@ -44,16 +44,32 @@ export async function fingerprintedCopies(
   const copies: OutputFile[] = [];
   for (const file of staticFiles) {
     if (file.kind !== "copy") continue;
-    const extension = extname(file.path).toLowerCase();
-    const kind = STYLESHEET_EXTENSIONS.has(extension)
-      ? fingerprints.stylesheets
-      : SCRIPT_EXTENSIONS.has(extension)
-        ? fingerprints.scripts
-        : undefined;
+    const kind = kindOf(file.path);
     if (kind === undefined) continue;
     const hashed = hashedPath(file.path, await readFile(file.source));
-    kind.push({ path: file.path, hashed });
+    fingerprints[kind].push({ path: file.path, hashed });
     copies.push({ kind: "copy", path: hashed, source: file.source });
   }
   return { ...fingerprints, copies };
+}
+
+/**
+ * The stylesheets and scripts among the paths of `static/` left out for a
+ * problem already reported, each standing for itself, so a page that links
+ * one is not reported again.
+ */
+export function standIns(paths: string[]): Fingerprints {
+  const fingerprints: Fingerprints = { stylesheets: [], scripts: [] };
+  for (const path of paths) {
+    const kind = kindOf(path);
+    if (kind !== undefined) fingerprints[kind].push({ path, hashed: path });
+  }
+  return fingerprints;
+}
+
+function kindOf(path: string): keyof Fingerprints | undefined {
+  const extension = extname(path).toLowerCase();
+  if (STYLESHEET_EXTENSIONS.has(extension)) return "stylesheets";
+  if (SCRIPT_EXTENSIONS.has(extension)) return "scripts";
+  return undefined;
 }

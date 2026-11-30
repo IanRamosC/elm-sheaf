@@ -29,7 +29,7 @@ import {
 import { runElm } from "./elm/run";
 import { staticClashes } from "./emit/clashes";
 import { atomFeed, rssFeed } from "./emit/feeds";
-import { fingerprintedCopies } from "./emit/fingerprint";
+import { fingerprintedCopies, standIns } from "./emit/fingerprint";
 import { providesRobots, robotsTxt } from "./emit/robots";
 import { sitemapXml } from "./emit/sitemap";
 import { listStaticFiles } from "./emit/static";
@@ -159,6 +159,8 @@ export async function build(
     staticFiles.value.files,
   );
   const staticOutputs = [...staticFiles.value.files, ...copies];
+  const { leftOut } = staticFiles.value;
+  const leftOutFingerprints = standIns(leftOut);
   timings?.step("Images and static files");
 
   // Elm's errors are reported with the ones above, but render needs it.
@@ -180,18 +182,27 @@ export async function build(
     collections,
     imaged.value.documents,
     slugTable(documents.value),
-    fingerprints,
+    // A static entry left out for a bad symlink counts as written, and
+    // nothing under it is checked, since its problem is already reported.
     {
-      // robots.txt is always written: the site's own, a route's or the
-      // default. A static file left out for a bad symlink counts as written,
-      // since its problem is already reported.
+      stylesheets: [
+        ...fingerprints.stylesheets,
+        ...leftOutFingerprints.stylesheets,
+      ],
+      scripts: [...fingerprints.scripts, ...leftOutFingerprints.scripts],
+    },
+    {
+      // robots.txt is always written: the site's own, a route's or the default.
       files: [
         ...[...staticOutputs, ...images, robotsFile(config.value)].map(
           ({ path }) => path,
         ),
-        ...staticFiles.value.leftOut,
+        ...leftOut,
       ],
-      uncheckedPaths: config.value.uncheckedPaths,
+      uncheckedPaths: [
+        ...config.value.uncheckedPaths,
+        ...leftOut.map((path) => `/${path}/`),
+      ],
     },
   );
   const ran = await runElm(
