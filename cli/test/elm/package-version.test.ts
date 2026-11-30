@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { checkElmPackage } from "../../src/elm/package-version";
+import {
+  checkElmPackage,
+  isSupported,
+  OLDEST_ELM_PACKAGE,
+} from "../../src/elm/package-version";
 import { elmJson as initElmJson } from "../../src/init/project-files";
 
 function elmJson(
@@ -28,9 +32,32 @@ function titles(result: ReturnType<typeof checkElmPackage>): string[] {
   return result.ok ? [] : result.error.map(({ title }) => title);
 }
 
+describe("isSupported", () => {
+  test.each([
+    ["1.0.0", "1.1.0", false],
+    ["1.1.0", "1.1.0", true],
+    ["1.1.3", "1.1.0", true],
+    ["1.10.0", "1.9.0", true],
+    ["2.0.0", "1.1.0", false],
+    ["1.0", "1.0.0", false],
+    ["abc", "1.0.0", false],
+  ])("%s with the oldest %s is %p", (version, oldest, expected) => {
+    expect(isSupported(version, oldest)).toBe(expected);
+  });
+});
+
 describe("checkElmPackage", () => {
   test.each(["1.0.0", "1.4.2", "1.10.0"])("accepts version %s", (version) => {
-    expect(checkElmPackage(elmJson(version), noLocal).ok).toBe(true);
+    expect(checkElmPackage(elmJson(version), noLocal)).toEqual({
+      ok: true,
+      value: { kind: "published", version },
+    });
+  });
+
+  test("starts the range at the oldest package that speaks the protocol", () => {
+    const result = checkElmPackage(elmJson("2.0.0"), noLocal);
+    const [diagnostic] = result.ok ? [] : result.error;
+    expect(diagnostic?.message).toContain(`${OLDEST_ELM_PACKAGE} <= v < 2.0.0`);
   });
 
   test.each(["2.0.0", "1.0", "abc", "0.9.9"])(
@@ -44,6 +71,13 @@ describe("checkElmPackage", () => {
       expect(diagnostic?.hint).toContain(version);
     },
   );
+
+  test("names the clone as local, without a version", () => {
+    expect(checkElmPackage(elmJson(undefined), () => true)).toEqual({
+      ok: true,
+      value: { kind: "local" },
+    });
+  });
 
   // Keeps the version init writes inside the range the CLI supports.
   test("accepts the elm.json init writes", () => {

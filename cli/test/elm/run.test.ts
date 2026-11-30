@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import packageJson from "../../package.json";
 import { parseConfig } from "../../src/config/config";
 import { listContentFiles } from "../../src/content/files";
 import { loadContent, readContentFiles } from "../../src/content/load";
@@ -18,6 +19,7 @@ import { renderDiagnostic } from "../../src/diagnostics/render";
 import { compileElm, type Elm, findElm } from "../../src/elm/compile";
 import { generateElm } from "../../src/elm/generate";
 import { assignValueNames } from "../../src/elm/names";
+import type { ElmPackage } from "../../src/elm/package-version";
 import {
   encodeRequest,
   type ParsedDocument,
@@ -67,7 +69,12 @@ const emptyResponse: Response = {
 };
 
 /** The same response as source for the fake workers, which are JavaScript text. */
-const emptyResponseJs = JSON.stringify(emptyResponse);
+const emptyResponseJs = JSON.stringify({
+  protocolVersion: PROTOCOL_VERSION,
+  ...emptyResponse,
+});
+
+const published: ElmPackage = { kind: "published", version: "1.0.0" };
 
 const emptyRequest: Request = {
   protocolVersion: PROTOCOL_VERSION,
@@ -101,6 +108,30 @@ function respondingWorker(body: string): string {
   })(this);`;
 }
 
+/** A worker that answers any request with `response`, written as JavaScript. */
+function workerAnswering(response: string): string {
+  return `(function (scope) {
+    scope.Elm = {
+      SheafMain: {
+        init: function () {
+          var subscriber;
+          return {
+            ports: {
+              sheafResponse: { subscribe: function (callback) { subscriber = callback; } },
+              sheafRequest: { send: function () { subscriber(${response}); } },
+            },
+          };
+        },
+      },
+    };
+  })(this);`;
+}
+
+function mismatch(protocolVersion: number | undefined, elmPackage: ElmPackage) {
+  const response = JSON.stringify({ ...emptyResponse, protocolVersion });
+  return runElm(workerAnswering(response), emptyRequest, () => {}, elmPackage);
+}
+
 describe("runElm", () => {
   test("collects console output and still responds", async () => {
     const code = `(function (scope) {
@@ -123,7 +154,12 @@ describe("runElm", () => {
 
     const lines: string[] = [];
 
-    const result = await runElm(code, emptyRequest, (line) => lines.push(line));
+    const result = await runElm(
+      code,
+      emptyRequest,
+      (line) => lines.push(line),
+      published,
+    );
 
     expect(result).toEqual({ ok: true, value: emptyResponse });
     expect(lines).toEqual(["warn: Compiled in DEV mode.", "starting"]);
@@ -153,7 +189,7 @@ describe("runElm", () => {
     const hostSetTimeout = spyOn(globalThis, "setTimeout");
 
     try {
-      await runElm(code, emptyRequest, () => {});
+      await runElm(code, emptyRequest, () => {}, published);
 
       const delays = hostSetTimeout.mock.calls.map(([, delay]) => delay);
       expect(delays).not.toContain(AFTER_RESPONSE_DELAY_MS);
@@ -167,7 +203,7 @@ describe("runElm", () => {
       "setTimeout(function () {}, 0); clearTimeout(0);",
     );
 
-    const result = await runElm(code, emptyRequest, () => {});
+    const result = await runElm(code, emptyRequest, () => {}, published);
 
     expect(result.ok).toBe(true);
   });
@@ -188,7 +224,7 @@ describe("runElm", () => {
       };
     })(this);`;
 
-    const result = await runElm(code, emptyRequest, () => {});
+    const result = await runElm(code, emptyRequest, () => {}, published);
 
     expect(result).toEqual({
       ok: false,
@@ -225,7 +261,7 @@ describe("runElm", () => {
       };
     })(this);`;
 
-    const result = await runElm(code, emptyRequest, () => {});
+    const result = await runElm(code, emptyRequest, () => {}, published);
 
     expect(result.ok).toBe(false);
     if (result.ok) return;
@@ -255,7 +291,7 @@ describe("runElm", () => {
       };
     })(this);`;
     const script = `import { runElm } from ${JSON.stringify(join(import.meta.dir, "../../src/elm/run"))};
-      await runElm(${JSON.stringify(code)}, ${JSON.stringify(emptyRequest)});`;
+      await runElm(${JSON.stringify(code)}, ${JSON.stringify(emptyRequest)}, () => {}, ${JSON.stringify(published)});`;
     const started = Date.now();
 
     const child = Bun.spawn([process.execPath, "-e", script]);
@@ -265,6 +301,53 @@ describe("runElm", () => {
     // A leftover timer would hold the process open until it fired, 30 s later.
     expect(Date.now() - started).toBeLessThan(10_000);
   }, 40_000);
+
+  test("asks for a newer CLI when the worker speaks a newer protocol", async () => {
+    const result = await mismatch(PROTOCOL_VERSION + 1, published);
+
+    if (result.ok) throw new Error("expected a version mismatch");
+    const [diagnostic] = result.error;
+    expect(result.error.map(({ title }) => title)).toEqual([
+      "UNSUPPORTED SHEAF VERSION",
+    ]);
+    expect(diagnostic?.message).toContain(`elm-sheaf ${packageJson.version}`);
+    expect(diagnostic?.hint).toContain("newer elm-sheaf CLI");
+    expect(diagnostic?.hint).toContain(
+      "https://ianramosc.github.io/elm-sheaf/guide/getting-started/",
+    );
+  });
+
+  test.each([
+    ["an older", PROTOCOL_VERSION - 2],
+    ["no", undefined],
+  ])(
+    "names the Elm package to upgrade when the worker speaks %s protocol",
+    async (_, version) => {
+      const result = await mismatch(version, published);
+
+      if (result.ok) throw new Error("expected a version mismatch");
+      const [diagnostic] = result.error;
+      expect(result.error.map(({ title }) => title)).toEqual([
+        "UNSUPPORTED SHEAF VERSION",
+      ]);
+      expect(diagnostic?.message).toContain("ianramosc/elm-sheaf 1.0.0");
+      expect(diagnostic?.message).toContain(`elm-sheaf ${packageJson.version}`);
+      expect(diagnostic?.hint).toContain(
+        "newer version of ianramosc/elm-sheaf",
+      );
+      expect(diagnostic?.hint).toContain("elm.json");
+    },
+  );
+
+  test("asks for an update of the clone when the Elm package is a local one", async () => {
+    const result = await mismatch(PROTOCOL_VERSION - 1, { kind: "local" });
+
+    if (result.ok) throw new Error("expected a version mismatch");
+    const [diagnostic] = result.error;
+    expect(diagnostic?.message).toContain(`elm-sheaf ${packageJson.version}`);
+    expect(diagnostic?.hint).toContain("Update your clone of elm-sheaf");
+    expect(diagnostic?.hint).not.toMatch(/\d+\.\d+\.\d+/);
+  });
 
   test("treats a response that is not in the protocol as a bug", async () => {
     const code = `(function (scope) {
@@ -283,9 +366,9 @@ describe("runElm", () => {
       };
     })(this);`;
 
-    await expect(runElm(code, emptyRequest, () => {})).rejects.toThrow(
-      "pages must be a list",
-    );
+    await expect(
+      runElm(code, emptyRequest, () => {}, published),
+    ).rejects.toThrow("pages must be a list");
   });
 });
 
@@ -457,8 +540,11 @@ describe("a Sheaf site", () => {
       expect(compiled.ok).toBe(true);
       if (!compiled.ok) return;
       const lines: string[] = [];
-      const ran = await runElm(compiled.value.code, request, (line) =>
-        lines.push(line),
+      const ran = await runElm(
+        compiled.value.code,
+        request,
+        (line) => lines.push(line),
+        published,
       );
 
       expect(ran.ok).toBe(true);

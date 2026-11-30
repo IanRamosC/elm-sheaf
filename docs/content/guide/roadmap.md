@@ -62,11 +62,6 @@ Known gaps, in no particular order.
 
 ### Smaller things
 
-- **A clear error when the CLI and the Elm package don't match.** A CLI and an
-  Elm package that speak different versions of the protocol between them
-  should stop with `UNSUPPORTED SHEAF VERSION`, naming the version of the Elm
-  package to install.
-
 - **Switching between `sheaf dev` and `sheaf build` without a compile.** The
   cache keeps one compiled site, so each switch compiles once.
 - **Wider line numbers.** Numbered code blocks leave room for three digits.

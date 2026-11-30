@@ -20,7 +20,7 @@ import type { Diagnostic } from "./diagnostics/diagnostic";
 import { compileElm, findElm } from "./elm/compile";
 import { generateElm } from "./elm/generate";
 import { assignValueNames } from "./elm/names";
-import { checkElmPackage } from "./elm/package-version";
+import { checkElmPackage, type ElmPackage } from "./elm/package-version";
 import {
   encodeRequest,
   type ParsedDocument,
@@ -174,7 +174,12 @@ export async function build(
     slugTable(documents.value),
     fingerprints,
   );
-  const ran = await runElm(compiled.value.code, request, options.log);
+  const ran = await runElm(
+    compiled.value.code,
+    request,
+    options.log,
+    elmPackage.value,
+  );
   if (!ran.ok) return ran;
 
   const response = ran.value;
@@ -281,7 +286,7 @@ async function readConfig(
 
 async function readElmPackage(
   siteRoot: string,
-): Promise<Result<void, Diagnostic[]>> {
+): Promise<Result<ElmPackage, Diagnostic[]>> {
   let text: string;
   try {
     text = await readFile(join(siteRoot, "elm.json"), "utf8");

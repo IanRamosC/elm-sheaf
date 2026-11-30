@@ -3,7 +3,7 @@ module Sheaf.Internal.Protocol exposing
     , DocumentImage, LocalImage, ImageVariant
     , Span, Position, FieldPosition
     , Node(..), Container, Alignment(..), CodeOptions, LineKind(..), Highlight, Token
-    , requestDecoder
+    , protocolVersion, requestVersionDecoder, requestDecoder
     , Response, Metadata, Page, Feed, FeedItem, SitemapEntry, Diagnostic, Severity(..), encodeResponse
     )
 
@@ -19,7 +19,7 @@ It is not exposed by the package.
 @docs DocumentImage, LocalImage, ImageVariant
 @docs Span, Position, FieldPosition
 @docs Node, Container, Alignment, CodeOptions, LineKind, Highlight, Token
-@docs requestDecoder
+@docs protocolVersion, requestVersionDecoder, requestDecoder
 @docs Response, Metadata, Page, Feed, FeedItem, SitemapEntry, Diagnostic, Severity, encodeResponse
 
 -}
@@ -161,14 +161,22 @@ type alias FieldPosition =
 -}
 protocolVersion : Int
 protocolVersion =
-    8
+    9
+
+
+{-| The version the host's request says it speaks, which is read before the
+rest of the request so that a host of another version can be told so.
+-}
+requestVersionDecoder : Decoder Int
+requestVersionDecoder =
+    Decode.field "protocolVersion" Decode.int
 
 
 {-| Decodes the host's request, which must speak this protocol version.
 -}
 requestDecoder : Decoder Request
 requestDecoder =
-    Decode.field "protocolVersion" Decode.int
+    requestVersionDecoder
         |> Decode.andThen
             (\version ->
                 if version == protocolVersion then
@@ -821,7 +829,8 @@ left out, while the optional fields of the site, feeds and sitemap are sent as
 encodeResponse : Response -> Encode.Value
 encodeResponse response =
     Encode.object
-        [ ( "site", encodeMetadata response.site )
+        [ ( "protocolVersion", Encode.int protocolVersion )
+        , ( "site", encodeMetadata response.site )
         , ( "pages", Encode.list encodePage response.pages )
         , ( "feeds", Encode.list encodeFeed response.feeds )
         , ( "sitemap", Encode.list encodeSitemapEntry response.sitemap )

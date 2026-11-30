@@ -5,7 +5,9 @@ import Expect
 import Json.Decode as Decode
 import Json.Encode as Encode
 import ProtocolFixtures
+import Sheaf
 import Sheaf.Internal.Protocol as Protocol exposing (Node(..), Severity(..))
+import Sheaf.Internal.Render as Render
 import Test exposing (Test, describe, test)
 import Time
 
@@ -15,6 +17,7 @@ suite =
     describe "Sheaf.Internal.Protocol"
         [ requestTests
         , responseTests
+        , versionTests
         ]
 
 
@@ -154,7 +157,7 @@ requestTests =
         , test "rejects another protocol version" <|
             \_ ->
                 ProtocolFixtures.minimalRequest
-                    |> String.replace "\"protocolVersion\": 8" "\"protocolVersion\": 7"
+                    |> String.replace "\"protocolVersion\": 9" "\"protocolVersion\": 7"
                     |> decodeRequest
                     |> Result.mapError (always ())
                     |> Expect.equal (Err ())
@@ -275,3 +278,38 @@ responseTests =
                     |> Result.map (Encode.encode 0 >> Expect.equal (Encode.encode 0 (Protocol.encodeResponse response)))
                     |> Result.withDefault (Expect.fail "the fixture is not JSON")
         ]
+
+
+versionTests : Test
+versionTests =
+    describe "the protocol version"
+        [ test "answers a request of another version with the worker's version and nothing else" <|
+            \_ ->
+                ProtocolFixtures.minimalRequest
+                    |> String.replace "\"protocolVersion\": 9" "\"protocolVersion\": 8"
+                    |> Decode.decodeString Decode.value
+                    |> Result.map (render >> Protocol.encodeResponse >> Decode.decodeValue responseSummary)
+                    |> Expect.equal (Ok (Ok ( 9, [] )))
+        , test "reports a request of this version that cannot be read as a bug in Sheaf" <|
+            \_ ->
+                Encode.object [ ( "protocolVersion", Encode.int 9 ), ( "documents", Encode.string "none" ) ]
+                    |> render
+                    |> .diagnostics
+                    |> List.map (\diagnostic -> ( diagnostic.title, diagnostic.hint ))
+                    |> Expect.equal
+                        [ ( "BAD REQUEST", Just "This is a bug in Sheaf. Please report it at https://github.com/IanRamosC/elm-sheaf/issues with the command you ran." ) ]
+        ]
+
+
+render : Decode.Value -> Protocol.Response
+render =
+    Render.render (Sheaf.site { metadata = { title = "Example", description = "", author = { name = "", email = Nothing }, language = "en" }, routes = [], feeds = [], components = [] })
+
+
+{-| The version and the titles of the diagnostics of an encoded response.
+-}
+responseSummary : Decode.Decoder ( Int, List String )
+responseSummary =
+    Decode.map2 Tuple.pair
+        (Decode.field "protocolVersion" Decode.int)
+        (Decode.field "diagnostics" (Decode.list (Decode.field "title" Decode.string)))

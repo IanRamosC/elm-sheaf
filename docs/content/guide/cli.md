@@ -184,7 +184,7 @@ titles.
 | `ELM NOT FOUND` | There is no `elm` in the site's `node_modules/.bin` or on the `PATH`. |
 | `WRONG ELM VERSION` | The `elm` Sheaf found isn't 0.19.3. |
 | `BAD ELM JSON` | The site's `elm.json` is missing, can't be read, or isn't a valid JSON object, or the version of `ianramosc/elm-sheaf` isn't a string. |
-| `UNSUPPORTED SHEAF VERSION` | `elm.json` depends on a version of `ianramosc/elm-sheaf` outside `1.0.0 <= v < 2.0.0`, or one that isn't `MAJOR.MINOR.PATCH`. |
+| `UNSUPPORTED SHEAF VERSION` | `elm.json` depends on a version of `ianramosc/elm-sheaf` outside `1.0.0 <= v < 2.0.0`, or one that isn't `MAJOR.MINOR.PATCH`; or the Elm package and the CLI speak different versions of the protocol, and the message says which to upgrade. |
 | `SHEAF PACKAGE MISSING` | `elm.json` has no `ianramosc/elm-sheaf` dependency, and none of its `source-directories` holds `Sheaf.elm`. |
 | `SHEAF PACKAGE TWICE` | `elm.json` has the dependency and also a source directory that holds `Sheaf.elm`, as after leaving `--local`. Elm would find every Sheaf module twice. |
 
@@ -279,5 +279,5 @@ a missing Elm, a failed install and a stale `.sheaf/`.
 |---|---|
 | `ELM COMPILER FAILED` | `elm make` failed without reporting a compile error. |
 | `ELM RUNTIME ERROR` | The compiled site crashed while rendering. |
-| `BAD REQUEST` | The Elm package couldn't read what the CLI sent it, which happens when the two come from different versions of Sheaf. |
+| `BAD REQUEST` | The Elm package couldn't read a request of its own protocol version, which is a bug in Sheaf. |
 | `SHEAF CRASHED` | `sheaf dev` caught an unexpected error; it keeps running and builds again on the next change. |

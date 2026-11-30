@@ -66,8 +66,11 @@ file or reach the network, so the page it returns is all it does.
 ## The protocol
 
 The request and the response are plain JSON, and their shape is versioned: the
-host and the Elm package each know the version they speak, and the Elm side
-refuses a request of another version. The types are in
+host and the Elm package each know the version they speak. The Elm side
+answers a request of another version with its own version and nothing else,
+and the host reads the response's version before anything else, so a CLI and
+an Elm package that disagree stop with `UNSUPPORTED SHEAF VERSION`, naming the
+one to upgrade, rather than with an error about the shape of the JSON. The types are in
 [`cli/src/elm/protocol.ts`](https://github.com/IanRamosC/elm-sheaf/blob/main/cli/src/elm/protocol.ts)
 on the host's side and
 [`src/Sheaf/Internal/Protocol.elm`](https://github.com/IanRamosC/elm-sheaf/blob/main/src/Sheaf/Internal/Protocol.elm)

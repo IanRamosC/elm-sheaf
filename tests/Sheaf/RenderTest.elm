@@ -995,13 +995,12 @@ badRequestTests =
                     |> render [ postRoute ]
                     |> titles
                     |> Expect.equal []
-        , test "names a protocol version mismatch" <|
+        , test "answers a protocol version mismatch with an empty site and no diagnostic, for the host to report" <|
             \_ ->
                 Encode.object [ ( "protocolVersion", Encode.int 1 ) ]
                     |> render []
-                    |> .diagnostics
-                    |> List.map (.message >> (\message -> String.contains "protocol version 1" message && String.contains "speaks 8" message))
-                    |> Expect.equal [ True ]
+                    |> (\response -> ( response.site, paths response, response.diagnostics ))
+                    |> Expect.equal ( metadata, [], [] )
         ]
 
 

@@ -209,7 +209,7 @@ requestWith { basePath, slugs, stylesheets, scripts } collections sources =
                 )
     in
     Encode.object
-        [ ( "protocolVersion", Encode.int 8 )
+        [ ( "protocolVersion", Encode.int 9 )
         , ( "build"
           , Encode.object
                 [ ( "origin", Encode.string "https://example.com" )

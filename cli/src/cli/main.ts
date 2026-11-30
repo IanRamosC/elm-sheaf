@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import packageJson from "../../package.json";
 import { build } from "../build";
+import { GETTING_STARTED_URL } from "../elm/package-version";
 import { DEPLOY_WORKFLOW, initSite } from "../init/init";
 import { suggestions } from "../suggest";
 import { createTimings, formatTimings } from "../timings";
@@ -278,9 +279,6 @@ function usageError(message: string): number {
   return 2;
 }
 
-const GUIDE_URL =
-  "https://ianramosc.github.io/elm-sheaf/guide/getting-started/";
-
 async function runInit(
   folder: string,
   local: string | undefined,
@@ -308,7 +306,7 @@ async function runInit(
     write(`  ${step}`);
   }
   write("\nEdit content/posts/welcome.md, then read the guide:");
-  write(`  ${GUIDE_URL}`);
+  write(`  ${GETTING_STARTED_URL}`);
   return 0;
 }
 

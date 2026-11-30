@@ -2,7 +2,13 @@ import { format } from "node:util";
 import { createContext, runInContext } from "node:vm";
 import type { Diagnostic } from "../diagnostics/diagnostic";
 import { err, ok, type Result } from "../result";
-import { decodeResponse, type Request, type Response } from "./protocol";
+import { type ElmPackage, versionMismatch } from "./package-version";
+import {
+  decodeResponse,
+  PROTOCOL_VERSION,
+  type Request,
+  type Response,
+} from "./protocol";
 
 const RESPONSE_TIMEOUT_MS = 60_000;
 const CONSOLE_LEVELS = ["log", "info", "warn", "error", "debug"] as const;
@@ -44,6 +50,12 @@ function runtimeError(thrown: unknown): Diagnostic {
   };
 }
 
+function protocolVersionOf(response: unknown): unknown {
+  return typeof response === "object" && response !== null
+    ? (response as { protocolVersion?: unknown }).protocolVersion
+    : undefined;
+}
+
 type Outcome = Result<Response, Diagnostic[]>;
 
 /**
@@ -58,11 +70,15 @@ type Outcome = Result<Response, Diagnostic[]>;
  * runtime error instead of crashing the host, and so that any still pending
  * when the run ends are cancelled instead of keeping the process alive. Once
  * it has ended, a worker that is still running schedules nothing more.
+ *
+ * A response of another protocol version is not decoded: it is reported as a
+ * version mismatch that names the side of `elmPackage` or the CLI to upgrade.
  */
 export async function runElm(
   code: string,
   request: Request,
   log: (line: string) => void,
+  elmPackage: ElmPackage,
 ): Promise<Outcome> {
   let finished = false;
 
@@ -112,11 +128,16 @@ export async function runElm(
       runInContext(code, context, { filename: "site.js" });
       const worker: ElmWorker = context.Elm.SheafMain.init();
       worker.ports.sheafResponse.subscribe((value) => {
+        const workerProtocol = protocolVersionOf(value);
+        if (workerProtocol !== PROTOCOL_VERSION) {
+          settle(err([versionMismatch(workerProtocol, elmPackage)]));
+          return;
+        }
         const response = decodeResponse(value);
         if (response.ok) {
           settle(ok(response.value));
         } else {
-          // Our own Elm code produced it, so a bad shape is a bug in Sheaf.
+          // It speaks our protocol, so a bad shape is a bug in Sheaf.
           finish(() =>
             reject(
               new Error(

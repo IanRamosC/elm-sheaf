@@ -11,6 +11,7 @@ import {
   decodeResponse,
   encodeRequest,
   type Feed,
+  PROTOCOL_VERSION,
   type Request,
   type Response,
 } from "../../src/elm/protocol";
@@ -93,7 +94,7 @@ describe("encodeRequest", () => {
     expect(request.build.origin).toBe("https://example.com");
   });
 
-  test("speaks protocol version 8, without the site URL or the build mode, and sends every document's aliases", () => {
+  test("speaks protocol version 9, without the site URL or the build mode, and sends every document's aliases", () => {
     const expected = fixture("minimal-request") as Request;
     const request = encodeRequest(
       buildOf(expected),
@@ -103,7 +104,7 @@ describe("encodeRequest", () => {
       { stylesheets: expected.stylesheets, scripts: expected.scripts },
     );
 
-    expect(request.protocolVersion).toBe(8);
+    expect(request.protocolVersion).toBe(9);
     expect(request.build).not.toHaveProperty("siteUrl");
     expect(request.build).not.toHaveProperty("mode");
     expect(request.documents.map((document) => document.aliases)).toEqual([
@@ -204,10 +205,13 @@ describe("the all-nodes fixture tree", () => {
 
 describe("decodeResponse", () => {
   test("decodes the response fixture", () => {
-    const result = decodeResponse(fixture("response-with-diagnostic"));
-    expect(result).toEqual({
+    const { protocolVersion, ...body } = fixture(
+      "response-with-diagnostic",
+    ) as Response & { protocolVersion: number };
+    expect(protocolVersion).toBe(PROTOCOL_VERSION);
+    expect(decodeResponse(fixture("response-with-diagnostic"))).toEqual({
       ok: true,
-      value: fixture("response-with-diagnostic") as Response,
+      value: body,
     });
   });
 

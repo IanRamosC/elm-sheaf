@@ -20,10 +20,11 @@ Sheaf is released as two packages, each with its own version
   with. Elm itself chooses this package's version numbers from the changes to
   its API, with `elm bump`.
 
-The CLI and the Elm package work together, and a release of the CLI may need
-a matching, newer release of the Elm package. The changelog says when it does,
-so upgrade the two together. A site whose `elm.json` asks for another major of
-the Elm package than the CLI's is `UNSUPPORTED SHEAF VERSION`.
+A CLI and an Elm package of the same major work together when the Elm package
+is at least the version the CLI's changelog names. Otherwise the build stops
+with `UNSUPPORTED SHEAF VERSION`, which says which one to upgrade: the Elm
+package in `elm.json`, or the CLI. A site whose `elm.json` asks for another
+major of the Elm package than the CLI's is `UNSUPPORTED SHEAF VERSION` too.
 
 ## What is breaking
 

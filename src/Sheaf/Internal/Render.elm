@@ -39,25 +39,45 @@ one build reports as many problems as it can.
 -}
 render : Site -> Decode.Value -> Response
 render ((Site { metadata }) as site) json =
-    case Decode.decodeValue Protocol.requestDecoder json of
-        Ok request ->
-            renderSite site request
-
-        Err problem ->
+    let
+        answer : List Diagnostic -> Response
+        answer diagnostics =
             { site = metadata
             , pages = []
             , feeds = []
             , sitemap = []
-            , diagnostics =
-                [ { severity = Error
-                  , title = "BAD REQUEST"
-                  , message = "The host sent a request this site cannot read:\n\n" ++ Decode.errorToString problem
-                  , sourcePath = Nothing
-                  , span = Nothing
-                  , hint = Just "Check that the `elm-sheaf` npm package and the `ianramosc/elm-sheaf` Elm package are the same version."
-                  }
-                ]
+            , diagnostics = diagnostics
             }
+
+        speaksAnotherVersion : Bool
+        speaksAnotherVersion =
+            case Decode.decodeValue Protocol.requestVersionDecoder json of
+                Ok version ->
+                    version /= Protocol.protocolVersion
+
+                Err _ ->
+                    False
+    in
+    if speaksAnotherVersion then
+        -- The host reads the response's version before anything else and
+        -- reports the mismatch itself, so there is nothing to say here.
+        answer []
+
+    else
+        case Decode.decodeValue Protocol.requestDecoder json of
+            Ok request ->
+                renderSite site request
+
+            Err problem ->
+                answer
+                    [ { severity = Error
+                      , title = "BAD REQUEST"
+                      , message = "The host sent a request this site cannot read:\n\n" ++ Decode.errorToString problem
+                      , sourcePath = Nothing
+                      , span = Nothing
+                      , hint = Just "This is a bug in Sheaf. Please report it at https://github.com/IanRamosC/elm-sheaf/issues with the command you ran."
+                      }
+                    ]
 
 
 type alias Context =
