@@ -212,6 +212,26 @@ A document link becomes a URL when Elm renders the page, so the target's
 collection needs a `Route.eachItem` route that gives each of its documents a
 page. Without one, the link is `NO PAGE FOR LINK`.
 
+### Link paths
+
+Write a path to a page or a file of your site from the root of the site,
+without the base path: `/about/` or `/files/talk.pdf`. On a site served under
+`/blog/` (see [`siteUrl`](configuration.md#siteurl)), Sheaf writes
+them as `/blog/about/` and `/blog/files/talk.pdf`.
+
+A template can show a document's body or excerpt on any page: a list of
+posts, a tag page, a home page. So a relative link (`../archive/`,
+`./talk.pdf`) or a fragment alone (`#setup`) is written in full from the
+document's own page: in `posts:hello`, served at `/blog/posts/hello/`,
+`#setup` becomes `/blog/posts/hello/#setup`. It works on any page that shows
+the text, and on the document's own page it still jumps within the page. A
+query or fragment is kept as written. A document with no page of its own keeps
+its relative links as written.
+
+Links with a scheme (`https:`, `mailto:`) or a host (`//cdn.example.com/`) are
+written as they are, and so are the links Sheaf makes itself: each heading's
+link to itself and the footnote links.
+
 ## Markdown
 
 Sheaf parses Markdown with [micromark](https://github.com/micromark/micromark),
@@ -327,10 +347,10 @@ Templates get the excerpt as `Document.excerpt` (see
 [Templates](templates.md#pages)). On the document's own page, `::more` renders
 as nothing. An excerpt is shown on other pages, so its headings have no `id`
 and no link to themselves, and its footnote references are numbers without a
-link, with no footnotes below. A link to a heading of the same page, written
-as only a `#` and the heading's id, leads nowhere on a listing page, so keep
-those after `::more`. Put `::more` before the first section heading, so the
-excerpt reads as an introduction.
+link, with no footnotes below. A link to a heading, even one written as only
+a `#` and the heading's id, leads to the document's own page (see
+[Link paths](#link-paths)). Put `::more` before the first section heading, so
+the excerpt reads as an introduction.
 
 There is one `::more` per document, on a line of its own, outside components,
 lists and quotes, and with no attributes or label; anything else is

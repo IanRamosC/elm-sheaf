@@ -204,7 +204,7 @@ absoluteUrlTests =
                         |> Expect.equal [ "<p><a href=\"" ++ absolute ++ "\">link</a></p>" ]
     in
     describe "absolute URLs in feeds"
-        [ becomes "/about/" "https://example.com/about/"
+        [ becomes "/about/" "https://example.com/blog/about/"
         , becomes "//cdn.example.com/x" "https://cdn.example.com/x"
         , becomes "../b/" "https://example.com/blog/posts/b/"
         , becomes "../../../../x" "https://example.com/x"
@@ -269,11 +269,11 @@ absoluteUrlTests =
                             >> Maybe.map (String.contains "<h2 id=\"setup\">Setup <a class=\"heading-link\" href=\"#setup\" aria-labelledby=\"setup\">#</a></h2>")
                             >> Expect.equal (Just True)
                         ]
-        , test "the page keeps the URLs as written" <|
+        , test "the page has the same URLs, from the root of the host" <|
             \_ ->
                 linkingTo [ paragraph [ link "../b/" ] ]
                     |> bodyAt "posts/a/index.html"
-                    |> Expect.equal (Just "<article><h1>a</h1><p><a href=\"../b/\">link</a></p></article>")
+                    |> Expect.equal (Just "<article><h1>a</h1><p><a href=\"/blog/posts/b/\">link</a></p></article>")
         ]
 
 

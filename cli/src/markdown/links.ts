@@ -18,6 +18,8 @@ const SCHEME_PREFIX = /^([A-Za-z][A-Za-z0-9+.-]*):/;
  * or from `content/` when it starts with `/`), and rewrites it into a
  * `sheafLink`. A relative link to any other file in `content/` is an error,
  * because only documents are published. Other links are left as they are.
+ * Every link gets the span of its destination, where Elm reports a problem
+ * with its URL.
  * Every broken link is reported, not just the first, at its destination.
  */
 export function checkLinks(
@@ -57,6 +59,7 @@ export function checkLinks(
     return {
       type: "sheafLink",
       position: link.position,
+      destination: source.destinationSpan(link),
       collection,
       slug,
       ...(fragment ? { fragment } : {}),
@@ -167,7 +170,7 @@ export function checkLinks(
     const scheme = SCHEME_PREFIX.exec(link.url)?.[1];
     if (scheme !== undefined) {
       return URL_SCHEMES.includes(scheme.toLowerCase())
-        ? ok(link)
+        ? ok({ ...link, destination: source.destinationSpan(link) })
         : checkCollectionLink(link, scheme, link.url.slice(scheme.length + 1));
     }
     const [beforeFragment, fragment] = splitFragment(link.url);
@@ -180,7 +183,9 @@ export function checkLinks(
       : !encodedPath.startsWith("/") &&
         !encodedPath.endsWith("/") &&
         posix.extname(encodedPath) !== "";
-    return checked ? checkPathLink(link, encodedPath, fragment) : ok(link);
+    return checked
+      ? checkPathLink(link, encodedPath, fragment)
+      : ok({ ...link, destination: source.destinationSpan(link) });
   }
 
   function check(node: Node): Result<Node, Diagnostic[]> {

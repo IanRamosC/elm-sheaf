@@ -32,9 +32,21 @@ export type Node = { position: Span } & (
   | { type: "listItem"; checked?: boolean; children: Node[] }
   | { type: "thematicBreak" }
   | { type: "break" }
-  | { type: "link"; url: string; title?: string; children: Node[] }
+  | {
+      type: "link";
+      /**
+       * Where the URL is written, which a problem with it is reported at.
+       * Parsing leaves it out; link checking sets it on every link, and Elm
+       * requires it.
+       */
+      destination?: Span;
+      url: string;
+      title?: string;
+      children: Node[];
+    }
   | {
       type: "sheafLink";
+      destination: Span;
       collection: string;
       slug: string;
       fragment?: string;

@@ -25,6 +25,7 @@ suite =
         , tableTests
         , footnoteTests
         , linkTests
+        , markdownUrlTests
         , directiveTests
         , excerptTests
         , fixtureTests
@@ -59,12 +60,20 @@ sheafLink : { collection : String, slug : String, fragment : Maybe String } -> N
 sheafLink target =
     SheafLink
         { position = at 3
+        , destination = destinationAt
         , collection = target.collection
         , slug = target.slug
         , fragment = target.fragment
         , title = Nothing
         , children = [ text "link" ]
         }
+
+
+{-| Where a link's destination is written, inside the link at `at 3`.
+-}
+destinationAt : Protocol.Span
+destinationAt =
+    { start = { line = 3, column = 8 }, end = { line = 3, column = 20 } }
 
 
 noLinks : Ref -> Maybe String
@@ -85,16 +94,43 @@ helloWorldAt url ref =
 -- RENDERING
 
 
+{-| A document with no page of its own, on a site at the root of its host.
+-}
+contextWith : (Ref -> Maybe String) -> Markdown.Context
+contextWith resolve =
+    { resolve = resolve
+    , components = Dict.empty
+    , ownUrl = Nothing
+    , basePath = "/"
+    , sourcePath = "content/posts/a.md"
+    }
+
+
 renderWith : (Ref -> Maybe String) -> Node -> Result (List Problem) String
-renderWith resolve node =
+renderWith resolve =
+    renderIn (contextWith resolve)
+
+
+renderIn : Markdown.Context -> Node -> Result (List Problem) String
+renderIn context node =
     Markdown.fromNode node
-        |> Markdown.render { resolve = resolve, components = Dict.empty }
+        |> Markdown.render context
         |> Result.map (.body >> toHtmlString)
 
 
 toHtmlString : List Html.Html -> String
 toHtmlString =
-    List.map Html.toString >> String.concat
+    List.map (InternalHtml.resolveUrls markdownHref >> Html.toString) >> String.concat
+
+
+markdownHref : Url -> Maybe String
+markdownHref url =
+    case url of
+        MarkdownUrl link ->
+            Just link.href
+
+        _ ->
+            Nothing
 
 
 rendersTo : String -> Node -> Expect.Expectation
@@ -228,7 +264,7 @@ headingTests =
                         [ text "Use "
                         , InlineCode { position = at 1, value = "elm make" }
                         , text " with "
-                        , Link { position = at 1, url = "https://x.y", title = Nothing, children = [ text "docs" ] }
+                        , Link { position = at 1, destination = at 1, url = "https://x.y", title = Nothing, children = [ text "docs" ] }
                         , text " and "
                         , Emphasis { position = at 1, children = [ text "care" ] }
                         , FootnoteReference { position = at 1, identifier = "1" }
@@ -282,12 +318,12 @@ headingTests =
                     |> rendersTo "<h2 id=\"setup\">Setup <a class=\"heading-link\" href=\"#setup\" aria-labelledby=\"setup\">#</a></h2>"
         , test "the self-link sits outside a link in the heading" <|
             \_ ->
-                heading 2 "docs" [ Link { position = at 1, url = "https://x.y", title = Nothing, children = [ text "Docs" ] } ]
+                heading 2 "docs" [ Link { position = at 1, destination = at 1, url = "https://x.y", title = Nothing, children = [ text "Docs" ] } ]
                     |> rendersTo "<h2 id=\"docs\"><a href=\"https://x.y\">Docs</a> <a class=\"heading-link\" href=\"#docs\" aria-labelledby=\"docs\">#</a></h2>"
         , test "a heading's self-link can be taken out, leaving its own link" <|
             \_ ->
-                Markdown.fromNode (root [ heading 2 "docs" [ Link { position = at 1, url = "https://x.y", title = Nothing, children = [ text "Docs" ] } ] ])
-                    |> Markdown.render { resolve = noLinks, components = Dict.empty }
+                Markdown.fromNode (root [ heading 2 "docs" [ Link { position = at 1, destination = at 1, url = "https://x.y", title = Nothing, children = [ text "Docs" ] } ] ])
+                    |> Markdown.render (contextWith noLinks)
                     |> Result.map (.body >> List.map (InternalHtml.withoutHeadingLinks >> Html.toString) >> String.concat)
                     |> Expect.equal (Ok "<h2 id=\"docs\"><a href=\"https://x.y\">Docs</a></h2>")
         ]
@@ -314,7 +350,7 @@ inlineTests =
                     |> rendersTo "<p>a<br>b</p>"
         , test "an external link keeps its title" <|
             \_ ->
-                paragraph [ Link { position = at 1, url = "https://example.com", title = Just "Ex", children = [ text "e" ] } ]
+                paragraph [ Link { position = at 1, destination = at 1, url = "https://example.com", title = Just "Ex", children = [ text "e" ] } ]
                     |> rendersTo "<p><a href=\"https://example.com\" title=\"Ex\">e</a></p>"
         , test "an image" <|
             \_ ->
@@ -535,6 +571,113 @@ linkTests =
         ]
 
 
+markdownUrlTests : Test
+markdownUrlTests =
+    let
+        hello : Markdown.Context
+        hello =
+            { resolve =
+                \ref ->
+                    if Ref.id ref == "posts/hello" then
+                        Just "/blog/posts/hello/"
+
+                    else
+                        Nothing
+            , components = Dict.empty
+            , ownUrl = Just "/blog/posts/hello/"
+            , basePath = "/blog/"
+            , sourcePath = "content/posts/hello.md"
+            }
+
+        linkTo : String -> Node
+        linkTo url =
+            Link { position = at 3, destination = destinationAt, url = url, title = Nothing, children = [ text "x" ] }
+
+        hrefIn : Markdown.Context -> String -> Result (List Problem) String
+        hrefIn context url =
+            renderIn context (root [ paragraph [ linkTo url ] ])
+                |> Result.map (String.replace "<p><a href=\"" "" >> String.replace "\">x</a></p>" "")
+
+        hrefFrom : String -> Result (List Problem) String
+        hrefFrom =
+            hrefIn hello
+
+        urlsOf : Markdown.Context -> Node -> Result (List Problem) (List Url)
+        urlsOf context tree =
+            Markdown.fromNode tree
+                |> Markdown.render context
+                |> Result.map (.body >> List.concatMap InternalHtml.urls)
+    in
+    describe "Markdown link URLs"
+        [ test "a path from the root of the site gets the base path" <|
+            \_ ->
+                hrefFrom "/about/"
+                    |> Expect.equal (Ok "/blog/about/")
+        , test "a relative path is resolved against the document's own URL" <|
+            \_ ->
+                hrefFrom "../archive/"
+                    |> Expect.equal (Ok "/blog/posts/archive/")
+        , test "a fragment alone is resolved against the document's own URL" <|
+            \_ ->
+                hrefFrom "#setup"
+                    |> Expect.equal (Ok "/blog/posts/hello/#setup")
+        , test "a relative path keeps its query and fragment" <|
+            \_ ->
+                hrefFrom "./a.pdf?x=1#p2"
+                    |> Expect.equal (Ok "/blog/posts/hello/a.pdf?x=1#p2")
+        , test "a URL with a scheme or a host is written as it is, and left to nobody" <|
+            \_ ->
+                [ "https://x.dev/", "mailto:a@b.c", "//cdn.x.dev/a.js" ]
+                    |> List.map (\url -> ( hrefFrom url, urlsOf hello (root [ paragraph [ linkTo url ] ]) ))
+                    |> Expect.equal
+                        [ ( Ok "https://x.dev/", Ok [] )
+                        , ( Ok "mailto:a@b.c", Ok [] )
+                        , ( Ok "//cdn.x.dev/a.js", Ok [] )
+                        ]
+        , test "a document with no page of its own keeps a relative link as written" <|
+            \_ ->
+                ( hrefIn { hello | ownUrl = Nothing } "../archive/", hrefIn { hello | ownUrl = Nothing } "/about/" )
+                    |> Expect.equal ( Ok "../archive/", Ok "/blog/about/" )
+        , test "a link keeps its title after its href" <|
+            \_ ->
+                renderIn hello (root [ paragraph [ Link { position = at 3, destination = destinationAt, url = "/about/", title = Just "About", children = [ text "x" ] } ] ])
+                    |> Expect.equal (Ok "<p><a href=\"/blog/about/\" title=\"About\">x</a></p>")
+        , test "heading self-links and footnote links stay on the page" <|
+            \_ ->
+                renderIn hello (root [ Heading { position = at 1, depth = 2, id = "setup", children = [ text "Setup" ] }, paragraph [ reference "n" ], definition "n" "Note." ])
+                    |> Expect.equal
+                        (Ok
+                            ("<h2 id=\"setup\">Setup <a class=\"heading-link\" href=\"#setup\" aria-labelledby=\"setup\">#</a></h2>"
+                                ++ "<p><sup><a href=\"#user-content-fn-n\" id=\"user-content-fnref-n\" data-footnote-ref>1</a></sup></p>"
+                                ++ "<section data-footnotes class=\"footnotes\"><ol><li id=\"user-content-fn-n\"><p>Note."
+                                ++ backLink "n" 1
+                                ++ "</p></li></ol></section>"
+                            )
+                        )
+        , test "the excerpt has the same hrefs as the body" <|
+            \_ ->
+                Markdown.fromNode
+                    (root
+                        [ paragraph [ linkTo "#setup", linkTo "/about/" ]
+                        , LeafDirective { position = at 4, name = "more", attributes = [] }
+                        ]
+                    )
+                    |> Markdown.render hello
+                    |> Result.map (.excerpt >> Maybe.map toHtmlString)
+                    |> Expect.equal (Ok (Just "<p><a href=\"/blog/posts/hello/#setup\">x</a><a href=\"/blog/about/\">x</a></p>"))
+        , test "a link leaves its href, source path and destination to the renderer" <|
+            \_ ->
+                urlsOf hello (root [ paragraph [ linkTo "../archive/" ] ])
+                    |> Expect.equal
+                        (Ok [ MarkdownUrl { href = "/blog/posts/archive/", sourcePath = "content/posts/hello.md", span = destinationAt } ])
+        , test "a link to a document leaves its URL and fragment, source path and destination to the renderer" <|
+            \_ ->
+                urlsOf hello (root [ paragraph [ sheafLink { collection = "posts", slug = "hello", fragment = Just "setup" } ] ])
+                    |> Expect.equal
+                        (Ok [ MarkdownUrl { href = "/blog/posts/hello/#setup", sourcePath = "content/posts/hello.md", span = destinationAt } ])
+        ]
+
+
 directiveTests : Test
 directiveTests =
     let
@@ -585,13 +728,14 @@ excerptTests =
         more line =
             LeafDirective { position = at line, name = "more", attributes = [] }
 
+        excerptContext : Markdown.Context
+        excerptContext =
+            contextWith noLinks
+
         render : Node -> Result (List Problem) { body : String, excerpt : Maybe String }
         render tree =
             Markdown.fromNode tree
-                |> Markdown.render
-                    { resolve = noLinks
-                    , components = Internal.byName [ calloutComponent, youtubeComponent ]
-                    }
+                |> Markdown.render { excerptContext | components = Internal.byName [ calloutComponent, youtubeComponent ] }
                 |> Result.map (\rendered -> { body = toHtmlString rendered.body, excerpt = Maybe.map toHtmlString rendered.excerpt })
 
         excerptOf : Node -> Result (List Problem) (Maybe String)
@@ -623,7 +767,7 @@ excerptTests =
         , test "a marker first gives an empty excerpt" <|
             \_ ->
                 Markdown.fromNode (root [ more 1, paragraph [ text "one" ] ])
-                    |> Markdown.render { resolve = noLinks, components = Dict.empty }
+                    |> Markdown.render (contextWith noLinks)
                     |> Result.map (.excerpt >> Maybe.map List.length)
                     |> Expect.equal (Ok (Just 0))
         , test "a marker last gives the whole body" <|
@@ -676,7 +820,7 @@ excerptTests =
                         [ paragraph [ sheafLink { collection = "posts", slug = "one", fragment = Nothing } ]
                         , more 4
                         , more 5
-                        , Paragraph { position = at 6, children = [ SheafLink { position = at 6, collection = "posts", slug = "two", fragment = Nothing, title = Nothing, children = [ text "link" ] } ] }
+                        , Paragraph { position = at 6, children = [ SheafLink { position = at 6, destination = at 6, collection = "posts", slug = "two", fragment = Nothing, title = Nothing, children = [ text "link" ] } ] }
                         ]
                     )
                     |> Expect.equal
@@ -729,6 +873,9 @@ fixtureTests =
                 |> Markdown.render
                     { resolve = helloWorldAt "/blog/posts/hello-world/"
                     , components = Internal.byName [ calloutComponent, youtubeComponent ]
+                    , ownUrl = Just "/blog/posts/all-nodes/"
+                    , basePath = "/blog/"
+                    , sourcePath = "content/posts/all-nodes.md"
                     }
                 |> Result.map (.body >> List.map (InternalHtml.resolveUrls underBlog >> Html.toString) >> String.concat)
 
@@ -737,6 +884,9 @@ fixtureTests =
             case url of
                 SitePath path ->
                     Just ("/blog" ++ path)
+
+                MarkdownUrl link ->
+                    Just link.href
 
                 _ ->
                     Nothing

@@ -445,8 +445,8 @@ type Node
     | ListItem { position : Span, checked : Maybe Bool, children : List Node }
     | ThematicBreak { position : Span }
     | Break { position : Span }
-    | Link { position : Span, url : String, title : Maybe String, children : List Node }
-    | SheafLink { position : Span, collection : String, slug : String, fragment : Maybe String, title : Maybe String, children : List Node }
+    | Link { position : Span, destination : Span, url : String, title : Maybe String, children : List Node }
+    | SheafLink { position : Span, destination : Span, collection : String, slug : String, fragment : Maybe String, title : Maybe String, children : List Node }
     | Image { position : Span, url : String, alt : String, title : Maybe String, local : Maybe LocalImage }
     | Table { position : Span, align : List (Maybe Alignment), children : List Node }
     | TableRow Container
@@ -575,15 +575,17 @@ nodeOfType type_ =
             Decode.map (\position -> Break { position = position }) positionField
 
         "link" ->
-            Decode.map4 (\position url title children -> Link { position = position, url = url, title = title, children = children })
+            Decode.map5 (\position destination url title children -> Link { position = position, destination = destination, url = url, title = title, children = children })
                 positionField
+                destinationField
                 (Decode.field "url" Decode.string)
                 (optionalField "title" Decode.string)
                 childrenField
 
         "sheafLink" ->
-            Decode.succeed (\position collection slug fragment title children -> SheafLink { position = position, collection = collection, slug = slug, fragment = fragment, title = title, children = children })
+            Decode.succeed (\position destination collection slug fragment title children -> SheafLink { position = position, destination = destination, collection = collection, slug = slug, fragment = fragment, title = title, children = children })
                 |> andMap positionField
+                |> andMap destinationField
                 |> andMap (Decode.field "collection" Decode.string)
                 |> andMap (Decode.field "slug" Decode.string)
                 |> andMap (optionalField "fragment" Decode.string)
@@ -641,6 +643,14 @@ nodeOfType type_ =
 positionField : Decoder Span
 positionField =
     Decode.field "position" spanDecoder
+
+
+{-| Where a link's destination is written, which is where a problem with it
+is reported.
+-}
+destinationField : Decoder Span
+destinationField =
+    Decode.field "destination" spanDecoder
 
 
 childrenField : Decoder (List Node)

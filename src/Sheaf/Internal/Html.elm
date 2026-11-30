@@ -1,6 +1,6 @@
 module Sheaf.Internal.Html exposing
-    ( Html, Attribute, Url(..), GroupLink, HtmlProblem(..)
-    , text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink
+    ( Html, Attribute, Url(..), GroupLink, MarkdownLink, HtmlProblem(..)
+    , text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
     , script
     , attributeName
     , urls, resolveUrls, rewriteUrls
@@ -13,8 +13,8 @@ module Sheaf.Internal.Html exposing
 It is not exposed by the package so templates cannot build or inspect the tree
 directly.
 
-@docs Html, Attribute, Url, GroupLink, HtmlProblem
-@docs text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink
+@docs Html, Attribute, Url, GroupLink, MarkdownLink, HtmlProblem
+@docs text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
 @docs script
 @docs attributeName
 @docs urls, resolveUrls, rewriteUrls
@@ -24,6 +24,7 @@ directly.
 -}
 
 import Sheaf.Internal.Path as Path
+import Sheaf.Internal.Protocol exposing (Span)
 import Sheaf.Internal.Utf16 as Utf16
 import Sheaf.Ref exposing (Ref)
 
@@ -49,12 +50,13 @@ type Attribute
 
 
 {-| A URL that only the renderer can write, because it depends on the site's
-routes or its base path.
+routes or its base path, or that it checks, as it does a Markdown link's.
 -}
 type Url
     = DocumentUrl Ref
     | SitePath String
     | GroupUrl GroupLink
+    | MarkdownUrl MarkdownLink
 
 
 {-| The page of the group of `value` made by the `groupedBy` route with
@@ -63,6 +65,17 @@ type Url
 type alias GroupLink =
     { pattern : String
     , value : String
+    }
+
+
+{-| A link written in a document's Markdown: its final `href`, and where it
+is written, so that a problem with it is reported there whichever page
+shows the document.
+-}
+type alias MarkdownLink =
+    { href : String
+    , sourcePath : String
+    , span : Span
     }
 
 
@@ -137,6 +150,14 @@ link ref =
 groupLink : String -> String -> List Html -> Html
 groupLink pattern value =
     Link (GroupUrl { pattern = pattern, value = value })
+
+
+{-| An `<a>` for a link written in Markdown, whose `href`
+[`resolveUrls`](#resolveUrls) writes.
+-}
+markdownLink : MarkdownLink -> List Attribute -> List Html -> Html
+markdownLink target attributes =
+    Element "a" (Deferred "href" (MarkdownUrl target) :: attributes)
 
 
 {-| A `<script>` element with no content, which only `Sheaf.Head` makes, to

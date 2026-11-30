@@ -271,6 +271,34 @@ describe("checkLinks", () => {
     });
   });
 
+  test("gives a link it leaves alone the span of its destination", () => {
+    expect(linkIn("[x](../archive/#top)")).toMatchObject({
+      type: "link",
+      destination: {
+        start: { line: 1, column: 5 },
+        end: { line: 1, column: 20 },
+      },
+    });
+  });
+
+  test("gives a sheafLink the span of its destination", () => {
+    expect(linkIn("[x](posts:hello-world#setup)")).toMatchObject({
+      type: "sheafLink",
+      destination: {
+        start: { line: 1, column: 5 },
+        end: { line: 1, column: 28 },
+      },
+    });
+  });
+
+  test("gives a link inside another node the span of its destination", () => {
+    const result = check("*[x](/about/)*");
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(JSON.stringify(result.value)).toContain(
+      '"destination":{"start":{"line":1,"column":6},"end":{"line":1,"column":13}}',
+    );
+  });
+
   test("reports a link to a local file that is not a document", () => {
     const body = "[pdf](./notes.pdf)";
     const document = {

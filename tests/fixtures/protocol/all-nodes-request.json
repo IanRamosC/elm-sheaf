@@ -409,6 +409,16 @@
                     "column": 37
                   }
                 },
+                "destination": {
+                  "start": {
+                    "line": 4,
+                    "column": 7
+                  },
+                  "end": {
+                    "line": 4,
+                    "column": 26
+                  }
+                },
                 "url": "https://example.com",
                 "title": "Example",
                 "children": [
@@ -452,6 +462,16 @@
                   "end": {
                     "line": 4,
                     "column": 70
+                  }
+                },
+                "destination": {
+                  "start": {
+                    "line": 4,
+                    "column": 46
+                  },
+                  "end": {
+                    "line": 4,
+                    "column": 69
                   }
                 },
                 "collection": "posts",

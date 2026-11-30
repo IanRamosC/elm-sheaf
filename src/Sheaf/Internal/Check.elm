@@ -141,6 +141,9 @@ check build unchecked =
 
                         SitePath _ ->
                             Nothing
+
+                        MarkdownUrl _ ->
+                            Nothing
                 )
         )
             ++ List.filterMap (unknownFeed build) page.head

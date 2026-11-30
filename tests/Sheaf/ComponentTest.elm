@@ -7,6 +7,7 @@ import Sheaf.Component as Component exposing (Component)
 import Sheaf.Html as Html exposing (Html)
 import Sheaf.Html.Attributes as Attributes
 import Sheaf.Internal.Component as Internal
+import Sheaf.Internal.Html as InternalHtml exposing (Url(..))
 import Sheaf.Internal.Markdown as Markdown exposing (Problem(..))
 import Sheaf.Internal.Protocol as Protocol exposing (Diagnostic, Node(..), Severity(..))
 import Sheaf.Internal.Render as Render
@@ -138,8 +139,24 @@ render : List Component -> List Node -> Result (List Problem) String
 render components nodes =
     Root { position = at 1, children = nodes }
         |> Markdown.fromNode
-        |> Markdown.render { resolve = postsB, components = Internal.byName components }
-        |> Result.map (.body >> List.map Html.toString >> String.concat)
+        |> Markdown.render
+            { resolve = postsB
+            , components = Internal.byName components
+            , ownUrl = Nothing
+            , basePath = "/blog/"
+            , sourcePath = "content/posts/a.md"
+            }
+        |> Result.map (.body >> List.map (InternalHtml.resolveUrls markdownHref >> Html.toString) >> String.concat)
+
+
+markdownHref : Url -> Maybe String
+markdownHref url =
+    case url of
+        MarkdownUrl link ->
+            Just link.href
+
+        _ ->
+            Nothing
 
 
 postsB : Ref -> Maybe String
@@ -164,7 +181,7 @@ renderingTests =
                 render [ callout ]
                     [ warning
                         [ paragraph
-                            [ SheafLink { position = at 5, collection = "posts", slug = "b", fragment = Nothing, title = Nothing, children = [ text "B" ] } ]
+                            [ SheafLink { position = at 5, destination = at 5, collection = "posts", slug = "b", fragment = Nothing, title = Nothing, children = [ text "B" ] } ]
                         ]
                     ]
                     |> Expect.equal (Ok "<aside class=\"callout warning\"><p><a href=\"/blog/posts/b/\">B</a></p></aside>")
@@ -175,7 +192,7 @@ renderingTests =
         , test "a problem inside a container is reported" <|
             \_ ->
                 render [ callout ]
-                    [ warning [ paragraph [ SheafLink { position = at 5, collection = "posts", slug = "gone", fragment = Nothing, title = Nothing, children = [] } ] ] ]
+                    [ warning [ paragraph [ SheafLink { position = at 5, destination = at 5, collection = "posts", slug = "gone", fragment = Nothing, title = Nothing, children = [] } ] ] ]
                     |> Expect.equal (Err [ UnresolvedLink { span = at 5, id = "posts/gone" } ])
         ]
 
@@ -239,7 +256,7 @@ unknownComponentTests =
                         )
         , test "the children of an unknown container are still checked" <|
             \_ ->
-                render [] [ container "callout" [] [ paragraph [ SheafLink { position = at 5, collection = "posts", slug = "gone", fragment = Nothing, title = Nothing, children = [] } ] ] ]
+                render [] [ container "callout" [] [ paragraph [ SheafLink { position = at 5, destination = at 5, collection = "posts", slug = "gone", fragment = Nothing, title = Nothing, children = [] } ] ] ]
                     |> Result.mapError List.length
                     |> Expect.equal (Err 2)
         ]

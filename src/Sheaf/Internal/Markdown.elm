@@ -16,6 +16,7 @@ import Sheaf.Html.Attributes as Attributes
 import Sheaf.Internal.Component as Component exposing (Component, Kind(..))
 import Sheaf.Internal.Html as Internal
 import Sheaf.Internal.Image as Image
+import Sheaf.Internal.Path as Path
 import Sheaf.Internal.Protocol exposing (Alignment(..), CodeOptions, Highlight, LineKind(..), Node(..), Span, Token)
 import Sheaf.Internal.Results as Results
 import Sheaf.Ref as Ref exposing (Ref)
@@ -30,10 +31,17 @@ type Body
 {-| What rendering needs from the rest of the site. `resolve` gives the URL of
 a document, or `Nothing` when it has no page, and `components` are the site's
 components by name.
+
+`ownUrl` is the URL of the document's own page, with the base path, or
+`Nothing` when it has none, and `sourcePath` is where its file is.
+
 -}
 type alias Context =
     { resolve : Ref -> Maybe String
     , components : Dict String Component
+    , ownUrl : Maybe String
+    , basePath : String
+    , sourcePath : String
     }
 
 
@@ -76,6 +84,9 @@ document's own page: heading ids, their links, and links to footnotes.
 type alias Scope =
     { resolve : Ref -> Maybe String
     , components : Dict String Component
+    , ownUrl : Maybe String
+    , basePath : String
+    , sourcePath : String
     , footnotes : Dict String Footnote
     , inExcerpt : Bool
     }
@@ -119,6 +130,9 @@ render context (Body tree) =
         scope =
             { resolve = context.resolve
             , components = context.components
+            , ownUrl = context.ownUrl
+            , basePath = context.basePath
+            , sourcePath = context.sourcePath
             , footnotes = footnotesOf tree
             , inExcerpt = False
             }
@@ -270,7 +284,7 @@ renderNode scope node =
             Ok [ Html.br [] [] ]
 
         Link link ->
-            element (Html.a (withTitle link.title [ Attributes.href link.url ])) (renderNodes scope link.children)
+            element (linkElement scope link) (renderNodes scope link.children)
 
         SheafLink link ->
             renderSheafLink scope link
@@ -383,6 +397,34 @@ selfLink id =
         ]
 
 
+{-| A link to a URL with a scheme or a host is written as it is. Any other is
+a path in the site, written in full: the base path goes in front of a path
+from the root, and a relative path or a fragment is resolved against the
+document's own page, because a template may show the body on any page.
+-}
+linkElement : Scope -> { a | destination : Span, url : String, title : Maybe String } -> List Html -> Html
+linkElement scope link =
+    if Path.hasScheme link.url || String.startsWith "//" link.url then
+        Html.a (withTitle link.title [ Attributes.href link.url ])
+
+    else if String.startsWith "/" link.url then
+        markdownLink scope link.destination link.title (Path.join scope.basePath link.url)
+
+    else
+        markdownLink scope
+            link.destination
+            link.title
+            (scope.ownUrl
+                |> Maybe.map (\ownUrl -> Path.resolve ownUrl link.url)
+                |> Maybe.withDefault link.url
+            )
+
+
+markdownLink : Scope -> Span -> Maybe String -> String -> List Html -> Html
+markdownLink scope destination title href =
+    Internal.markdownLink { href = href, sourcePath = scope.sourcePath, span = destination } (withTitle title [])
+
+
 withTitle : Maybe String -> List Html.Attribute -> List Html.Attribute
 withTitle title attributes =
     attributes ++ List.filterMap identity [ Maybe.map Attributes.title title ]
@@ -463,7 +505,7 @@ codeToken token =
 
 renderSheafLink :
     Scope
-    -> { a | position : Span, collection : String, slug : String, fragment : Maybe String, title : Maybe String, children : List Node }
+    -> { a | position : Span, destination : Span, collection : String, slug : String, fragment : Maybe String, title : Maybe String, children : List Node }
     -> Rendered
 renderSheafLink scope link =
     let
@@ -474,7 +516,7 @@ renderSheafLink scope link =
     case scope.resolve (Ref.fromId id) of
         Just url ->
             element
-                (Html.a (withTitle link.title [ Attributes.href (url ++ fragmentSuffix link.fragment) ]))
+                (markdownLink scope link.destination link.title (url ++ fragmentSuffix link.fragment))
                 (renderNodes scope link.children)
 
         Nothing ->

@@ -337,6 +337,9 @@ urlTarget context groupPages url =
         SitePath path ->
             Just (Path.join context.basePath path)
 
+        MarkdownUrl link ->
+            Just link.href
+
 
 
 -- BODIES
@@ -347,7 +350,12 @@ urlTarget context groupPages url =
 renderBody : Context -> Document -> Result (List Diagnostic) Markdown.Views
 renderBody context document =
     Markdown.render
-        { resolve = linkTarget context >> Result.toMaybe, components = context.components }
+        { resolve = linkTarget context >> Result.toMaybe
+        , components = context.components
+        , ownUrl = Result.toMaybe (linkTarget context (Ref.fromId document.id))
+        , basePath = context.basePath
+        , sourcePath = document.sourcePath
+        }
         (Markdown.fromNode document.tree)
         |> Result.mapError (List.filterMap (bodyDiagnostic context document))
 

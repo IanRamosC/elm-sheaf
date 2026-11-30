@@ -2,7 +2,7 @@ module Sheaf.RenderTest exposing (suite)
 
 import Expect
 import Json.Encode as Encode
-import RenderFixtures exposing (Source, bodyAt, draft, error, headAt, leafDirective, markdownLink, metadata, page, paragraph, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithScripts, requestWithSlugs, requestWithStylesheets, span, titles)
+import RenderFixtures exposing (Source, bodyAt, draft, error, headAt, leafDirective, link, markdownLink, metadata, page, paragraph, paths, post, postMeta, postPage, postRoute, posts, render, renderWithFeeds, request, requestUnder, requestWithScripts, requestWithSlugs, requestWithStylesheets, span, titles)
 import Sheaf
 import Sheaf.Collection as Collection
 import Sheaf.Date as Date
@@ -221,6 +221,32 @@ linkTests =
                     |> render [ postRoute ]
                     |> bodyAt "posts/linking/index.html"
                     |> Expect.equal (Just "<article><h1>linking</h1><p><a href=\"/blog/posts/hello-world/\">link</a></p></article>")
+        , test "Markdown link paths get the base path and relative ones are resolved against the document's page" <|
+            \_ ->
+                let
+                    linking : Source
+                    linking =
+                        post "linking"
+                in
+                request [ "posts" ] [ { linking | date = Just "2026-11-01", body = [ paragraph [ link "/about/", link "#setup", link "../hello-world/" ] ] } ]
+                    |> render [ postRoute, Route.allItems "/" posts (\documents -> page (List.concatMap .body documents)) ]
+                    |> Expect.all
+                        [ bodyAt "posts/linking/index.html"
+                            >> Expect.equal (Just "<article><h1>linking</h1><p><a href=\"/blog/about/\">link</a><a href=\"/blog/posts/linking/#setup\">link</a><a href=\"/blog/posts/hello-world/\">link</a></p></article>")
+                        , bodyAt "index.html"
+                            >> Expect.equal (Just "<p><a href=\"/blog/about/\">link</a><a href=\"/blog/posts/linking/#setup\">link</a><a href=\"/blog/posts/hello-world/\">link</a></p>")
+                        ]
+        , test "a Markdown link of a document without a page of its own is relative to wherever it is shown" <|
+            \_ ->
+                let
+                    linking : Source
+                    linking =
+                        post "linking"
+                in
+                request [ "posts" ] [ { linking | date = Just "2026-11-01", body = [ paragraph [ link "/about/", link "#setup" ] ] } ]
+                    |> render [ Route.allItems "/" posts (\documents -> page (List.concatMap .body documents)) ]
+                    |> bodyAt "index.html"
+                    |> Expect.equal (Just "<p><a href=\"/blog/about/\">link</a><a href=\"#setup\">link</a></p>")
         , test "the first item route of a collection gives its URLs" <|
             \_ ->
                 request [ "posts" ] [ post "hello-world" ]

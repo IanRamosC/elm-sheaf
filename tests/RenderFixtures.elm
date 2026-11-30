@@ -378,6 +378,7 @@ markdownLink id at =
             Encode.object
                 [ ( "type", Encode.string "sheafLink" )
                 , ( "position", encodeSpan at )
+                , ( "destination", encodeSpan at )
                 , ( "collection", Encode.string collection )
                 , ( "slug", Encode.string slug )
                 , ( "children", Encode.list identity [ textNode "link" ] )
@@ -391,7 +392,7 @@ markdownLink id at =
 -}
 link : String -> Value
 link url =
-    markdownNode "link" [ ( "url", Encode.string url ), ( "children", Encode.list identity [ textNode "link" ] ) ]
+    markdownNode "link" [ ( "destination", encodeSpan (span 1 1 2) ), ( "url", Encode.string url ), ( "children", Encode.list identity [ textNode "link" ] ) ]
 
 
 {-| A Markdown image of `url` that is not in the site, as a remote one is.
