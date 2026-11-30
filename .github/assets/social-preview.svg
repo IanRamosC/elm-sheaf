@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img">
-  <title>Sheaf: static sites with templates in Elm</title>
+  <title>Sheaf: a static site generator for blogs</title>
   <rect width="1280" height="640" fill="#24599a"/>
   <g transform="translate(120 160) scale(5)">
     <rect x="4" y="4" width="56" height="56" rx="14" fill="none" stroke="#fbfaf7" stroke-width="1.2" opacity="0.35"/>

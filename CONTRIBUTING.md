@@ -159,7 +159,8 @@ Write code a reviewer can read without the author in the room:
   user sees every problem at once. Exceptions are for bugs.
 - Nothing fails silently. An unknown component, a broken link or a bad
   frontmatter field is always an error, never quietly left out of the output.
-- The output contains no JavaScript.
+- Sheaf adds no JavaScript to the pages it writes; a site can link its own
+  script files.
 - TypeScript is strict, with `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes`, and never uses `any`. Code is written against
   Node's standard modules where it can be, and keeps Bun-only APIs at the

@@ -69,7 +69,8 @@ bun sheaf dev --port 4100
 ```
 
 With `--port`, Sheaf uses exactly that port and never another, so a taken port
-is an error. Options go on `bun sheaf`, not after `bun run`.
+is an error. `bun run dev --port 4100` works too: Bun passes what follows the
+script's name on to it.
 
 ## The site looks stale, or a build fails for no reason you can see
 

@@ -1,5 +1,5 @@
 ---
-title: "Sheaf: static sites with templates in Elm"
+title: "Sheaf: a static site generator for blogs"
 description: A static site generator for blogs, with typed Elm templates and a build that checks the links between your pages.
 ---
 

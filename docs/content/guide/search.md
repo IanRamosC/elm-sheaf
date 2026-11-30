@@ -111,41 +111,62 @@ explicitly where the index is.
 ## Link it from one page
 
 Give the search page a route, and link `search.js` as a module from its head
-with `Head.script`:
+with `Head.script`. In the starter, add the page to `src/Theme/Pages.elm`, next
+to the other templates, so it has the site's header, footer and stylesheet:
 
 ```elm
-search : Page
-search =
-    { title = "Search"
-    , head =
-        [ Head.script
-            { src = "/search.js"
-            , loading = Head.Module
-            , crossOrigin = Nothing
-            , data = []
-            }
-        ]
-    , body =
-        [ main_ []
+{-| The search page, at `/search/`.
+-}
+search : Sheaf.Metadata -> Page
+search site =
+    Layout.view site
+        { title = titled site "Search"
+        , description = "Search " ++ site.title ++ "."
+        , head =
+            [ Head.script
+                { src = "/search.js"
+                , loading = Head.Module
+                , crossOrigin = Nothing
+                , data = []
+                }
+            ]
+        , body =
             [ h1 [] [ text "Search" ]
             , div [ id "search", class "search" ]
                 [ p []
                     [ text "Search needs JavaScript. Without it, "
-                    , a [ siteHref "/posts/" ] [ text "every post is listed here" ]
+                    , a [ siteHref "/archive/" ] [ text "every post is listed in the archive" ]
                     , text "."
                     ]
                 ]
             ]
-        ]
-    }
+        }
 ```
 
-with `Route.single "/search/" search` in the site's routes. Only this page
-links a script.
+Add `search` to the module's `exposing` list, and `id` to its import of
+`Sheaf.Html.Attributes`. A site made with `Blog.site` has its routes built
+for it, so add the page's route after them with `Sheaf.withRoutes`. In
+`src/Site.elm`, import `Sheaf.Route as Route`, and pipe the site into it after
+the closing brace of `Blog.site`'s configuration:
+
+```elm
+        , components = [ Components.callout ]
+        }
+        |> Sheaf.withRoutes [ Route.single "/search/" (Pages.search metadata) ]
+```
+
+A site made with `Sheaf.site` lists `Route.single "/search/" search` with its
+other routes instead. Only this page links a script.
+
+In the starter, every page's `main_` element is in `src/Theme/Layout.elm`.
+Marking it there with `data-pagefind-body` indexes every page, this one
+included.
 
 What's inside `#search` is what a reader sees without JavaScript, or before
 the site is indexed: `search.js` replaces it with the search box. Link to a
-page that lists your posts, so the page is still useful without it.
+page that lists your posts, such as the starter's `/archive/`, so the page is
+still useful without it. Sheaf doesn't check links written with `siteHref`,
+so make sure the page you link exists.
 
 Pagefind's stylesheet colours the search box for a white page. On a site with
 a dark colour scheme, set its variables from your own colours on the

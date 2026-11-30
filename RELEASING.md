@@ -64,13 +64,32 @@ on npm, so 1.0.0 goes to npm by hand, and the workflow does the rest.
 2. Set `"version"` in `cli/package.json` to `1.0.0`, and `sheafVersion` in
    `docs/src/Docs/Layout.elm`, which the website's footer shows, to the same.
    `cli/test/docs-site.test.ts` fails while they differ.
-3. Remove the notes that say Sheaf isn't released and send people to
-   `--local`: the Status section of `README.md` and of `cli/README.md`,
-   "Before the first release" in `docs/content/guide/getting-started.md` and the
-   links to it, the line under the install commands in
-   `docs/content/pages/index.md`, and the sentence about it at the top of `docs/content/guide/cli.md`
-   and under `--local` there. The Install section of `README.md` and "Install
-   Sheaf" in the guide already describe the published packages and binaries.
+3. Replace the pre-release path with the published one:
+   - In `README.md` and `cli/README.md`, replace the "Quick start" line that
+     says Sheaf isn't published (and, in `README.md`, the clone commands under
+     it and the `[before-release]` reference) with:
+
+     ```sh
+     bunx elm-sheaf init my-blog
+     cd my-blog
+     bun install
+     bun run dev
+     ```
+
+   - In `docs/content/pages/index.md`, replace the line above the install
+     commands and the clone commands the same way.
+   - In `docs/content/guide/getting-started.md`, remove "Before the first
+     release", and promote "After 1.0": drop its heading and its first
+     sentence, and raise the headings under it one level, so "Install Sheaf"
+     and "Create a site" become `##`.
+   - Remove or reword each line that links "Before the first release" or says
+     Sheaf isn't published: `cli.md` (at the top and under `--local`),
+     `deploying.md` ("Before the packages are published"), `api.md`, `faq.md`
+     ("Is it ready for production?"), `why.md` ("Try it"), `stability.md` and
+     `roadmap.md` ("Publish the packages").
+   - Check that nothing is left:
+     `grep -rn "before-the-first-release\|isn't published\|until 1.0" README.md cli/README.md docs/content`
+     prints nothing.
 4. Add the version badges to the badge row of `README.md`, with their
    references next to the others:
 

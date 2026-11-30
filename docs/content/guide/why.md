@@ -128,9 +128,9 @@ benchmark. On a third-party harness, Hugo is faster than Sheaf at every size.
 Eleventy is faster than a first Sheaf build at every size, than a clean one
 from 500 files up, and than a warm one from 1,000 files up; at 500 files it and
 a warm Sheaf build are level. Astro is slower than a warm or clean Sheaf build
-at every size. Sheaf builds the whole starter in
-those runs, feeds and archive included, and checks every link. Every build
-re-renders every page: there are no incremental builds.
+at every size. Sheaf builds the whole starter in those runs, feeds and archive
+included, and checks every link. Every build re-renders every page: there are
+no incremental builds.
 
 ## What Sheaf doesn't do, on purpose
 

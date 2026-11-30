@@ -8,13 +8,12 @@ description: How to build the site and put it on any host that serves static fil
 `sheaf build` writes the whole site to `dist/`: HTML, CSS, images, feeds and
 `sitemap.xml`, and nothing that needs a server. Sheaf adds no JavaScript to
 your pages; you can link your own script files. Any host that serves static
-files can serve it. Drafts and future-dated documents are
-never in `dist/`.
+files can serve it. Drafts and future-dated documents are never in `dist/`.
 
 ## Before the packages are published
 
-Sheaf isn't published yet, so a build server can't install a site made with
-`sheaf init --local`: see
+Sheaf isn't published yet, so a build server can't install a site made before
+the first release: see
 [Before the first release](getting-started.md#before-the-first-release). Build
 on your machine and upload `dist/` with your host's own tools:
 
@@ -163,8 +162,8 @@ Also check that `curl -sI https://example.com/blog/no-such-page` answers
 
 - Build command and publish directory, in the site's settings or in
   `netlify.toml`: `bun install && bun sheaf build --site-url "$URL/"` and
-  `dist`. `URL` is the site's main address, with its scheme, and `DEPLOY_PRIME_URL` is the
-  address of the current deploy ([Netlify: environment variables](https://docs.netlify.com/configure-builds/environment-variables/)).
+  `dist`. `URL` is the site's main address, with its scheme, and
+  `DEPLOY_PRIME_URL` is the address of the current deploy ([Netlify: environment variables](https://docs.netlify.com/configure-builds/environment-variables/)).
   The command installs explicitly because Netlify's page names only a
   `bun.lockb` lockfile for installing on its own, and Sheaf writes `bun.lock`.
 - Bun: `BUN_VERSION` sets the release. Set it to 1.4.5 or newer
@@ -190,7 +189,8 @@ Also check that `curl -sI https://example.com/blog/no-such-page` answers
 
 Files whose names carry a hash of their contents, the image variants in
 `_sheaf/images/`, the stylesheets such as `style.<hash>.css` and the scripts
-such as `app.<hash>.js`, never change under the same name, so a server can send them with a long cache lifetime:
+such as `app.<hash>.js`, never change under the same name, so a server can
+send them with a long cache lifetime:
 
 ```text
 Cache-Control: public, max-age=31536000, immutable
