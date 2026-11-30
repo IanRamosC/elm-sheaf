@@ -112,15 +112,18 @@ async function smoke(work: string): Promise<void> {
     [binary, "init", SITE, "--local", repository],
     work,
   );
+  const heading = "Next steps:";
   const expected = [
-    "Next steps:",
+    heading,
     `  Install Elm 0.19.3 (npm install -g elm@${ELM_NPM_VERSION}, or from https://github.com/elm/compiler/releases) if it isn't on your PATH.`,
     `  cd '${SITE}'`,
     "  sheaf dev",
   ];
-  const closing = init.stdout.trimEnd().split("\n").slice(-expected.length);
+  const lines = init.stdout.split("\n");
+  const start = lines.indexOf(heading);
+  const steps = lines.slice(start, start + expected.length);
   check(
-    closing.join("\n") === expected.join("\n"),
+    start !== -1 && steps.join("\n") === expected.join("\n"),
     "init didn't print the next steps for a standalone binary",
     init,
   );
