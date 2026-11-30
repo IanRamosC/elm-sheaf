@@ -66,8 +66,9 @@ against it.
 - **Feeds and the rest.** The blog preset writes RSS and Atom feeds, a feed
   per tag, a sitemap and a 404 page ([The blog preset](templates.md#the-blog-preset)),
   and old URLs can redirect to the posts that moved ([Old URLs](content.md#old-urls)).
-- **Files safe to cache.** Stylesheets and resized images get names from
-  their content, so a host can cache them for a long time ([Caching](deploying.md#caching)).
+- **Files safe to cache.** Stylesheets, scripts and resized images get names
+  from their content, so a host can cache them for a long time
+  ([Caching](deploying.md#caching)).
 - **Nothing that needs a server.** `dist/` is plain files that any static host
   serves ([Deploying](deploying.md)).
 
@@ -122,10 +123,12 @@ compile error, not a 404.
 
 [Performance](performance.md) has the numbers, how they were taken and how to
 take them again. A 500-post blog builds in 0.62 s when nothing needs
-compiling, 0.68 s clean and 1.77 s from a fresh clone. On a third-party
-harness, Hugo is faster than Sheaf at every size, Eleventy is level with a warm
-Sheaf build at 500 files and faster from 1,000, and Astro is slower than a
-warm or clean Sheaf build at every size. Sheaf builds the whole starter in
+compiling, 0.68 s clean and 1.77 s from a fresh clone, on Sheaf's own
+benchmark. On a third-party harness, Hugo is faster than Sheaf at every size.
+Eleventy is faster than a first Sheaf build at every size, than a clean one
+from 500 files up, and than a warm one from 1,000 files up; at 500 files it and
+a warm Sheaf build are level. Astro is slower than a warm or clean Sheaf build
+at every size. Sheaf builds the whole starter in
 those runs, feeds and archive included, and checks every link. Every build
 re-renders every page: there are no incremental builds.
 
@@ -156,14 +159,17 @@ re-renders every page: there are no incremental builds.
 - **[elm-pages](https://elm-pages.com/docs/what-is-elm-pages)**, if you want
   Elm with server-rendered routes, data pulled from HTTP at build time, forms,
   or pages that become a full Elm app in the browser.
-- **[Hugo](https://github.com/gohugoio/hugo)**, if you build thousands of
-  pages and want faster builds than Sheaf's ([Performance](performance.md)), or need
-  multilingual sites, Sass or image processing in templates.
+- **[Hugo](https://gohugo.io/about/introduction/)**, if you build thousands
+  of pages and want faster builds than Sheaf's ([Performance](performance.md)),
+  or need [multilingual sites](https://gohugo.io/content-management/multilingual/),
+  [Sass](https://gohugo.io/functions/css/sass/) or
+  [image processing](https://gohugo.io/content-management/image-processing/)
+  in templates.
 - **[Zola](https://www.getzola.org/)**, if you want a single executable with
   Sass and syntax highlighting built in, and templates in
   [Tera](https://www.getzola.org/documentation/templates/overview/).
 - **[Eleventy](https://www.11ty.dev/docs/why/)**, if you want to keep
-  JavaScript templating such as Nunjucks, Liquid or WebC, use
+  templates in Nunjucks, Liquid, WebC or JavaScript, use
   [`_data` files](https://www.11ty.dev/docs/data-global/), or move an existing
   site across a few templates at a time.
 - **[Astro](https://docs.astro.build/en/concepts/why-astro/)**, if you want

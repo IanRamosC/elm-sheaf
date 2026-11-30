@@ -9,10 +9,10 @@ This page gives Sheaf's build times as measured, the method behind them, and
 the commands to measure them again. A 500-post blog made from the starter
 builds in 0.62 s when nothing needs compiling, 0.68 s clean and 1.77 s from a
 fresh clone ([Sheaf's own benchmark](#sheafs-own-benchmark)). Hugo builds the
-same Markdown faster than Sheaf at every size. Eleventy is faster than a first Sheaf build at every
-size, than a clean one from 500 files up, and than a warm one from 1,000 files
-up; at 500 files it and a warm Sheaf build are level. The comparison below has
-the numbers.
+same Markdown faster than Sheaf at every size. Eleventy is faster than a first
+Sheaf build at every size, than a clean one from 500 files up, and than a warm
+one from 1,000 files up; at 500 files it and a warm Sheaf build are level. The
+comparison below has the numbers.
 
 ## What a build does
 

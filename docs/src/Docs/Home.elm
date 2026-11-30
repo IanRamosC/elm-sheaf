@@ -85,7 +85,7 @@ features =
                 "Links between your pages are checked, in Markdown and in templates."
                 Content.Guide.content
             , feature "No JavaScript added"
-                "Pages are plain HTML and CSS. Link your own scripts if you want them."
+                "Sheaf adds no JavaScript to your pages; you can link your own script files."
                 Content.Guide.templates
             , feature "Images handled"
                 "Markdown images become a picture with WebP and several widths."

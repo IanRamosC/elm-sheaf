@@ -13,6 +13,10 @@
   </g>
   <g fill="#fbfaf7" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
     <text x="500" y="330" font-size="150" font-weight="700" letter-spacing="-4">sheaf</text>
-    <text x="504" y="410" font-size="44" opacity="0.85">Static sites with templates in Elm</text>
+    <g font-size="34" opacity="0.85">
+      <text x="504" y="396">A static site generator for blogs,</text>
+      <text x="504" y="440">with typed Elm templates and a build that</text>
+      <text x="504" y="484">checks the links between your pages.</text>
+    </g>
   </g>
 </svg>

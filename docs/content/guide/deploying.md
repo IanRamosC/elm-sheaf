@@ -156,14 +156,14 @@ It should print `location: /blog/about/`. If it prints `/about/` or the blog
 project's address, remove `trailingSlash` from the blog project. An untested
 alternative is to set `trailingSlash: true` in the project that owns
 `example.com` too, so that it redirects `/blog/about` before the rewrite runs.
-Also check
-that `curl -sI https://example.com/blog/no-such-page` answers `404`.
+Also check that `curl -sI https://example.com/blog/no-such-page` answers
+`404`.
 
 ## Netlify
 
 - Build command and publish directory, in the site's settings or in
-  `netlify.toml`: `bun install && bun sheaf build --site-url "$URL/"` and `dist`. `URL`
-  is the site's main address, with its scheme, and `DEPLOY_PRIME_URL` is the
+  `netlify.toml`: `bun install && bun sheaf build --site-url "$URL/"` and
+  `dist`. `URL` is the site's main address, with its scheme, and `DEPLOY_PRIME_URL` is the
   address of the current deploy ([Netlify: environment variables](https://docs.netlify.com/configure-builds/environment-variables/)).
   The command installs explicitly because Netlify's page names only a
   `bun.lockb` lockfile for installing on its own, and Sheaf writes `bun.lock`.
@@ -189,8 +189,8 @@ that `curl -sI https://example.com/blog/no-such-page` answers `404`.
 ## Caching
 
 Files whose names carry a hash of their contents, the image variants in
-`_sheaf/images/` and the stylesheets such as `style.<hash>.css`, never change
-under the same name, so a server can send them with a long cache lifetime:
+`_sheaf/images/`, the stylesheets such as `style.<hash>.css` and the scripts
+such as `app.<hash>.js`, never change under the same name, so a server can send them with a long cache lifetime:
 
 ```text
 Cache-Control: public, max-age=31536000, immutable

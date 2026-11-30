@@ -52,7 +52,7 @@ like this:
   and Atom feeds, a sitemap and a 404 page.
 - Responsive images: `<picture>`, WebP and several widths, with no shortcode.
 - Code highlighted when the site is built, with light and dark themes.
-- No JavaScript added to your pages; you can link your own script files.
+- Sheaf adds no JavaScript to your pages; you can link your own script files.
 - A starter whose layouts are copied into your site, yours to edit.
 
 ## A short example
@@ -85,17 +85,17 @@ postFrontmatter =
 
 ## Why Sheaf, and when to choose something else
 
-Sheaf catches a blog's usual mistakes when it builds, gives readers plain pages
-with no JavaScript of its own, and starts you with a blog that works. Writing
-posts needs no Elm. Another tool may suit you better:
+Sheaf catches a blog's usual mistakes when it builds, gives readers plain
+pages, and starts you with a blog that works. Sheaf adds no JavaScript to your
+pages; you can link your own script files. Writing posts needs no Elm. Another tool may suit you better:
 
 - [elm-pages][elm-pages] for Elm with server-rendered routes, forms or pages
   that run as an Elm app.
 - [Hugo][hugo] for faster builds of thousands of pages, multilingual sites or
   image processing in templates.
 - [Zola][zola] for a single executable with Sass and Tera templates.
-- [Eleventy][eleventy] for JavaScript templating, data files or a gradual
-  migration.
+- [Eleventy][eleventy] for templates in Nunjucks, Liquid, WebC or JavaScript,
+  data files or a gradual migration.
 - [Astro][astro] for interactive islands in React, Svelte or Vue, or MDX.
 - A plain Elm application when the site is an application.
 
@@ -127,7 +127,7 @@ your site, in `cli/templates/`, is also offered under the
 <!-- Full URLs, because this README is also shown on npm and on the Elm package website. -->
 
 [elm-pages]: https://elm-pages.com/docs/what-is-elm-pages
-[hugo]: https://github.com/gohugoio/hugo
+[hugo]: https://gohugo.io/about/introduction/
 [zola]: https://www.getzola.org/
 [eleventy]: https://www.11ty.dev/docs/why/
 [astro]: https://docs.astro.build/en/concepts/why-astro/
