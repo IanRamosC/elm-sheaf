@@ -16,7 +16,7 @@ absolute path, in both `package.json` and `elm.json`. A build server doesn't
 have that clone, so the setups below can't build such a site yet: `bun install`
 fails there. Until the packages are published, build on your machine and upload
 `dist/` with your host's own tools. `sheaf init --local` leaves out the
-starter's `.github/workflows/deploy.yml` for the same reason:
+starter's `.github/workflows/deploy.yml` for the same reason. Build with:
 
 ```sh
 bun sheaf build --site-url https://example.com/

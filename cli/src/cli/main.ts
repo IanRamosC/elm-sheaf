@@ -200,7 +200,7 @@ async function runInit(
   for (const step of nextSteps(folder, process.cwd(), runtimeOf(Bun.main))) {
     write(`  ${step}`);
   }
-  write("Edit content/posts/welcome.md, then read the guide:");
+  write("\nEdit content/posts/welcome.md, then read the guide:");
   write(`  ${GUIDE_URL}`);
   return 0;
 }

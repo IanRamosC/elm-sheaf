@@ -225,7 +225,7 @@ my-blog/
     Theme/Layout.elm      the frame around every page
     Theme/Pages.elm       a template for each kind of page
     Theme/Components.elm  the callout component
-  .github/workflows/deploy.yml   builds and deploys the site to GitHub Pages
+  .github/workflows/deploy.yml   builds and deploys the site to GitHub Pages (not with `--local`)
 ```
 
 Sheaf also writes a `.sheaf/` folder for generated Elm code and caches, and

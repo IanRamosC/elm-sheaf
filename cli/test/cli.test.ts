@@ -354,7 +354,8 @@ describe("sheaf", () => {
     expect(existsSync(join(folder, "sheaf.json"))).toBe(true);
     expect(stdout).toContain("bun install");
     expect(stdout).toContain("bun run dev");
-    expect(stdout.trimEnd().split("\n").slice(-2)).toEqual([
+    expect(stdout.trimEnd().split("\n").slice(-3)).toEqual([
+      "",
       "Edit content/posts/welcome.md, then read the guide:",
       "  https://ianramosc.github.io/elm-sheaf/guide/getting-started/",
     ]);
@@ -391,11 +392,12 @@ describe("sheaf", () => {
       expect(created.stdout).toContain(
         "Left out .github/workflows/deploy.yml: a site made with --local can't build on a host until the packages are published.",
       );
-      expect(created.stdout.trimEnd().split("\n").slice(-6)).toEqual([
+      expect(created.stdout.trimEnd().split("\n").slice(-7)).toEqual([
         "Next steps:",
         `  cd '${site}'`,
         "  bun install",
         "  bun run dev",
+        "",
         "Edit content/posts/welcome.md, then read the guide:",
         "  https://ianramosc.github.io/elm-sheaf/guide/getting-started/",
       ]);

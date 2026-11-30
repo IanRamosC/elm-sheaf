@@ -6,10 +6,10 @@ Markdown, templates in Elm, and plain HTML and CSS as the result.
 ## Commands
 
 ```sh
-bun install          # once, after cloning
-bun run dev        # serve the site with drafts, rebuilding as you save
-bun run build      # write the published site to dist/
-bun run check      # check everything without writing the site
+bun install       # once, after cloning
+bun run dev       # serve the site with drafts, rebuilding as you save
+bun run build     # write the published site to dist/
+bun run check     # check everything without writing the site
 ```
 
 With the standalone `sheaf` binary, skip `bun install` and run `sheaf` directly:
@@ -33,9 +33,7 @@ on your `PATH`.
 
 In the repository's Settings → Pages, choose "GitHub Actions" as the source,
 then push to `main`. The workflow in `.github/workflows/deploy.yml` builds the
-site with the address GitHub gives it, so `siteUrl` needn't match. (A site made
-with `sheaf init --local` has no workflow, because it can't install the
-unpublished packages on a host.)
+site with the address GitHub gives it, so `siteUrl` needn't match.
 
 ### Netlify and Cloudflare Pages
 
