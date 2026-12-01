@@ -21,7 +21,14 @@ type Job = {
 };
 
 type Workflow = {
-  on?: Record<string, { branches?: string[]; paths?: string[] } | null>;
+  on?: Record<
+    string,
+    {
+      branches?: string[];
+      paths?: string[];
+      inputs?: Record<string, { required?: boolean }>;
+    } | null
+  >;
   concurrency?: { group?: string; "cancel-in-progress"?: boolean };
   permissions?: Record<string, string>;
   jobs?: Record<string, Job>;
@@ -47,21 +54,35 @@ describe("the docs workflow", () => {
   const source = readFileSync(join(WORKFLOWS, "docs.yml"), "utf8");
   const jobs = workflow.jobs ?? {};
 
-  test("deploys from main when the site, the package or the CLI changes, or by hand", () => {
+  test("publishes a ref it is given, when release.yml calls it or by hand", () => {
     expect(Object.keys(workflow.on ?? {}).sort()).toEqual([
-      "push",
+      "workflow_call",
       "workflow_dispatch",
     ]);
-    expect(workflow.on?.push?.branches).toEqual(["main"]);
-    expect(workflow.on?.push?.paths?.sort()).toEqual(
-      ["docs/**", "src/**", "cli/**", ".github/workflows/docs.yml"].sort(),
+    for (const trigger of ["workflow_call", "workflow_dispatch"]) {
+      expect(workflow.on?.[trigger]?.inputs?.ref?.required).toBe(true);
+    }
+    const checkout = stepsOf(jobs.build).find(({ uses }) =>
+      uses?.startsWith("actions/checkout@"),
     );
+    expect(checkout?.with?.ref).toContain("inputs.ref");
   });
 
-  test("never runs on pull requests", () => {
-    expect(Object.keys(workflow.on ?? {})).not.toContain("pull_request");
-    expect(Object.keys(workflow.on ?? {})).not.toContain("pull_request_target");
-    expect(jobs.deploy?.if).toBe("github.ref == 'refs/heads/main'");
+  test("never runs on pushes or pull requests", () => {
+    for (const event of ["push", "pull_request", "pull_request_target"]) {
+      expect(Object.keys(workflow.on ?? {})).not.toContain(event);
+    }
+  });
+
+  test("refuses a CLI with a -dev version before building anything", () => {
+    const steps = stepsOf(jobs.build);
+    const refuse = steps.findIndex(
+      ({ run }) =>
+        run?.includes("cli/package.json") && run.includes("*-dev") === true,
+    );
+    const build = steps.findIndex(({ run }) => run?.includes(" build"));
+    expect(refuse).toBeGreaterThanOrEqual(0);
+    expect(refuse).toBeLessThan(build);
   });
 
   test("never cancels a deploy under way", () => {
