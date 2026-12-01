@@ -9,20 +9,6 @@ description: How to build the site and put it on any host that serves static fil
 `sitemap.xml`, and nothing that needs a server. Any host that serves static
 files can serve it. Drafts and future-dated documents are never in `dist/`.
 
-## Before the packages are published
-
-Sheaf isn't published yet, so a build server can't install a site made before
-the first release: see
-[Before the first release](getting-started.md#before-the-first-release). Build
-on your machine and upload `dist/` with your host's own tools:
-
-```sh
-bun sheaf build --site-url https://example.com/
-```
-
-The rest of this page describes how a site deploys once `bun install` works on
-the host.
-
 ## Choosing the address
 
 Feeds, the sitemap, canonical URLs and link previews need the site's full

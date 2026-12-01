@@ -12,15 +12,8 @@ your own script files.
 Not sure? [Why Sheaf](guide:why) says what it gives you, and when another tool
 fits better.
 
-Sheaf isn't published yet, so until 1.0 you [create a site from a
-clone](guide:getting-started#before-the-first-release):
-
 ```sh
-git clone https://github.com/IanRamosC/elm-sheaf.git
-cd elm-sheaf/cli
-bun install
-cd ../..
-bun elm-sheaf/cli/src/index.ts init my-blog --local elm-sheaf
+bunx elm-sheaf init my-blog
 cd my-blog
 bun install
 bun run dev

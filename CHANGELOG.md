@@ -4,7 +4,7 @@ All notable changes to Sheaf are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version
 numbers are those of the npm package `elm-sheaf`.
 
-## Unreleased
+## [1.0.0] - 2026-12-01
 
 The first release. Later releases list what is added, changed and fixed.
 
