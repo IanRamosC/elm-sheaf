@@ -179,6 +179,7 @@ export function versionMismatch(
     severity: "error",
     title,
     message: `elm.json depends on ${SUPPORTED_ELM_PACKAGE.name} ${elmPackage.version}, which is too old for this CLI, ${cli}.`,
-    hint: `Set a newer version of ${SUPPORTED_ELM_PACKAGE.name} in elm.json, with \`elm install ${SUPPORTED_ELM_PACKAGE.name}\`.`,
+    // `elm install` leaves a package elm.json already has at its version.
+    hint: `Raise the version of ${SUPPORTED_ELM_PACKAGE.name} in elm.json to the newest ${SUPPORTED_MAJOR}.x release.`,
   };
 }

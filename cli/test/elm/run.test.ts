@@ -334,10 +334,10 @@ describe("runElm", () => {
       ]);
       expect(diagnostic?.message).toContain("ianramosc/elm-sheaf 1.0.0");
       expect(diagnostic?.message).toContain(`elm-sheaf ${packageJson.version}`);
-      expect(diagnostic?.hint).toContain(
-        "newer version of ianramosc/elm-sheaf",
+      // `elm install` doesn't upgrade a package elm.json already has.
+      expect(diagnostic?.hint).toBe(
+        "Raise the version of ianramosc/elm-sheaf in elm.json to the newest 1.x release.",
       );
-      expect(diagnostic?.hint).toContain("elm.json");
     },
   );
 

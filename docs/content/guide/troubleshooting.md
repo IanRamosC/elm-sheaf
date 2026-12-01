@@ -25,9 +25,10 @@ found an `elm`, but not 0.19.3.
 The CLI and the site's Elm package don't speak the same version of the
 protocol between them. The message says which one is older:
 
-- If the Elm package is older, set a newer `ianramosc/elm-sheaf` in the site's
-  `elm.json`, with `elm install ianramosc/elm-sheaf`. A site that uses a clone
-  of the repository through `source-directories` needs the clone updated
+- If the Elm package is older, raise the version of `ianramosc/elm-sheaf` in
+  the site's `elm.json` to the newest 1.x release by editing it: `elm install`
+  leaves a package `elm.json` already has at its version. A site that uses a
+  clone of the repository through `source-directories` needs the clone updated
   instead.
 - If the CLI is older, install a newer `elm-sheaf`, as
   [Getting started](getting-started.md) describes. With `bunx elm-sheaf`, check
