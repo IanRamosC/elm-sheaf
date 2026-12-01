@@ -53,8 +53,8 @@ compiler when nothing it reads has changed.
 ## The site's Elm
 
 The compiled Elm gets everything the host read in one request: the build's
-address and mode, and each document with its frontmatter, its parsed Markdown
-and its word count. It decodes each document's frontmatter with the
+address, and each document with its frontmatter, its parsed Markdown and its
+word count. It decodes each document's frontmatter with the
 collection's decoder, works out every page from the routes, and renders each
 one with its template. It answers with each page's path and HTML, the items of
 each feed, the sitemap's entries and any diagnostics, such as an unknown
