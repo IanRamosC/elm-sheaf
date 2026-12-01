@@ -35,11 +35,9 @@ Sheaf and works through both.
 
 ## Is it ready for production?
 
-Not yet. Sheaf hasn't had its first release: its packages aren't published,
-and a site uses a clone of the repository
-([Before the first release](getting-started.md#before-the-first-release)).
-Until 1.0.0 anything can change. [Stability](stability.md) says what 1.0
-promises, and the [Roadmap](roadmap.md) what is left before it.
+Sheaf 1.0.0 is its first release. [Stability](stability.md) says what it
+promises: which changes wait for a new major version, and how upgrades are
+announced. The [Roadmap](roadmap.md) lists the known gaps.
 
 This site is built with Sheaf, from
 [`docs/src/Site.elm`](https://github.com/IanRamosC/elm-sheaf/blob/main/docs/src/Site.elm),

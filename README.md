@@ -6,6 +6,8 @@ A static site generator for blogs, with typed Elm templates and a build that che
 
 [![Licence: BSD-3-Clause](https://img.shields.io/badge/licence-BSD--3--Clause-blue)][licence]
 [![CI](https://github.com/IanRamosC/elm-sheaf/actions/workflows/ci.yml/badge.svg?branch=main)][ci]
+[![npm](https://img.shields.io/npm/v/elm-sheaf)][npm]
+[![Elm package](https://img.shields.io/elm-package/v/ianramosc/elm-sheaf)][elm-package]
 
 Sheaf builds a blog, or a small site, from Markdown, and its build checks your
 frontmatter, your links between pages and your images before anything ships.
@@ -25,14 +27,8 @@ Did you mean `summary`?
 
 ## Quick start
 
-Sheaf isn't published yet, so until 1.0 you [create a site from a clone][before-release]:
-
 ```sh
-git clone https://github.com/IanRamosC/elm-sheaf.git
-cd elm-sheaf/cli
-bun install
-cd ../..
-bun elm-sheaf/cli/src/index.ts init my-blog --local elm-sheaf
+bunx elm-sheaf init my-blog
 cd my-blog
 bun install
 bun run dev
@@ -134,7 +130,6 @@ your site, in `cli/templates/`, is also offered under the
 [website]: https://ianramosc.github.io/elm-sheaf/
 [why]: https://ianramosc.github.io/elm-sheaf/guide/why/
 [getting-started]: https://ianramosc.github.io/elm-sheaf/guide/getting-started/
-[before-release]: https://ianramosc.github.io/elm-sheaf/guide/getting-started/#before-the-first-release
 [deploying]: https://ianramosc.github.io/elm-sheaf/guide/deploying/
 [api]: https://ianramosc.github.io/elm-sheaf/guide/api/
 [performance]: https://ianramosc.github.io/elm-sheaf/guide/performance/
@@ -143,5 +138,7 @@ your site, in `cli/templates/`, is also offered under the
 [contributing]: https://github.com/IanRamosC/elm-sheaf/blob/main/CONTRIBUTING.md
 [security]: https://github.com/IanRamosC/elm-sheaf/blob/main/SECURITY.md
 [ci]: https://github.com/IanRamosC/elm-sheaf/actions/workflows/ci.yml
+[npm]: https://www.npmjs.com/package/elm-sheaf
+[elm-package]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/1.0.0/
 [licence]: https://github.com/IanRamosC/elm-sheaf/blob/main/LICENSE
 [starter-licence]: https://github.com/IanRamosC/elm-sheaf/blob/main/cli/templates/LICENSE

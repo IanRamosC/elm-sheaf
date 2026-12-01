@@ -13,8 +13,7 @@ exposes, in the form the Elm package website shows.
 
 The package isn't on [package.elm-lang.org](https://package.elm-lang.org/) yet.
 A version published there can't be taken back, so the package goes there with
-Sheaf's 1.0.0 release; until then, a site uses it [from a
-clone](getting-started.md#before-the-first-release).
+Sheaf's 1.0.0 release.
 
 In the meantime, [elm-doc-preview](https://elm-doc-preview.netlify.app/?repo=IanRamosC/elm-sheaf&version=main)
 shows the documentation of the repository's `main` branch the way the package

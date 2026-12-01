@@ -10,8 +10,12 @@ you can link your own script files.
 
 ## Quick start
 
-Sheaf isn't published yet, so until 1.0 you
-[create a site from a clone](https://ianramosc.github.io/elm-sheaf/guide/getting-started/#before-the-first-release).
+```sh
+bunx elm-sheaf init my-blog
+cd my-blog
+bun install
+bun run dev
+```
 
 Inside a site, `sheaf dev` serves it and reloads the browser on every save,
 `sheaf build` renders it into `dist/`, and `sheaf check` reports problems

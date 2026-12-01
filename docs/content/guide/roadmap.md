@@ -2,7 +2,7 @@
 title: Roadmap
 section: About
 order: 4
-description: What is left before Sheaf's first release, and what may come after it.
+description: What may come after Sheaf 1.0, and the gaps it knows about.
 ---
 
 This page lists what is planned, not what is promised: dates aren't set, and
@@ -11,19 +11,9 @@ the order can change. What has already shipped is in
 To ask for something, or to say that an item below matters to you,
 [open an issue](https://github.com/IanRamosC/elm-sheaf/issues).
 
-## Before 1.0
+## Known gaps
 
-- **Publish the packages.** Release 1.0.0 of the npm package `elm-sheaf`, with
-  its standalone binaries, and of the Elm package `ianramosc/elm-sheaf`, so
-  that `bunx elm-sheaf init` works without a clone. Until then, see
-  [Before the first release](getting-started.md#before-the-first-release).
-- **Read the API reference on the Elm package website.** The
-  [API reference](api.md) moves to package.elm-lang.org once the package is
-  there.
-
-## Later
-
-Known gaps, in no particular order.
+In no particular order.
 
 ### Links and pages
 

@@ -148,8 +148,6 @@ incremental builds.
   ([`Site.elm`](templates.md#siteelm)).
 - **No incremental builds.** Each build renders every page
   ([What a build does](performance.md#what-a-build-does)).
-- **Not 1.0 yet.** The packages aren't published, and anything can change
-  until 1.0.0 ([Stability](stability.md), [Roadmap](roadmap.md)).
 
 ## Choose something else when…
 
@@ -177,8 +175,7 @@ incremental builds.
 
 ## Try it
 
-- [Getting started](getting-started.md) creates a blog on your machine; until
-  the first release, it does so from a clone of the repository.
+- [Getting started](getting-started.md) creates a blog on your machine.
 - The site you're reading is built with Sheaf, from
   [`docs/src/Site.elm`](https://github.com/IanRamosC/elm-sheaf/blob/main/docs/src/Site.elm).
 - The [Showcase](https://ianramosc.github.io/elm-sheaf/showcase/) lists sites

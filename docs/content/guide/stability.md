@@ -76,15 +76,12 @@ every new check, and says which ones are errors.
 - A change to the Elm version a site is built with comes only in a new major
   version, because it can mean changes to a site's templates and packages.
 
-## Before 1.0
+## Between releases
 
-No version has been released yet, and 1.0.0 will be the first; there is no
-0.x line. Until then, the repository's `main` branch carries a version ending
-in `-dev`, such as `1.0.0-dev`, and anything in it can change without notice.
-A site made from a clone, as in
-[Before the first release](getting-started.md#before-the-first-release), gets
-no promise until it moves to the released packages. The
-[Roadmap](roadmap.md) lists what is left before 1.0.
+1.0.0 is the first release; there was no 0.x line. Between releases, the
+repository's `main` branch carries the next version ending in `-dev`, such as
+`1.1.0-dev`, and anything in it can change without notice. A site made from a
+clone with `--local` gets no promise.
 
 ## How upgrades are announced
 

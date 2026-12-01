@@ -27,8 +27,7 @@ Options:
 Inside a site made by `sheaf init`, run the commands with `bun run dev`,
 `bun run build` and `bun run check`, or with `bun sheaf` when you pass an
 option, or with `sheaf` if you installed the standalone binary. Outside a site,
-`bunx elm-sheaf` runs the latest published version. Sheaf isn't published
-yet: see [Before the first release](getting-started.md#before-the-first-release).
+`bunx elm-sheaf` runs the latest published version.
 
 `build`, `check` and `dev` run in the site's folder, the one with `sheaf.json`.
 An option belongs only to the commands whose usage line shows it: `--drafts`
@@ -114,8 +113,7 @@ steps.
 - `--local <path>` makes the site use a clone of this repository instead of the
   published packages: `elm.json` adds the clone's `src` to its
   `source-directories`, and `package.json` depends on the clone's `cli` folder.
-  It's for working on Sheaf itself, and for trying it before the first release
-  (see [Getting started](getting-started.md#before-the-first-release)).
+  It's for working on Sheaf itself.
 
 ## The `.sheaf/` folder
 

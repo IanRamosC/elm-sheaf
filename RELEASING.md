@@ -99,8 +99,11 @@ on npm, so 1.0.0 goes to npm by hand, and the workflow does the rest.
    [![Elm package](https://img.shields.io/elm-package/v/ianramosc/elm-sheaf)][elm-package]
 
    [npm]: https://www.npmjs.com/package/elm-sheaf
-   [elm-package]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/
+   [elm-package]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/1.0.0/
    ```
+
+   elm-review's `Docs.UpToDateReadmeLinks` wants a package link in `README.md`
+   to name the version in `elm.json`, not `latest`.
 
 5. Merge into `main` and wait for CI to pass.
 6. Publish the Elm package `1.0.0`, as [the Elm package](#the-elm-package)
@@ -198,8 +201,9 @@ and checks the documentation itself, so it is run by hand. A tag without the
    sites must move to the new major. If the protocol changed, raise
    `OLDEST_ELM_PACKAGE` in `cli/src/elm/package-version.ts` to the version of
    the Elm package that ships it, and say so in the changelog.
-4. Commit `elm.json`, merge into `main`, then tag and publish from that
-   commit:
+4. Run `elm-review --fix` to move `README.md`'s package links to the new
+   version. Commit `elm.json` and `README.md`, merge into `main`, then tag and
+   publish from that commit:
 
    ```sh
    git tag 1.0.0
