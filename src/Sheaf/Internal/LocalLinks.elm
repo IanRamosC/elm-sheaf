@@ -401,11 +401,15 @@ templateDiagnostic basePath pageUrls repeated =
         NoTarget target ->
             diagnostic "BROKEN LINK"
                 (subject ++ " a link points to `" ++ target.href ++ "`, but the site has no page or file there.")
-                (if target.repeatsBasePath then
-                    Just ("`siteHref` adds the base path `" ++ basePath ++ "`; leave it out of the path.")
+                (case ( target.repeatsBasePath, written ) of
+                    ( True, FromSiteRoot ) ->
+                        Just ("`siteHref` adds the base path `" ++ basePath ++ "`; leave it out of the path.")
 
-                 else
-                    closestPage basePath pageUrls written target.href
+                    ( True, AsUrl ) ->
+                        Just ("The path has the base path `" ++ basePath ++ "` twice; write it once, or use `siteHref`, which adds it.")
+
+                    ( False, _ ) ->
+                        closestPage basePath pageUrls written target.href
                 )
 
         LeavesSite href ->
