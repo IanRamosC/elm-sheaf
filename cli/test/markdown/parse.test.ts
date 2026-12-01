@@ -32,10 +32,10 @@ function parseErrors(body: string, bodyStartLine = 1) {
   return problems;
 }
 
-/** The tree made in spite of the problems, which must be there. */
-function recovered(body: string): Node {
+/** The tree made in spite of the problems, whose titles must be `titles`. */
+function recovered(body: string, titles: string[]): Node {
   const { value, problems } = parseMarkdown(documentWith(body));
-  if (problems.length === 0) throw new Error("expected errors");
+  expect(problems.map(({ title }) => title)).toEqual(titles);
   return value;
 }
 
@@ -520,7 +520,10 @@ describe("parseMarkdown directives", () => {
 
 describe("parseMarkdown fallbacks", () => {
   test("leaves raw HTML out of the tree", () => {
-    const tree = recovered("Before <b>bold</b> after.\n\n<div>\n");
+    const tree = recovered("Before <b>bold</b> after.\n\n<div>\n", [
+      "RAW HTML",
+      "RAW HTML",
+    ]);
     expect(typesIn(tree)).toEqual([
       "root",
       "paragraph",
@@ -531,28 +534,30 @@ describe("parseMarkdown fallbacks", () => {
   });
 
   test("keeps the first value of an attribute written twice", () => {
-    const tree = recovered("::youtube{id=a id=b}\n");
+    const tree = recovered("::youtube{id=a id=b}\n", ["DUPLICATE ATTRIBUTE"]);
     expect(firstOfType(tree, "leafDirective").attributes).toEqual([
       { name: "id", value: "a" },
     ]);
   });
 
   test("keeps the first id when `#x` and `id=` are both written", () => {
-    const tree = recovered("::youtube{#a id=b}\n");
+    const tree = recovered("::youtube{#a id=b}\n", ["DUPLICATE ATTRIBUTE"]);
     expect(firstOfType(tree, "leafDirective").attributes).toEqual([
       { name: "id", value: "a" },
     ]);
   });
 
   test("drops the label of a container", () => {
-    const tree = recovered(":::note[Title]\nText.\n:::\n");
+    const tree = recovered(":::note[Title]\nText.\n:::\n", ["DIRECTIVE LABEL"]);
     const note = firstOfType(tree, "containerDirective");
     expect(typesIn(note)).toEqual(["containerDirective", "paragraph", "text"]);
     expect(firstOfType(note, "text").value).toBe("Text.");
   });
 
   test("keeps a leaf without its label", () => {
-    const tree = recovered("::youtube[My video]{id=abc}\n");
+    const tree = recovered("::youtube[My video]{id=abc}\n", [
+      "DIRECTIVE LABEL",
+    ]);
     expect(firstOfType(tree, "leafDirective")).toMatchObject({
       name: "youtube",
       attributes: [{ name: "id", value: "abc" }],
@@ -560,12 +565,16 @@ describe("parseMarkdown fallbacks", () => {
   });
 
   test("removes an excerpt marker with a label", () => {
-    const tree = recovered("Intro.\n\n::more[Read on]\n");
+    const tree = recovered("Intro.\n\n::more[Read on]\n", [
+      "BAD EXCERPT MARKER",
+    ]);
     expect(typesIn(tree)).toEqual(["root", "paragraph", "text"]);
   });
 
   test("puts the children of a component that is never closed in its place", () => {
-    const tree = recovered("Before.\n\n:::callout\nText.\n");
+    const tree = recovered("Before.\n\n:::callout\nText.\n", [
+      "UNCLOSED COMPONENT",
+    ]);
     expect(typesIn(tree)).toEqual([
       "root",
       "paragraph",
@@ -576,7 +585,7 @@ describe("parseMarkdown fallbacks", () => {
   });
 
   test("ignores bad code options", () => {
-    const tree = recovered("```elm {9}\na\n```\n");
+    const tree = recovered("```elm {9}\na\n```\n", ["BAD CODE OPTIONS"]);
     expect(firstOfType(tree, "code")).toMatchObject({
       lang: "elm",
       value: "a",

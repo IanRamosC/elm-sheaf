@@ -163,7 +163,8 @@ export async function build(
   const leftOutFingerprints = standIns(leftOut);
   timings?.step("Images and static files");
 
-  // Elm's errors are reported with the ones above, but render needs it.
+  // Rendering runs the compiled Elm, so a missing compiler or a failed
+  // compile ends the build here, reported with the problems found so far.
   const elm = await findElm(siteRoot);
   if (!elm.ok) return err([...diagnostics, ...elm.error]);
   const compiled = await compileElm(siteRoot, {

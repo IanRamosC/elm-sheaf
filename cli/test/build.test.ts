@@ -970,7 +970,7 @@ describe("the blog fixture", () => {
       expect(titlesOf(built)).toEqual([]);
       expect(titlesOf(elsewhere)).toEqual([]);
       // Reported once for each route whose pages have the footer.
-      expect(missing.ok).toBe(false);
+      expect(titlesOf(missing)).toContain("BROKEN LINK");
       for (const { title, message } of missing.ok ? [] : missing.error) {
         expect(title).toBe("BROKEN LINK");
         expect(message).toContain("a link points to `/blog/cv.pdf`");
