@@ -2,7 +2,7 @@
 title: API reference
 section: Reference
 order: 3
-description: The modules of the Elm package, what each one is for, and where to read their documentation before the package is published.
+description: The modules of the Elm package, what each one is for, and where to read their documentation.
 ---
 
 The Elm package `ianramosc/elm-sheaf` is what a site's templates are written
@@ -11,15 +11,15 @@ exposes, in the form the Elm package website shows.
 
 ## Where to read it
 
-The package isn't on [package.elm-lang.org](https://package.elm-lang.org/) yet.
-A version published there can't be taken back, so the package goes there with
-Sheaf's 1.0.0 release.
+The documentation of every published version is on
+[package.elm-lang.org](https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/),
+and the links below go to the latest one.
 
-In the meantime, [elm-doc-preview](https://elm-doc-preview.netlify.app/?repo=IanRamosC/elm-sheaf&version=main)
-shows the documentation of the repository's `main` branch the way the package
-website will. It reads the `docs.json` at the root of the repository, which
-`elm make --docs=docs.json` writes and Sheaf's tests keep up to date. The
-comments themselves are in
+For what is on the repository's `main` branch and not yet released,
+[elm-doc-preview](https://elm-doc-preview.netlify.app/?repo=IanRamosC/elm-sheaf&version=main)
+shows the documentation the same way. It reads the `docs.json` at the root of
+the repository, which `elm make --docs=docs.json` writes and Sheaf's tests keep
+up to date. The comments themselves are in
 [`src/Sheaf/`](https://github.com/IanRamosC/elm-sheaf/tree/main/src/Sheaf).
 
 ## Modules
@@ -46,20 +46,20 @@ The `Content.*` modules a site imports, such as `Content.Posts`, aren't part
 of the package: `sheaf` generates them from `content/` on every build, as
 [Content](content.md) explains.
 
-[Sheaf]: https://elm-doc-preview.netlify.app/Sheaf?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Blog]: https://elm-doc-preview.netlify.app/Sheaf-Blog?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Collection]: https://elm-doc-preview.netlify.app/Sheaf-Collection?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Frontmatter]: https://elm-doc-preview.netlify.app/Sheaf-Frontmatter?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Document]: https://elm-doc-preview.netlify.app/Sheaf-Document?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Route]: https://elm-doc-preview.netlify.app/Sheaf-Route?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Feed]: https://elm-doc-preview.netlify.app/Sheaf-Feed?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Component]: https://elm-doc-preview.netlify.app/Sheaf-Component?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Head]: https://elm-doc-preview.netlify.app/Sheaf-Head?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Html]: https://elm-doc-preview.netlify.app/Sheaf-Html?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Html.Attributes]: https://elm-doc-preview.netlify.app/Sheaf-Html-Attributes?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Svg]: https://elm-doc-preview.netlify.app/Sheaf-Svg?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Svg.Attributes]: https://elm-doc-preview.netlify.app/Sheaf-Svg-Attributes?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Image]: https://elm-doc-preview.netlify.app/Sheaf-Image?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Date]: https://elm-doc-preview.netlify.app/Sheaf-Date?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Ref]: https://elm-doc-preview.netlify.app/Sheaf-Ref?repo=IanRamosC/elm-sheaf&version=main
-[Sheaf.Program]: https://elm-doc-preview.netlify.app/Sheaf-Program?repo=IanRamosC/elm-sheaf&version=main
+[Sheaf]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf
+[Sheaf.Blog]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Blog
+[Sheaf.Collection]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Collection
+[Sheaf.Frontmatter]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Frontmatter
+[Sheaf.Document]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Document
+[Sheaf.Route]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Route
+[Sheaf.Feed]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Feed
+[Sheaf.Component]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Component
+[Sheaf.Head]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Head
+[Sheaf.Html]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Html
+[Sheaf.Html.Attributes]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Html-Attributes
+[Sheaf.Svg]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Svg
+[Sheaf.Svg.Attributes]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Svg-Attributes
+[Sheaf.Image]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Image
+[Sheaf.Date]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Date
+[Sheaf.Ref]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Ref
+[Sheaf.Program]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/latest/Sheaf-Program
