@@ -334,8 +334,9 @@ describe("the documentation site", () => {
     );
     expect(links).toContain(`${REPOSITORY}/blob/main/docs/src/Site.elm`);
     expect(links).toContain(`${REPOSITORY}/issues/new`);
-    // Until another site is listed, every link stays on this site or in the
-    // repository.
+    // Every other link stays on this site or in the repository, or is one of
+    // the sites listed.
+    const listed = ["https://ianr.dev/blog/"];
     expect(
       links.filter(
         (href) =>
@@ -343,7 +344,7 @@ describe("the documentation site", () => {
           !href.startsWith(BASE) &&
           !href.startsWith(REPOSITORY),
       ),
-    ).toEqual([]);
+    ).toEqual(listed);
   });
 
   test(
