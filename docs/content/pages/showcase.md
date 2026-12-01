@@ -15,6 +15,13 @@ templates start at
 and its pages are in
 [`docs/content/`](https://github.com/IanRamosC/elm-sheaf/tree/main/docs/content).
 
+## Ian Ramos's blog
+
+[ianr.dev/blog](https://ianr.dev/blog/), the blog of Sheaf's author. It is
+built with the blog preset and served under the base path `/blog/`, next to a
+site built with another tool on the same domain, with tag pages and both RSS
+and Atom feeds. Its source isn't public.
+
 ## Add your site
 
 Built a site with Sheaf?
