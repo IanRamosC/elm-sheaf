@@ -70,7 +70,11 @@ can't be trusted: `sheaf.json` and the highlight files it names, the Sheaf
 package in `elm.json`, and the content's frontmatter, slugs and aliases. After
 that every stage runs, and the build reports what all of them found together:
 the Markdown and its links, code, images, `static/`, the Elm compiler and
-rendering. A failed compile skips rendering, since there is nothing to run.
+rendering. A failed compile skips rendering, since there is nothing to run,
+and a page Elm can't make, such as one with an `UNKNOWN FIELD`, skips the
+check of local links for that build, as links to it would look broken, so a
+`BROKEN LINK` or `MISSING FRAGMENT` may only be reported once that error is
+fixed.
 
 So that one mistake isn't reported twice, the host sends Elm what it can in
 its place: a broken link as its text, a code block in an unknown language
@@ -85,8 +89,9 @@ The request and the response are plain JSON, and their shape is versioned: the
 host and the Elm package each know the version they speak. The Elm side
 answers a request of another version with its own version and nothing else,
 and the host reads the response's version before anything else, so a CLI and
-an Elm package that disagree stop with `UNSUPPORTED SHEAF VERSION`, naming the
-one to upgrade, rather than with an error about the shape of the JSON. The types are in
+an Elm package that disagree stop with `UNSUPPORTED SHEAF VERSION`, naming
+the one to upgrade, rather than with an error about the shape of the JSON. The
+types are in
 [`cli/src/elm/protocol.ts`](https://github.com/IanRamosC/elm-sheaf/blob/main/cli/src/elm/protocol.ts)
 on the host's side and
 [`src/Sheaf/Internal/Protocol.elm`](https://github.com/IanRamosC/elm-sheaf/blob/main/src/Sheaf/Internal/Protocol.elm)

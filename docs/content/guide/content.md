@@ -234,9 +234,8 @@ without the base path: `/about/` or `/files/talk.pdf`. On a site served under
 them as `/blog/about/` and `/blog/files/talk.pdf`.
 
 A template can show a document's body or excerpt on any page: a list of
-posts, a tag page, a home page. So a relative link (`../archive/`,
-`./talk.pdf`) or a fragment alone (`#setup`) is written in full from the
-document's own page: in `posts:hello`, served at `/blog/posts/hello/`,
+posts, a tag page, a home page. So a relative link (`../archive/`) or a
+fragment alone (`#setup`) is written in full from the document's own page: in `posts:hello`, served at `/blog/posts/hello/`,
 `#setup` becomes `/blog/posts/hello/#setup`. It works on any page that shows
 the text, and on the document's own page it still jumps within the page. A
 query or fragment is kept as written. A document with no page of its own keeps

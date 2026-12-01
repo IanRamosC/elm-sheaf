@@ -10,7 +10,7 @@ The first release. Later releases list what is added, changed and fixed.
 
 ### Building
 
-- `sheaf build` renders the site into `dist/` as plain HTML and CSS, with no
+- `sheaf build` builds the site into `dist/` as plain HTML and CSS, with no
   JavaScript.
 - A build reports every error it finds in one run, and writes nothing if there
   is any.
@@ -31,9 +31,8 @@ The first release. Later releases list what is added, changed and fixed.
   from a long tag, is `NAME TOO LONG`, naming the route.
 - Rebuilds skip the Elm compiler when no Elm file, `elm.json` or generated
   module has changed.
-- Large sites build in seconds: a 4000-post blog renders in about 2 seconds and
-  checks its links in milliseconds. Sites of 200 documents or more have their
-  Markdown parsed on up to four cores.
+- Sites of 200 documents or more have their Markdown parsed on up to four
+  cores. The guide's Performance page has measured build times.
 - `--timings` on `sheaf build` and `sheaf check` shows how long each step took.
 
 ### Content
@@ -43,9 +42,6 @@ The first release. Later releases list what is added, changed and fixed.
   `RESERVED COMPONENT`.
 - Frontmatter is decoded into Elm records. A missing or misspelled field, or a
   value of the wrong type, fails the build with the file and line.
-- Frontmatter text with an unpaired UTF-16 surrogate is `BAD FRONTMATTER` at
-  the key or value. Output text is escaped in full, and a name, attribute or
-  URL scheme with an unpaired surrogate is rejected or treated as relative.
 - Drafts, dates with a configurable time zone, and cover images.
 - A `::more` line ends a document's excerpt, which templates get as
   `Document.excerpt`.
@@ -114,11 +110,8 @@ The first release. Later releases list what is added, changed and fixed.
   or option with "Did you mean".
 - Diagnostics name the file and line, suggest the closest match, and list
   every problem of a kind at once.
-- Starting the Elm compiler asks Elm's runtime for a smaller allocation area,
-  which cuts about 0.2 s from a build that compiles Elm. Options in `GHCRTS`
-  take precedence.
-- A build runs `elm --version` only when the compiler has changed; a version
-  manager's script is asked every time.
+- Starting the Elm compiler asks Elm's runtime for a smaller allocation area.
+  Options in `GHCRTS` take precedence.
 
 ### Distribution
 

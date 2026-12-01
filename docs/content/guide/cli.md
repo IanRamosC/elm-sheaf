@@ -170,7 +170,11 @@ compiling Elm, rendering the pages, and writing them. A problem in
 `sheaf.json`, `elm.json` or the content's frontmatter stops the build there,
 since the later stages can't trust what they would get. From the Markdown on,
 every stage runs and the build reports all their problems together, then
-writes nothing. All of them are errors except `CACHE NOT SAVED`, a warning.
+writes nothing. A failed compile skips rendering, since there is nothing to
+run. A page Elm can't make, such as one with an `UNKNOWN FIELD`, skips the
+`BROKEN LINK` and `MISSING FRAGMENT` checks of local links for that build, so
+a broken link may only be reported once that error is fixed. All of them are errors except
+`CACHE NOT SAVED`, a warning.
 
 Elm compile errors are shown as the Elm compiler writes them, with its own
 titles.

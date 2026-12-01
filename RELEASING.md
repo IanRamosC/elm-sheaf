@@ -10,8 +10,9 @@ Sheaf is two packages, released separately:
 
 Their versions are independent. A CLI supports the versions of one major of
 the Elm package, `SUPPORTED_MAJOR` in `cli/src/elm/package-version.ts`, from
-the oldest that speaks its protocol, `OLDEST_ELM_PACKAGE`. `init` writes the version in `ELM_PACKAGE_VERSION` in
-`cli/src/init/project-files.ts` into new sites.
+the oldest that speaks its protocol, `OLDEST_ELM_PACKAGE`. `init` writes the
+version in `ELM_PACKAGE_VERSION` in `cli/src/init/project-files.ts` into new
+sites.
 
 ## Already in place
 
@@ -209,9 +210,9 @@ and checks the documentation itself, so it is run by hand. A tag without the
 ## A release that stopped halfway
 
 Running the whole workflow again is always safe: `ci`, `tag-check`,
-`binaries` and `intel-binary` only repeat their work, `npm` skips a version npm already has, and
-`release` replaces the files of a release that exists. Use "Re-run all jobs"
-in the Actions tab, or:
+`binaries` and `intel-binary` only repeat their work, `npm` skips a version
+npm already has, and `release` replaces the files of a release that exists.
+Use "Re-run all jobs" in the Actions tab, or:
 
 ```sh
 gh run rerun <run id>
