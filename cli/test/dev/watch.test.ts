@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { rebuildQueue, watchedPaths, watchSite } from "../../src/dev/watch";
@@ -38,13 +44,28 @@ function sheafJson(
 }
 
 /**
- * macOS reports changes made a few milliseconds before a watcher starts, so
- * the setup is given time to fall out of that window first.
+ * Starts watching the site once its watchers report changes. macOS reports
+ * changes made a few milliseconds before a watcher starts, so the setup is
+ * given time to fall out of that window first. A watcher also misses changes
+ * until it is running, which can take a while on a busy machine, so the site
+ * root and `content/` are each written to until a change is reported, and the
+ * count starts after that.
  */
 async function watchCounting(): Promise<{ calls: () => number }> {
   await Bun.sleep(50);
   let calls = 0;
   watchers.push(watchSite(root, () => calls++));
+  const elmJsonPath = join(root, "elm.json");
+  const probes = [
+    { path: elmJsonPath, text: readFileSync(elmJsonPath, "utf8") },
+    { path: join(root, "content/.probe"), text: "" },
+  ];
+  for (const { path, text } of probes) {
+    const before = calls;
+    await writeUntilReported(path, text, () => calls > before);
+    await Bun.sleep(SETTLE);
+  }
+  calls = 0;
   return { calls: () => calls };
 }
 
@@ -56,6 +77,29 @@ async function waitUntil(condition: () => boolean): Promise<void> {
     }
     await Bun.sleep(10);
   }
+}
+
+/**
+ * Writes `text` to `path` until `reported` holds, for a watcher that may not be
+ * running yet: one just started, or one opened for a folder that an earlier
+ * change made the site read. A path that isn't watched at all is never
+ * reported, and times out like `waitUntil`.
+ */
+async function writeUntilReported(
+  path: string,
+  text: string,
+  reported: () => boolean,
+): Promise<void> {
+  const deadline = performance.now() + 2000;
+  while (performance.now() < deadline) {
+    writeFileSync(path, text);
+    const retry = performance.now() + SETTLE;
+    while (performance.now() < retry) {
+      if (reported()) return;
+      await Bun.sleep(10);
+    }
+  }
+  throw new Error("Timed out waiting for a change to be reported");
 }
 
 describe("watchedPaths", () => {
@@ -113,8 +157,11 @@ describe("watchSite", () => {
 
     mkdirSync(join(root, "static"));
     await waitUntil(() => watcher.calls() === 1);
-    writeFileSync(join(root, "static/style.css"), "body{}");
-    await waitUntil(() => watcher.calls() === 2);
+    await writeUntilReported(
+      join(root, "static/style.css"),
+      "body{}",
+      () => watcher.calls() >= 2,
+    );
   });
 
   test("ignores generated folders when the site root is a source directory", async () => {
@@ -139,8 +186,11 @@ describe("watchSite", () => {
 
     writeFileSync(join(root, "elm.json"), elmJson(["src", "lib"]));
     await waitUntil(() => watcher.calls() === 1);
-    writeFileSync(join(root, "lib/Extra.elm"), "module Extra");
-    await waitUntil(() => watcher.calls() === 2);
+    await writeUntilReported(
+      join(root, "lib/Extra.elm"),
+      "module Extra",
+      () => watcher.calls() >= 2,
+    );
   });
 });
 
@@ -157,8 +207,11 @@ describe("watchSite and the site's highlighting", () => {
       sheafJson({ toy: "highlight/toy.json" }),
     );
     await waitUntil(() => watcher.calls() === 1);
-    writeFileSync(join(root, "highlight/toy.json"), '{"scopeName":"x"}');
-    await waitUntil(() => watcher.calls() === 2);
+    await writeUntilReported(
+      join(root, "highlight/toy.json"),
+      '{"scopeName":"x"}',
+      () => watcher.calls() >= 2,
+    );
   });
 });
 
