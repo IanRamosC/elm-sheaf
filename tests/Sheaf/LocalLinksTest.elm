@@ -306,6 +306,16 @@ basePathTests =
                             "While rendering `/` from the route `/`, a link points to `/blog/blog/about/`, but the site has no page or file there."
                             (Just "`siteHref` adds the base path `/blog/`; leave it out of the path.")
                         ]
+        , test "a raw href that repeats the base path is told to write it once" <|
+            \_ ->
+                request [] []
+                    |> render [ about, linkingTo "/blog/blog/about/" ]
+                    |> .diagnostics
+                    |> Expect.equal
+                        [ fromTemplate "BROKEN LINK"
+                            "While rendering `/` from the route `/`, a link points to `/blog/blog/about/`, but the site has no page or file there."
+                            (Just "The path has the base path `/blog/` twice; write it once, or use `siteHref`, which adds it.")
+                        ]
         , test "a template link outside the base path leaves the site" <|
             \_ ->
                 request [] []
