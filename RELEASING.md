@@ -169,11 +169,33 @@ Elm package website. `--local` stays for working on Sheaf itself.
    ```
 
 5. Watch the run with `gh run watch`, or in the Actions tab, until the release
-   appears on the Releases page.
+   appears on the Releases page. Its last job publishes the website from the
+   tag.
 6. On `main`, set the version to the next one with `-dev`, such as
    `1.2.0-dev`, in both places, and open a new `## Unreleased` section in the
    changelog. While `main` carries a `-dev` version, `tag-check` refuses any
    tag pushed from it by mistake.
+
+## The website
+
+The website describes the latest release, not `main`: `release.yml` publishes
+it from each tag, and nothing else publishes it on its own. A change to the
+website merged into `main` goes live with the next release.
+
+To publish a fix to the website before then, make a branch from the latest
+tag, apply the fix there, and run the Docs workflow from the Actions tab with
+that branch as its `ref`:
+
+```sh
+git switch --create docs/1.0 v1.0.0
+git cherry-pick <the fix's commit on main>
+git push origin docs/1.0
+gh workflow run docs.yml --field ref=docs/1.0
+```
+
+The workflow refuses a `ref` whose `cli/package.json` has a `-dev` version, so
+`main` itself can't be published by mistake. The same command with a tag, such
+as `--field ref=v1.0.0`, publishes that release's website again.
 
 ## The Elm package
 

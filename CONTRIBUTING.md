@@ -135,7 +135,7 @@ cli/                     the npm package elm-sheaf: the CLI and the host that ru
 tools/a11y/              the axe audit that check-site.sh runs over the built sites
 docs/                    the documentation website, a Sheaf site, with the guide in content/guide/
 .github/workflows/       ci.yml for every push and pull request, release.yml for version tags,
-                         docs.yml to publish the website from main
+                         docs.yml to publish the website from a release
 RELEASING.md             how both packages are released
 ```
 

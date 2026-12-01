@@ -16,6 +16,7 @@ type Step = {
 
 type Job = {
   uses?: string;
+  with?: Record<string, unknown>;
   if?: string;
   outputs?: Record<string, string>;
   "runs-on"?: string;
@@ -67,7 +68,7 @@ describe("the release workflow", () => {
       expect(Object.keys(workflow.on ?? {})).toContain("workflow_dispatch");
     });
 
-    test.each(["tag-check", "npm", "release"])(
+    test.each(["tag-check", "npm", "release", "docs"])(
       "skips %s, which needs a tag",
       (name) => {
         expect(jobs[name]?.if).toBe(onTagsOnly);
@@ -116,9 +117,17 @@ describe("the release workflow", () => {
     expect(runs.some((run) => run.includes("GITHUB_REF_NAME"))).toBe(true);
   });
 
-  test("runs its jobs in order: ci and tag-check, binaries, intel-binary, npm, release", () => {
+  test("runs its jobs in order: ci and tag-check, binaries, intel-binary, npm, release, docs", () => {
     expect(Object.keys(jobs).sort()).toEqual(
-      ["binaries", "ci", "intel-binary", "npm", "release", "tag-check"].sort(),
+      [
+        "binaries",
+        "ci",
+        "docs",
+        "intel-binary",
+        "npm",
+        "release",
+        "tag-check",
+      ].sort(),
     );
     expect(needsOf(jobs.ci)).toEqual([]);
     expect(needsOf(jobs["tag-check"])).toEqual([]);
@@ -126,6 +135,12 @@ describe("the release workflow", () => {
     expect(needsOf(jobs["intel-binary"])).toEqual(["binaries"]);
     expect(needsOf(jobs.npm)).toEqual(["intel-binary"]);
     expect(needsOf(jobs.release)).toEqual(["npm"]);
+    expect(needsOf(jobs.docs)).toEqual(["release"]);
+  });
+
+  test("publishes the website from the tag, with the docs workflow", () => {
+    expect(jobs.docs?.uses).toBe("./.github/workflows/docs.yml");
+    expect(jobs.docs?.with?.ref).toContain("github.ref_name");
   });
 
   describe("the binaries job", () => {
@@ -223,6 +238,11 @@ describe("the release workflow", () => {
         .filter(([, access]) => access === "write")
         .map(([scope]) => `${name}: ${scope}`),
     );
-    expect(writers.sort()).toEqual(["npm: id-token", "release: contents"]);
+    expect(writers.sort()).toEqual([
+      "docs: id-token",
+      "docs: pages",
+      "npm: id-token",
+      "release: contents",
+    ]);
   });
 });

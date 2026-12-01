@@ -1,17 +1,24 @@
 name: Docs
 
-# Publishes the documentation website in docs/ to GitHub Pages. ci.yml builds
-# and checks it on pull requests and on pushes to main and feature branches;
-# this deploys it from main.
+# Publishes the documentation website in docs/ to GitHub Pages, from a
+# release, so the website describes the Sheaf that npm installs. release.yml
+# calls it once a release is published. Running it by hand publishes the ref
+# it is given: a release tag, or a branch made from one to fix the
+# documentation between releases. A ref whose CLI has a -dev version is
+# refused. ci.yml builds and checks the website on pull requests and pushes.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs/**"
-      - "src/**"
-      - "cli/**"
-      - ".github/workflows/docs.yml"
+  workflow_call:
+    inputs:
+      ref:
+        description: The release tag to publish
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      ref:
+        description: A release tag, or a branch made from one, to publish
+        type: string
+        required: true
 
 # One deploy at a time, and one under way is never cancelled halfway.
 concurrency:
@@ -28,7 +35,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
+
+      - name: Refuse a development version
+        run: |
+          version=$(jq --raw-output .version cli/package.json)
+          if [[ "$version" == *-dev ]]; then
+            echo "::error::The CLI here is $version, which is never released, so the website would describe a Sheaf npm doesn't have."
+            exit 1
+          fi
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -61,7 +77,6 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
