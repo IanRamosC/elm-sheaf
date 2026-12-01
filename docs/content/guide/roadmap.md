@@ -20,10 +20,6 @@ To ask for something, or to say that an item below matters to you,
 - **Read the API reference on the Elm package website.** The
   [API reference](api.md) moves to package.elm-lang.org once the package is
   there.
-- **Measure the build times again.** The numbers on
-  [Performance](performance.md) come from one laptop, on battery and under
-  some load. They are to be measured again on an idle machine on mains power,
-  and on Linux.
 
 ## Later
 
@@ -61,3 +57,5 @@ Known gaps, in no particular order.
 - **Wider line numbers.** Numbered code blocks leave room for three digits.
 - **Footnotes in a table of contents.** A heading inside a footnote is listed
   where the footnote is written, but rendered at the end of the page.
+- **Build times on Linux.** The numbers on [Performance](performance.md) come
+  from one Mac.
