@@ -44,6 +44,11 @@ describe("packageJson", () => {
     expect(json.dependencies["elm-sheaf"]).toBe("^0.1.0");
   });
 
+  test("asks for the released versions of its major from a -dev CLI", () => {
+    const json = JSON.parse(packageJson(undefined, "1.1.0-dev"));
+    expect(json.dependencies["elm-sheaf"]).toBe("^1.0.0");
+  });
+
   test("has the three scripts that run the site's own sheaf", () => {
     const json = JSON.parse(packageJson(undefined, "0.1.0"));
     expect(json.scripts).toEqual({
