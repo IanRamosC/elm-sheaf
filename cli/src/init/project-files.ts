@@ -46,13 +46,23 @@ export function packageJson(
     dependencies: {
       "elm-sheaf":
         local === undefined
-          ? `^${cliVersion}`
+          ? publishedRange(cliVersion)
           : `file:${forwardSlashes(local)}/cli`,
       elm: ELM_NPM_VERSION,
     },
     scripts: { dev: "sheaf dev", build: "sheaf build", check: "sheaf check" },
     trustedDependencies: ["elm"],
   });
+}
+
+/**
+ * The range of published CLIs a site asks for. A `-dev` version is never
+ * published, so a CLI built from `main` asks for the releases of its major.
+ */
+function publishedRange(cliVersion: string): string {
+  if (!cliVersion.includes("-")) return `^${cliVersion}`;
+  const major = cliVersion.split(".")[0];
+  return `^${major}.0.0`;
 }
 
 /** Windows accepts `/` too, so paths written into the site's files use it alone. */
