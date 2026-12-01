@@ -33,7 +33,14 @@ type SourcePoint = SourcePosition["start"];
 
 const directiveTree = directiveFromMarkdown({ verbose: true });
 // Containers and leaves share one handler for the end of their attributes.
+// Without it no directive would get its attributes, so a release of
+// mdast-util-directive that renames it must fail here, not quietly.
 const exitAttributes = directiveTree.exit?.directiveLeafAttributes;
+if (exitAttributes === undefined) {
+  throw new Error(
+    "mdast-util-directive has no `directiveLeafAttributes` exit handler.",
+  );
+}
 
 /**
  * Keeps the first value of an attribute written twice, which is reported,
@@ -49,7 +56,7 @@ const keepFirstValue: Handle = function (token) {
       return true;
     },
   );
-  exitAttributes?.call(this, token);
+  exitAttributes.call(this, token);
 };
 
 const firstAttributeValue: Extension = {
