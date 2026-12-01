@@ -29,7 +29,7 @@ with [bench-framework-markdown](https://github.com/zachleat/bench-framework-mark
   efficiency cores) and 48 GB of memory, running macOS 14.4.1, on mains
   power, in the automatic energy mode, with the browser closed.
 - **Date.** 30 November 2026.
-- **Versions.** Sheaf at commit `fab5570`, run from source with Bun 1.4.5;
+- **Versions.** Sheaf at commit `9174ac9`, run from source with Bun 1.4.5;
   Elm 0.19.3, the official universal binary; Node.js 24.22.3, which runs
   Eleventy and Astro through `npx`; Eleventy 3.1.8; Astro 7.4.13 with
   `@astrojs/mdx` 8.1.6; Hugo 0.171.0, the universal release binary. These
@@ -59,7 +59,7 @@ with [bench-framework-markdown](https://github.com/zachleat/bench-framework-mark
   which it slept would have been run again; none did. Before each build, the
   script waited for the 1-minute load average to fall below 3, for up to 30
   minutes in all per pass. Every build started below 3: the load before each
-  was between 2.22 and 2.98, with a median of 2.84.
+  was between 1.92 and 2.99, with a median of 2.63.
 
 ## Running it yourself
 
@@ -68,9 +68,13 @@ repository with `bun install` run in `cli/`. On a Mac with Apple Silicon, run
 everything from a native shell (`arch -arm64 /bin/bash`) with arm64 builds of
 Bun and Node.js, so that no tool runs under Rosetta (see
 [Elm on a Mac with Apple Silicon](https://ianramosc.github.io/elm-sheaf/guide/troubleshooting/#elm-on-a-mac-with-apple-silicon)),
-and keep the Mac awake with `caffeinate -i`. Clone the harness, change the
-versions of Eleventy and Astro in its `package.json` files as below, and
-install them:
+and keep the Mac awake with `caffeinate -i`. The scripts start `bash` from
+your `PATH`, so put a native one first: Homebrew's `/usr/local/bin/bash` on
+an Intel install runs under Rosetta, and so does every universal binary it
+starts, Elm and Hugo included. Sheaf's script prints which half of Elm ran,
+and `hugo version` prints the architecture, so check both. Clone the
+harness, change the versions of Eleventy and Astro in its `package.json` files
+as below, and install them:
 
 ```diff
 --- a/eleventy/package.json
