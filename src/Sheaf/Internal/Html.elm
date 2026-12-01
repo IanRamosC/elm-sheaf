@@ -3,7 +3,7 @@ module Sheaf.Internal.Html exposing
     , text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
     , script
     , attributeName
-    , urls, writtenUrls, resolveUrls, rewriteUrls, ids
+    , Links, links, resolveUrls, rewriteUrls
     , withoutHeadingLinks
     , toString, document, problems
     )
@@ -17,7 +17,7 @@ directly.
 @docs text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
 @docs script
 @docs attributeName
-@docs urls, writtenUrls, resolveUrls, rewriteUrls, ids
+@docs Links, links, resolveUrls, rewriteUrls
 @docs withoutHeadingLinks
 @docs toString, document, problems
 
@@ -68,12 +68,14 @@ type alias GroupLink =
     }
 
 
-{-| A link written in a document's Markdown: its final `href`, and where it
-is written, so that a problem with it is reported there whichever page
-shows the document.
+{-| A link written in a document's Markdown: its final `href`, the
+destination as the author wrote it (a link to a document as its id and
+fragment), and where it is written, so that a problem with it is reported
+there, in the author's words, whichever page shows the document.
 -}
 type alias MarkdownLink =
     { href : String
+    , written : String
     , sourcePath : String
     , span : Span
     }
@@ -173,99 +175,71 @@ script =
 -- URLS
 
 
-{-| Every URL the tree leaves to the renderer, in document order.
+{-| The URLs and ids of a tree: `deferred` has every URL it leaves to the
+renderer, `written` every URL it already has (the value of each `href` and
+`src`, and each URL of a `srcset`), and `ids` the `id` of every element,
+each in document order.
 -}
-urls : Html -> List Url
-urls html =
+type alias Links =
+    { deferred : List Url
+    , written : List String
+    , ids : List String
+    }
+
+
+{-| The links of the trees, found in one walk, since checking them walks every
+page of the site.
+-}
+links : List Html -> Links
+links trees =
+    List.foldr addLinks { deferred = [], written = [], ids = [] } trees
+
+
+addLinks : Html -> Links -> Links
+addLinks html found =
     case html of
         Text _ ->
-            []
+            found
 
         Element _ attributes children ->
-            List.concatMap deferredUrls attributes ++ List.concatMap urls children
+            List.foldr addAttributeLinks (List.foldr addLinks found children) attributes
 
         Link url children ->
-            url :: List.concatMap urls children
+            let
+                inside : Links
+                inside =
+                    List.foldr addLinks found children
+            in
+            { inside | deferred = url :: inside.deferred }
 
         Script _ ->
-            []
+            found
 
 
-deferredUrls : Attribute -> List Url
-deferredUrls attr =
-    case attr of
-        Deferred _ url ->
-            [ url ]
-
-        SiteSrcset candidates ->
-            List.map (.path >> SitePath) candidates
-
-        _ ->
-            []
-
-
-{-| Every URL the tree already has, in document order: the value of each
-`href` and `src`, and each URL of a `srcset`.
--}
-writtenUrls : Html -> List String
-writtenUrls html =
-    case html of
-        Text _ ->
-            []
-
-        Element _ attributes children ->
-            List.concatMap writtenAttributeUrls attributes ++ List.concatMap writtenUrls children
-
-        Link _ children ->
-            List.concatMap writtenUrls children
-
-        Script _ ->
-            []
-
-
-writtenAttributeUrls : Attribute -> List String
-writtenAttributeUrls attr =
+addAttributeLinks : Attribute -> Links -> Links
+addAttributeLinks attr found =
     case attr of
         Valued name value ->
             if name == "href" || name == "src" then
-                [ value ]
+                { found | written = value :: found.written }
 
             else if name == "srcset" then
-                List.map Tuple.first (srcsetCandidates (String.toList value))
+                { found | written = List.map Tuple.first (srcsetCandidates (String.toList value)) ++ found.written }
+
+            else if name == "id" then
+                { found | ids = value :: found.ids }
 
             else
-                []
+                found
 
-        _ ->
-            []
+        Flag _ _ ->
+            found
 
+        Deferred _ url ->
+            { found | deferred = url :: found.deferred }
 
-{-| The `id` of every element in the tree, in document order.
--}
-ids : Html -> List String
-ids html =
-    case html of
-        Text _ ->
-            []
-
-        Element _ attributes children ->
-            List.filterMap idOf attributes ++ List.concatMap ids children
-
-        Link _ children ->
-            List.concatMap ids children
-
-        Script _ ->
-            []
-
-
-idOf : Attribute -> Maybe String
-idOf attr =
-    case attr of
-        Valued "id" value ->
-            Just value
-
-        _ ->
-            Nothing
+        SiteSrcset candidates ->
+            { found | deferred = List.map (.path >> SitePath) candidates ++ found.deferred }
 
 
 {-| Write every URL the tree leaves to the renderer, in one pass, so that

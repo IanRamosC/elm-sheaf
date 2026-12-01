@@ -72,11 +72,13 @@ type alias UncheckedPage =
 
 {-| A page with the problems found in it. Its broken links are reported
 together with the same ones on other pages of its route, since they usually
-come from a layout they share.
+come from a layout they share. Its body's links are kept for checking those
+that stay in the site, once every page is known.
 -}
 type alias CheckedPage =
     { unchecked : UncheckedPage
     , head : List Html
+    , links : Html.Links
     , brokenLinks : List BrokenLink
     , problems : List Diagnostic
     }
@@ -109,6 +111,10 @@ check build unchecked =
         page =
             unchecked.page
 
+        links : Html.Links
+        links =
+            Html.links page.body
+
         subject : String
         subject =
             "While rendering `" ++ urlOf unchecked.location ++ "` from the route `" ++ unchecked.routeName ++ "`,"
@@ -129,9 +135,9 @@ check build unchecked =
     in
     { unchecked = unchecked
     , head = head
+    , links = links
     , brokenLinks =
-        (page.body
-            |> List.concatMap Html.urls
+        (links.deferred
             |> List.filterMap
                 (\target ->
                     case target of
@@ -291,7 +297,7 @@ and is counted once: its URL is the last one counted.
 type alias Repeated problem =
     { route : Int
     , routeName : String
-    , link : problem
+    , problem : problem
     , firstUrl : String
     , lastUrl : String
     , pages : Int
@@ -314,11 +320,11 @@ groupByRoute pages =
 
 
 addRepeated : UncheckedPage -> problem -> List (Repeated problem) -> List (Repeated problem)
-addRepeated page link found =
+addRepeated page problem found =
     let
         isSame : Repeated problem -> Bool
         isSame repeated =
-            repeated.route == page.route && repeated.link == link
+            repeated.route == page.route && repeated.problem == problem
 
         url : String
         url =
@@ -336,7 +342,7 @@ addRepeated page link found =
             found
 
     else
-        found ++ [ { route = page.route, routeName = page.routeName, link = link, firstUrl = url, lastUrl = url, pages = 1 } ]
+        found ++ [ { route = page.route, routeName = page.routeName, problem = problem, firstUrl = url, lastUrl = url, pages = 1 } ]
 
 
 {-| How a message about a template starts: the page, or how many pages of
@@ -367,7 +373,7 @@ brokenLinkDiagnostic repeated =
         subject =
             renderingSubject repeated
     in
-    case repeated.link of
+    case repeated.problem of
         BrokenDocumentLink ref problem ->
             linkDiagnostic
                 { subject = subject ++ " a `Sheaf.link` points to"

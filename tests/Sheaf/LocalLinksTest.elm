@@ -134,7 +134,7 @@ pathTests =
         , test "a relative link is resolved against the document's page" <|
             \_ ->
                 diagnosticsAtRoot [ Route.single "/posts/" (page []) ] [ link "../", linkAt "../nope/" (span 4 3 11) ]
-                    |> Expect.equal [ inPost "This document links to `/posts/nope/`, but the site has no page or file there." Nothing ]
+                    |> Expect.equal [ inPost "This document links to `../nope/`, but the site has no page or file there." Nothing ]
         , test "links to the files the host writes, redirects, feeds and the sitemap pass" <|
             \_ ->
                 let
@@ -206,7 +206,7 @@ fragmentTests =
                 requestUnder "/" [ "posts" ] [ { hello | body = [ heading 2 "setup" [ textNode "Setup" ], paragraph [ link "#setup", linkAt "#stup" (span 4 3 11) ] ] } ]
                     |> render [ postRoute ]
                     |> .diagnostics
-                    |> Expect.equal [ missingFragment "This document links to `/posts/hello/#stup`, but that page has no element with the id `stup`." (Just "Did you mean `setup`?") ]
+                    |> Expect.equal [ missingFragment "This document links to `#stup`, but that page has no element with the id `stup`." (Just "Did you mean `setup`?") ]
         , test "a link to a document's fragment is reported once, at its destination, whichever pages show it" <|
             \_ ->
                 let
@@ -224,12 +224,27 @@ fragmentTests =
                     |> Expect.equal
                         [ { severity = Error
                           , title = "MISSING FRAGMENT"
-                          , message = "This document links to `/posts/hello/#stup`, but that page has no element with the id `stup`."
+                          , message = "This document links to `posts:hello#stup`, but that page has no element with the id `stup`."
                           , sourcePath = Just "content/posts/linking.md"
                           , span = Just (span 4 3 11)
                           , hint = Just "Did you mean `setup`?"
                           }
                         ]
+        , test "a relative link of a document without a page is reported once, though each page that shows it resolves it differently" <|
+            \_ ->
+                let
+                    hello : Source
+                    hello =
+                        datedPost "hello"
+                in
+                requestUnder "/" [ "posts" ] [ { hello | body = [ paragraph [ linkAt "nope/" (span 4 3 11) ] ] } ]
+                    |> render
+                        [ Route.single "/one/nop/" (page [])
+                        , Route.allItems "/one/" posts (\documents -> page (List.concatMap .body documents))
+                        , Route.allItems "/two/" posts (\documents -> page (List.concatMap .body documents))
+                        ]
+                    |> .diagnostics
+                    |> Expect.equal [ inPost "This document links to `nope/`, but the site has no page or file there." (Just "Did you mean `/one/nop/`?") ]
         , test "footnote references and back links pass" <|
             \_ ->
                 diagnosticsAtRoot [] [ footnoteReference "note%201", footnoteDefinition "note%201" "A note." ]
@@ -280,7 +295,7 @@ basePathTests =
                 request [ "posts" ] [ postWith "hello" [ linkAt "/blog/about/" (span 4 3 11) ] ]
                     |> render [ postRoute, about ]
                     |> .diagnostics
-                    |> Expect.equal [ inPost "This document links to `/blog/blog/about/`, but the site has no page or file there." (Just "Paths in Markdown start at the site root; leave out the base path `/blog/`.") ]
+                    |> Expect.equal [ inPost "This document links to `/blog/about/`, but the site has no page or file there." (Just "Paths in Markdown start at the site root; leave out the base path `/blog/`.") ]
         , test "a site path in a template that starts with the base path is told that siteHref adds it" <|
             \_ ->
                 request [] []
@@ -307,8 +322,40 @@ basePathTests =
                     |> render [ postRoute ]
                     |> .diagnostics
                     |> Expect.equal
-                        [ inPost "This link leaves the site, which is served under `/blog/`."
-                            (Just "Use `siteHref` for a page of this site, or a full URL for another site on the same domain.")
+                        [ inPost "This document's link to `/../../x/` leaves the site, which is served under `/blog/`."
+                            (Just "Write the path from the site root without the base path, such as `/about/`, or a full URL for another site on the same domain.")
+                        ]
+        , test "a Markdown link is named as written, and a page suggested without the base path" <|
+            \_ ->
+                request [ "posts" ] [ postWith "hello" [ linkAt "/abuot/" (span 4 3 11) ] ]
+                    |> render [ postRoute, about ]
+                    |> .diagnostics
+                    |> Expect.equal [ inPost "This document links to `/abuot/`, but the site has no page or file there." (Just "Did you mean `/about/`?") ]
+        , test "a relative Markdown link is named as written, and a page suggested from the site root" <|
+            \_ ->
+                request [ "posts" ] [ postWith "hello" [ linkAt "../hellp/" (span 4 3 11) ] ]
+                    |> render [ postRoute ]
+                    |> .diagnostics
+                    |> Expect.equal [ inPost "This document links to `../hellp/`, but the site has no page or file there." (Just "Did you mean `/posts/hello/`?") ]
+        , test "a site path in a template is suggested a page without the base path, which siteHref adds" <|
+            \_ ->
+                request [] []
+                    |> render [ about, Route.single "/" (page [ Html.a [ Attributes.siteHref "/abuot/" ] [] ]) ]
+                    |> .diagnostics
+                    |> Expect.equal
+                        [ fromTemplate "BROKEN LINK"
+                            "While rendering `/` from the route `/`, a link points to `/blog/abuot/`, but the site has no page or file there."
+                            (Just "Did you mean `/about/`?")
+                        ]
+        , test "a plain href in a template is suggested a page with the base path" <|
+            \_ ->
+                request [] []
+                    |> render [ about, linkingTo "/blog/abuot/" ]
+                    |> .diagnostics
+                    |> Expect.equal
+                        [ fromTemplate "BROKEN LINK"
+                            "While rendering `/` from the route `/`, a link points to `/blog/abuot/`, but the site has no page or file there."
+                            (Just "Did you mean `/blog/about/`?")
                         ]
         , test "the base path without its trailing slash is the home page" <|
             \_ ->

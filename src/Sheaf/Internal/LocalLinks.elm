@@ -17,10 +17,9 @@ import Set exposing (Set)
 import Sheaf.Internal.Check as Check exposing (CheckedPage, Location(..), Repeated)
 import Sheaf.Internal.Head as Head
 import Sheaf.Internal.Hint as Hint
-import Sheaf.Internal.Html as Html exposing (MarkdownLink, Url(..))
+import Sheaf.Internal.Html exposing (MarkdownLink, Url(..))
 import Sheaf.Internal.Path as Path
 import Sheaf.Internal.Protocol exposing (Diagnostic, Severity(..))
-import Sheaf.Internal.Results as Results
 
 
 {-| What the build writes. `files` has every written path, without a leading
@@ -50,6 +49,15 @@ type Problem
     | NoFragment { href : String, fragment : String, ids : List String }
 
 
+{-| How a template writes a link: as a path from the site root, which
+`siteHref`, `siteSrc` and the head give the base path, or as the URL itself.
+A page is suggested for a broken link the same way.
+-}
+type Written
+    = FromSiteRoot
+    | AsUrl
+
+
 {-| A diagnostic for each local link of the pages that points at no file, or
 into a page without its fragment's id.
 -}
@@ -60,39 +68,74 @@ check site pages =
         basePath =
             Path.dropTrailingSlash site.basePath ++ "/"
 
-        pageUrls : List String
-        pageUrls =
-            List.filterMap
-                (\page ->
-                    case page.unchecked.location of
-                        At url ->
-                            Just (Path.join basePath url)
-
-                        InPlaceOfMissingPages ->
-                            Nothing
-                )
-                pages
-
-        found : List ( CheckedPage, { markdown : List ( MarkdownLink, Problem ), template : List Problem } )
+        found : List ( CheckedPage, { markdown : List ( MarkdownLink, Problem ), template : List ( Written, Problem ) } )
         found =
             List.map (\page -> ( page, problemsOf { site | basePath = basePath } page )) pages
+
+        markdown : List ( MarkdownLink, Problem )
+        markdown =
+            List.concatMap (Tuple.second >> .markdown) found
+
+        template : List (Repeated ( Written, Problem ))
+        template =
+            Check.groupByRoute (List.map (\( page, problems ) -> ( page.unchecked, problems.template )) found)
     in
-    Results.unique
-        (List.concatMap (\( _, { markdown } ) -> List.map (markdownDiagnostic basePath pageUrls) markdown) found)
-        ++ List.map (templateDiagnostic basePath pageUrls)
-            (Check.groupByRoute (List.map (\( page, { template } ) -> ( page.unchecked, template )) found))
+    if List.isEmpty markdown && List.isEmpty template then
+        []
+
+    else
+        let
+            -- Without the base path, as Markdown and `siteHref` write them.
+            pageUrls : List String
+            pageUrls =
+                List.filterMap
+                    (\page ->
+                        case page.unchecked.location of
+                            At url ->
+                                Just url
+
+                            InPlaceOfMissingPages ->
+                                Nothing
+                    )
+                    pages
+        in
+        firstAtEachPlace (List.map (markdownDiagnostic basePath pageUrls) markdown)
+            ++ List.map (templateDiagnostic basePath pageUrls) template
 
 
-problemsOf : Site -> CheckedPage -> { markdown : List ( MarkdownLink, Problem ), template : List Problem }
-problemsOf site { unchecked } =
+{-| A relative link in a document without a page of its own is resolved
+against each page that shows it, and may be wrong differently on each. It is
+reported once, where it is written, as it is first found.
+-}
+firstAtEachPlace : List Diagnostic -> List Diagnostic
+firstAtEachPlace diagnostics =
     let
-        urls : List Url
-        urls =
-            List.concatMap Html.urls unchecked.page.body
+        samePlace : Diagnostic -> Diagnostic -> Bool
+        samePlace a b =
+            a.sourcePath == b.sourcePath && a.span == b.span && a.title == b.title
+    in
+    List.foldl
+        (\diagnostic kept ->
+            if List.any (samePlace diagnostic) kept then
+                kept
 
+            else
+                kept ++ [ diagnostic ]
+        )
+        []
+        diagnostics
+
+
+problemsOf : Site -> CheckedPage -> { markdown : List ( MarkdownLink, Problem ), template : List ( Written, Problem ) }
+problemsOf site { unchecked, links } =
+    let
         problemOf : String -> Maybe Problem
         problemOf =
             linkProblem site unchecked.location
+
+        problemsWritten : Written -> List String -> List ( Written, Problem )
+        problemsWritten written =
+            List.filterMap (problemOf >> Maybe.map (Tuple.pair written))
 
         sitePaths : List String
         sitePaths =
@@ -105,7 +148,7 @@ problemsOf site { unchecked } =
                         _ ->
                             Nothing
                 )
-                urls
+                links.deferred
     in
     { markdown =
         List.filterMap
@@ -117,13 +160,14 @@ problemsOf site { unchecked } =
                     _ ->
                         Nothing
             )
-            urls
+            links.deferred
     , template =
-        List.filterMap problemOf
-            (sitePaths
-                ++ List.concatMap Html.writtenUrls unchecked.page.body
-                ++ List.concatMap (headPaths site) unchecked.page.head
-            )
+        problemsWritten FromSiteRoot sitePaths
+            -- Markdown's heading self-links and footnote links are plain
+            -- hrefs too, so they are checked here; each is written beside
+            -- the id it points to, so none is ever reported.
+            ++ problemsWritten AsUrl links.written
+            ++ problemsWritten FromSiteRoot (List.concatMap (headPaths site) unchecked.page.head)
     }
 
 
@@ -270,9 +314,9 @@ writtenFile files relative =
     List.head (List.filter (\candidate -> Set.member candidate files) candidates)
 
 
-{-| A fragment is checked only on a page Sheaf renders without a script, from
-Markdown it was given whole, since it knows every id there. A browser handles `#` and `#top` itself, and
-matches an id as written or else decoded.
+{-| A fragment is checked only on a page Sheaf renders without a script,
+from Markdown it was given whole, since it knows every id there. A browser
+handles `#` and `#top` itself, and matches an id as written or else decoded.
 -}
 fragmentProblem : Site -> String -> String -> String -> Maybe Problem
 fragmentProblem site file href fragment =
@@ -316,22 +360,24 @@ markdownDiagnostic basePath pageUrls ( link, problem ) =
     case problem of
         NoTarget target ->
             diagnostic "BROKEN LINK"
-                ("This document links to `" ++ target.href ++ "`, but the site has no page or file there.")
+                ("This document links to `" ++ link.written ++ "`, but the site has no page or file there.")
                 (if target.repeatsBasePath then
                     Just ("Paths in Markdown start at the site root; leave out the base path `" ++ basePath ++ "`.")
 
                  else
-                    Hint.closest pageUrls (pathOf target.href)
+                    closestPage basePath pageUrls FromSiteRoot target.href
                 )
 
         LeavesSite _ ->
-            diagnostic "BROKEN LINK" (leavesSite basePath) (Just leavesSiteHint)
+            diagnostic "BROKEN LINK"
+                ("This document's link to `" ++ link.written ++ "` leaves the site, which is served under `" ++ basePath ++ "`.")
+                (Just "Write the path from the site root without the base path, such as `/about/`, or a full URL for another site on the same domain.")
 
         NoFragment target ->
-            diagnostic "MISSING FRAGMENT" ("This document links to `" ++ target.href ++ "`, " ++ noElement target.fragment) (Hint.closest target.ids target.fragment)
+            diagnostic "MISSING FRAGMENT" ("This document links to `" ++ link.written ++ "`, " ++ noElement target.fragment) (Hint.closest target.ids target.fragment)
 
 
-templateDiagnostic : String -> List String -> Repeated Problem -> Diagnostic
+templateDiagnostic : String -> List String -> Repeated ( Written, Problem ) -> Diagnostic
 templateDiagnostic basePath pageUrls repeated =
     let
         subject : String
@@ -347,8 +393,11 @@ templateDiagnostic basePath pageUrls repeated =
             , span = Nothing
             , hint = hint
             }
+
+        ( written, problem ) =
+            repeated.problem
     in
-    case repeated.link of
+    case problem of
         NoTarget target ->
             diagnostic "BROKEN LINK"
                 (subject ++ " a link points to `" ++ target.href ++ "`, but the site has no page or file there.")
@@ -356,26 +405,40 @@ templateDiagnostic basePath pageUrls repeated =
                     Just ("`siteHref` adds the base path `" ++ basePath ++ "`; leave it out of the path.")
 
                  else
-                    Hint.closest pageUrls (pathOf target.href)
+                    closestPage basePath pageUrls written target.href
                 )
 
         LeavesSite href ->
             diagnostic "BROKEN LINK"
                 (subject ++ " a link to `" ++ href ++ "` leaves the site, which is served under `" ++ basePath ++ "`.")
-                (Just leavesSiteHint)
+                (Just "Use `siteHref` for a page of this site, or a full URL for another site on the same domain.")
 
         NoFragment target ->
             diagnostic "MISSING FRAGMENT" (subject ++ " a link points to `" ++ target.href ++ "`, " ++ noElement target.fragment) (Hint.closest target.ids target.fragment)
 
 
-leavesSite : String -> String
-leavesSite basePath =
-    "This link leaves the site, which is served under `" ++ basePath ++ "`."
+{-| A suggestion of the page nearest a link to no file, given the URLs of the
+pages without the base path, written as the link is.
+-}
+closestPage : String -> List String -> Written -> String -> Maybe String
+closestPage basePath pageUrls written href =
+    let
+        path : String
+        path =
+            pathOf href
+    in
+    case written of
+        FromSiteRoot ->
+            Hint.closest pageUrls
+                (if String.startsWith basePath path then
+                    String.dropLeft (String.length basePath - 1) path
 
+                 else
+                    path
+                )
 
-leavesSiteHint : String
-leavesSiteHint =
-    "Use `siteHref` for a page of this site, or a full URL for another site on the same domain."
+        AsUrl ->
+            Hint.closest (List.map (Path.join basePath) pageUrls) path
 
 
 noElement : String -> String

@@ -606,7 +606,7 @@ markdownUrlTests =
         urlsOf context tree =
             Markdown.fromNode tree
                 |> Markdown.render context
-                |> Result.map (.body >> List.concatMap InternalHtml.urls)
+                |> Result.map (.body >> InternalHtml.links >> .deferred)
     in
     describe "Markdown link URLs"
         [ test "a path from the root of the site gets the base path" <|
@@ -665,16 +665,16 @@ markdownUrlTests =
                     |> Markdown.render hello
                     |> Result.map (.excerpt >> Maybe.map toHtmlString)
                     |> Expect.equal (Ok (Just "<p><a href=\"/blog/posts/hello/#setup\">x</a><a href=\"/blog/about/\">x</a></p>"))
-        , test "a link leaves its href, source path and destination to the renderer" <|
+        , test "a link leaves its href, how it is written, source path and destination to the renderer" <|
             \_ ->
                 urlsOf hello (root [ paragraph [ linkTo "../archive/" ] ])
                     |> Expect.equal
-                        (Ok [ MarkdownUrl { href = "/blog/posts/archive/", sourcePath = "content/posts/hello.md", span = destinationAt } ])
+                        (Ok [ MarkdownUrl { href = "/blog/posts/archive/", written = "../archive/", sourcePath = "content/posts/hello.md", span = destinationAt } ])
         , test "a link to a document leaves its URL and fragment, source path and destination to the renderer" <|
             \_ ->
                 urlsOf hello (root [ paragraph [ sheafLink { collection = "posts", slug = "hello", fragment = Just "setup" } ] ])
                     |> Expect.equal
-                        (Ok [ MarkdownUrl { href = "/blog/posts/hello/#setup", sourcePath = "content/posts/hello.md", span = destinationAt } ])
+                        (Ok [ MarkdownUrl { href = "/blog/posts/hello/#setup", written = "posts:hello#setup", sourcePath = "content/posts/hello.md", span = destinationAt } ])
         ]
 
 

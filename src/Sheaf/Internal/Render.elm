@@ -200,8 +200,7 @@ renderSite (Site site) request =
             List.any (\route -> RouteCheck.badRoute route /= Nothing) site.routes
                 || List.any (Tuple.second >> isErr) bodies
                 || List.any isErr made
-                || List.length good
-                /= List.length checked
+                || List.any (\page -> not (List.isEmpty page.brokenLinks && List.isEmpty page.problems)) checked
                 || not (List.isEmpty written.diagnostics)
 
         localLinkDiagnostics : List Diagnostic
@@ -210,28 +209,7 @@ renderSite (Site site) request =
                 []
 
             else
-                LocalLinks.check
-                    { basePath = context.basePath
-                    , files = Set.fromList (request.files ++ List.map Output.fileOf outputs)
-                    , ids =
-                        Dict.fromList
-                            (List.map
-                                (\page -> ( Output.pathOf page.unchecked.location, Set.fromList (List.concatMap Html.ids page.unchecked.page.body) ))
-                                good
-                            )
-                    , scripted =
-                        good
-                            |> List.filter (\page -> List.any isScript page.unchecked.page.head)
-                            |> List.map (\page -> Output.pathOf page.unchecked.location)
-                            |> Set.fromList
-                    , recovered =
-                        published
-                            |> List.filter .recovered
-                            |> List.filterMap (itemPath context)
-                            |> Set.fromList
-                    , unchecked = request.uncheckedPaths
-                    }
-                    good
+                LocalLinks.check (localLinksSite context request outputs published good) good
     in
     { site = site.metadata
     , pages =
@@ -260,6 +238,30 @@ renderSite (Site site) request =
                 , localLinkDiagnostics
                 ]
             )
+    }
+
+
+{-| What the local link check needs to know of the site: every file the build
+writes, and what each written page holds.
+-}
+localLinksSite : Context -> Request -> List Output -> List Document -> List CheckedPage -> LocalLinks.Site
+localLinksSite context request outputs published pages =
+    { basePath = context.basePath
+    , files = Set.fromList (request.files ++ List.map Output.fileOf outputs)
+    , ids =
+        Dict.fromList
+            (List.map (\page -> ( Output.pathOf page.unchecked.location, Set.fromList page.links.ids )) pages)
+    , scripted =
+        pages
+            |> List.filter (\page -> List.any isScript page.unchecked.page.head)
+            |> List.map (\page -> Output.pathOf page.unchecked.location)
+            |> Set.fromList
+    , recovered =
+        published
+            |> List.filter .recovered
+            |> List.filterMap (itemPath context)
+            |> Set.fromList
+    , unchecked = request.uncheckedPaths
     }
 
 

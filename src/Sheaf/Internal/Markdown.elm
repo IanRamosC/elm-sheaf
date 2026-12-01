@@ -408,21 +408,20 @@ linkElement scope link =
         Html.a (withTitle link.title [ Attributes.href link.url ])
 
     else if String.startsWith "/" link.url then
-        markdownLink scope link.destination link.title (Path.join scope.basePath link.url)
+        markdownLink scope link (Path.join scope.basePath link.url)
 
     else
         markdownLink scope
-            link.destination
-            link.title
+            link
             (scope.ownUrl
                 |> Maybe.map (\ownUrl -> Path.resolve ownUrl link.url)
                 |> Maybe.withDefault link.url
             )
 
 
-markdownLink : Scope -> Span -> Maybe String -> String -> List Html -> Html
-markdownLink scope destination title href =
-    Internal.markdownLink { href = href, sourcePath = scope.sourcePath, span = destination } (withTitle title [])
+markdownLink : Scope -> { a | destination : Span, url : String, title : Maybe String } -> String -> List Html -> Html
+markdownLink scope link href =
+    Internal.markdownLink { href = href, written = link.url, sourcePath = scope.sourcePath, span = link.destination } (withTitle link.title [])
 
 
 withTitle : Maybe String -> List Html.Attribute -> List Html.Attribute
@@ -516,7 +515,13 @@ renderSheafLink scope link =
     case scope.resolve (Ref.fromId id) of
         Just url ->
             element
-                (markdownLink scope link.destination link.title (url ++ fragmentSuffix link.fragment))
+                (markdownLink scope
+                    { destination = link.destination
+                    , url = link.collection ++ ":" ++ link.slug ++ fragmentSuffix link.fragment
+                    , title = link.title
+                    }
+                    (url ++ fragmentSuffix link.fragment)
+                )
                 (renderNodes scope link.children)
 
         Nothing ->
