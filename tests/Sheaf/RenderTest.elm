@@ -466,6 +466,18 @@ linkProblemTests =
                               }
                             ]
                         }
+        , test "a Sheaf.linkWith to a draft is reported as a Sheaf.link to it is" <|
+            \_ ->
+                request [ "posts" ] [ post "hello-world", draft "secret-plans" ]
+                    |> render
+                        [ Route.eachItem "/posts/:slug/"
+                            posts
+                            (\_ -> page [ Sheaf.linkWith [ Attributes.rel "next" ] (Ref.fromId "posts/secret-plans") [ Html.text "x" ] ])
+                        ]
+                    |> .diagnostics
+                    |> List.map (\diagnostic -> ( diagnostic.title, diagnostic.message ))
+                    |> Expect.equal
+                        [ ( "LINK TO DRAFT", "While rendering `/posts/hello-world/` from the route `/posts/:slug/`, a `Sheaf.link` points to `posts/secret-plans`, which is not published in this build because it is a draft or dated in the future." ) ]
         , test "a link to a collection without an item route has no page" <|
             \_ ->
                 request [ "notes" ] [ { collection = "notes", slug = "hello", date = Nothing, updated = Nothing, excluded = False, recovered = False, frontmatter = [], positions = [], keyPositions = [], aliases = [], image = Nothing, body = [], wordCount = 0 } ]
@@ -485,6 +497,16 @@ linkProblemTests =
             \_ ->
                 request [ "posts" ] []
                     |> render [ homeLinkingTo "posts/nowhere", postRoute ]
+                    |> .diagnostics
+                    |> Expect.equal
+                        [ error "BROKEN LINK" "While rendering `/` from the route `/`, a `Sheaf.link` points to `posts/nowhere`, but there is no such document." ]
+        , test "a linkWith to a document that does not exist is broken as a link is" <|
+            \_ ->
+                request [ "posts" ] []
+                    |> render
+                        [ Route.single "/" (page [ Sheaf.linkWith [ Attributes.rel "next" ] (Ref.fromId "posts/nowhere") [ Html.text "x" ] ])
+                        , postRoute
+                        ]
                     |> .diagnostics
                     |> Expect.equal
                         [ error "BROKEN LINK" "While rendering `/` from the route `/`, a `Sheaf.link` points to `posts/nowhere`, but there is no such document." ]

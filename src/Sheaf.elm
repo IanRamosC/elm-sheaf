@@ -1,4 +1,4 @@
-module Sheaf exposing (Site, Metadata, site, withRoutes, withFeeds, withComponents, link, groupLink)
+module Sheaf exposing (Site, Metadata, site, withRoutes, withFeeds, withComponents, link, linkWith, groupLink, groupLinkWith)
 
 {-| Sheaf is a static site generator for blogs, with typed Elm templates and a
 build that checks the links between your pages.
@@ -69,13 +69,13 @@ from `content/posts/`, with one reference per document. Components, from
 For a blog, [`Sheaf.Blog`](Sheaf-Blog) declares the usual routes and feeds
 from a few layouts, using only what this package exposes.
 
-@docs Site, Metadata, site, withRoutes, withFeeds, withComponents, link, groupLink
+@docs Site, Metadata, site, withRoutes, withFeeds, withComponents, link, linkWith, groupLink, groupLinkWith
 
 -}
 
 import Sheaf.Component exposing (Component)
 import Sheaf.Feed exposing (Feed)
-import Sheaf.Html exposing (Html)
+import Sheaf.Html exposing (Attribute, Html)
 import Sheaf.Internal.Html as Html
 import Sheaf.Internal.Site as Internal
 import Sheaf.Ref exposing (Ref)
@@ -142,6 +142,22 @@ link =
     Html.link
 
 
+{-| A [`link`](#link) that carries attributes, such as `aria-current` on the
+entry of the page being shown:
+
+    Sheaf.linkWith [ Attributes.attribute "aria-current" "page" ]
+        Content.Posts.helloWorld
+        [ text "Hello" ]
+
+It is checked like `link`. Its `href` is the document's URL: an `href` among
+the attributes is ignored.
+
+-}
+linkWith : List Attribute -> Ref -> List Html -> Html
+linkWith =
+    Html.linkWith
+
+
 {-| A link to the page of a group made by a
 [`Route.groupedBy`](Sheaf-Route#groupedBy) route, given the route's pattern
 and a value as written in frontmatter:
@@ -160,3 +176,16 @@ reported when the site is built.
 groupLink : String -> String -> List Html -> Html
 groupLink =
     Html.groupLink
+
+
+{-| A [`groupLink`](#groupLink) that carries attributes, as [`linkWith`](#linkWith)
+does a `link`:
+
+    Sheaf.groupLinkWith [ class "tag" ] "/tags/:group/" "Elm" [ text "Elm" ]
+
+An `href` among the attributes is ignored.
+
+-}
+groupLinkWith : List Attribute -> String -> String -> List Html -> Html
+groupLinkWith =
+    Html.groupLinkWith

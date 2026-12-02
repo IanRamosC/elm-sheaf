@@ -15,15 +15,6 @@ To ask for something, or to say that an item below matters to you,
 
 In no particular order.
 
-### Links and pages
-
-- **Checked links that carry attributes.** `Sheaf.link` makes a checked link,
-  but can't add attributes such as `aria-current` or `rel`, so a sidebar or a
-  previous and next link that needs them is written with `siteHref`, whose
-  path the build checks but the compiler doesn't.
-- **The excerpt of the previous and next documents**, for templates that show
-  it beside the link.
-
 ### Feeds
 
 - **Linking a group's feeds without the blog preset.** A site built with
@@ -49,3 +40,12 @@ In no particular order.
   where the footnote is written, but rendered at the end of the page.
 - **Build times on Linux.** The numbers on [Performance](performance.md) come
   from one Mac.
+
+## Planned for 2.0
+
+These need a change to the package's API that only a major version may make.
+
+- **The excerpt of the previous and next documents**, for templates that show
+  it beside the link. It needs a change to `Document`.
+- **Renaming `Neighbour` to `Neighbor`**, to match the American spelling the
+  rest of the package uses.

@@ -3,8 +3,9 @@ module Sheaf.HtmlTest exposing (suite)
 import Expect
 import Fuzz
 import Sheaf.Html as Html exposing (div, img, p, text)
-import Sheaf.Html.Attributes as Attributes exposing (attribute, class, siteHref, siteSrc, src)
-import Sheaf.Internal.Html exposing (HtmlProblem(..), problems, rewriteUrls, siteSrcset)
+import Sheaf.Html.Attributes as Attributes exposing (attribute, class, rel, siteHref, siteSrc, src)
+import Sheaf.Internal.Html as Internal exposing (HtmlProblem(..), Url(..), problems, rewriteUrls, siteSrcset)
+import Sheaf.Ref as Ref
 import Test exposing (Test, describe, fuzz, test)
 
 
@@ -15,6 +16,7 @@ suite =
         , escapingTests
         , problemTests
         , rewriteTests
+        , linkTests
         , documentTests
         ]
 
@@ -159,6 +161,55 @@ problemTests =
             \_ ->
                 Html.toString (div [] [ Html.node "my tag" [] [ text "x" ], Html.node "style" [] [ text "a > b" ], text "y" ])
                     |> Expect.equal "<div>y</div>"
+        ]
+
+
+linkTests : Test
+linkTests =
+    let
+        target : Ref.Ref
+        target =
+            Ref.fromId "posts/a"
+
+        resolved : Internal.Html -> String
+        resolved html =
+            Internal.resolveUrls
+                (\url ->
+                    case url of
+                        DocumentUrl _ ->
+                            Just "/posts/a/"
+
+                        GroupUrl _ ->
+                            Just "/tags/elm/"
+
+                        _ ->
+                            Nothing
+                )
+                html
+                |> Html.toString
+    in
+    describe "links that carry attributes"
+        [ test "linkWith without attributes is the same as link" <|
+            \_ ->
+                resolved (Internal.linkWith [] target [ text "A" ])
+                    |> Expect.equal (resolved (Internal.link target [ text "A" ]))
+        , test "writes the link's href first, then the attributes in order" <|
+            \_ ->
+                resolved (Internal.linkWith [ attribute "aria-current" "page", rel "next" ] target [ text "A" ])
+                    |> Expect.equal "<a href=\"/posts/a/\" aria-current=\"page\" rel=\"next\">A</a>"
+        , test "ignores an href among the attributes, however it is made or cased" <|
+            \_ ->
+                resolved (Internal.linkWith [ Attributes.href "/elsewhere/", siteHref "/x/", attribute "HREF" "/y/" ] target [ text "A" ])
+                    |> Expect.equal "<a href=\"/posts/a/\">A</a>"
+        , test "groupLinkWith writes the group's page and the attributes" <|
+            \_ ->
+                resolved (Internal.groupLinkWith [ class "tag" ] "/tags/:group/" "Elm" [ text "Elm" ])
+                    |> Expect.equal "<a href=\"/tags/elm/\" class=\"tag\">Elm</a>"
+        , test "a linkWith is checked as a link to its document" <|
+            \_ ->
+                Internal.links [ Internal.linkWith [ rel "next" ] target [] ]
+                    |> (\found -> ( found.deferred, found.written ))
+                    |> Expect.equal ( [ DocumentUrl target ], [] )
         ]
 
 

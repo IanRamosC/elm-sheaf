@@ -305,6 +305,17 @@ Every document has a reference, drafts included, so `sheaf dev` and
 `sheaf build` compile the same code. Linking to a draft from a published page
 is reported when the page is rendered, as `LINK TO DRAFT`.
 
+A link that needs attributes, such as `aria-current` on the entry of the page
+being shown, is `Sheaf.linkWith`. It is checked like `Sheaf.link`; an `href`
+among its attributes is ignored, because the target is the reference:
+
+```elm
+li []
+    [ Sheaf.linkWith [ attribute "aria-current" "page" ] Content.Pages.about [ text "About" ] ]
+```
+
+`Sheaf.groupLinkWith` does the same for `Sheaf.groupLink`.
+
 Link to a tag's page with `Blog.tagLink`, or to any group with
 `Sheaf.groupLink`. Sheaf computes a slug for each value written in
 frontmatter, so link with the value as some document writes it; a value no

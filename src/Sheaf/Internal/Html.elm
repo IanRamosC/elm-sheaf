@@ -1,6 +1,6 @@
 module Sheaf.Internal.Html exposing
     ( Html, Attribute, Url(..), GroupLink, MarkdownLink, HtmlProblem(..)
-    , text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
+    , text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, linkWith, groupLink, groupLinkWith, markdownLink
     , script
     , attributeName
     , Links, links, resolveUrls, rewriteUrls
@@ -14,7 +14,7 @@ It is not exposed by the package so templates cannot build or inspect the tree
 directly.
 
 @docs Html, Attribute, Url, GroupLink, MarkdownLink, HtmlProblem
-@docs text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, groupLink, markdownLink
+@docs text, node, attribute, booleanAttribute, sitePathAttribute, siteSrcset, link, linkWith, groupLink, groupLinkWith, markdownLink
 @docs script
 @docs attributeName
 @docs Links, links, resolveUrls, rewriteUrls
@@ -146,12 +146,45 @@ link ref =
     Link (DocumentUrl ref)
 
 
+{-| A link to a document that carries attributes. Its `href` is always the
+document's URL, so an `href` among the attributes is dropped, however it is
+written, instead of competing with the one [`resolveUrls`](#resolveUrls)
+writes.
+-}
+linkWith : List Attribute -> Ref -> List Html -> Html
+linkWith attributes ref =
+    Element "a" (Deferred "href" (DocumentUrl ref) :: List.filter (not << isHref) attributes)
+
+
 {-| A link to the page of a group, resolved to an `<a href>` by
 [`resolveUrls`](#resolveUrls).
 -}
 groupLink : String -> String -> List Html -> Html
 groupLink pattern value =
     Link (GroupUrl { pattern = pattern, value = value })
+
+
+{-| [`linkWith`](#linkWith) for the page of a group.
+-}
+groupLinkWith : List Attribute -> String -> String -> List Html -> Html
+groupLinkWith attributes pattern value =
+    Element "a" (Deferred "href" (GroupUrl { pattern = pattern, value = value }) :: List.filter (not << isHref) attributes)
+
+
+isHref : Attribute -> Bool
+isHref attr =
+    case attr of
+        Valued name _ ->
+            String.toLower name == "href"
+
+        Flag name _ ->
+            String.toLower name == "href"
+
+        Deferred name _ ->
+            String.toLower name == "href"
+
+        SiteSrcset _ ->
+            False
 
 
 {-| An `<a>` for a link written in Markdown, whose `href`
