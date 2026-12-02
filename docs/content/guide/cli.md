@@ -251,7 +251,7 @@ titles.
 | `BROKEN SYMLINK` | A symlink in `static/` leads to nothing. |
 | `SYMLINK OUTSIDE SITE` | A symlink in `static/` leads outside the site's folder. |
 | `SYMLINK LOOP` | A symlink in `static/` leads to a folder that contains it. |
-| `STATIC FILE CLASH` | A file in `static/` has the path of something Sheaf writes, or is under `static/_sheaf/`, or has the name of the hashed copy of a stylesheet. |
+| `STATIC FILE CLASH` | A file in `static/` has the path of something Sheaf writes, or is under `static/_sheaf/`, or has the name of the hashed copy of a stylesheet or of a file a stylesheet refers to. |
 | `BAD STYLESHEET` | A stylesheet in `static/` imports itself through `@import`, directly or through others. |
 
 ### Routes, feeds and pages

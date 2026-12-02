@@ -20,8 +20,6 @@ In no particular order.
 - **Responsive images from templates.** Markdown images become a `<picture>`
   with several widths; a template has no helper for writing one with the
   site's base path.
-- **Files a stylesheet refers to.** Files named in a stylesheet's `@import`
-  and `url()` aren't fingerprinted the way stylesheets and scripts are.
 
 ### Smaller things
 
