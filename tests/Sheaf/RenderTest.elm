@@ -510,6 +510,27 @@ linkProblemTests =
                     |> .diagnostics
                     |> Expect.equal
                         [ error "BROKEN LINK" "While rendering `/` from the route `/`, a `Sheaf.link` points to `posts/nowhere`, but there is no such document." ]
+        , test "a groupLinkWith to a value no document has is reported as a groupLink is" <|
+            \_ ->
+                let
+                    source : Source
+                    source =
+                        post "hello-world"
+
+                    diagnosticsFor : (List Html.Html -> Html.Html) -> List Diagnostic
+                    diagnosticsFor makeLink =
+                        requestWithSlugs [] [ "posts" ] [ { source | date = Just "2026-11-01" } ]
+                            |> render
+                                [ Route.groupedBy "/tags/:group/" { by = always [], perPage = Nothing } posts (\_ _ -> page [])
+                                , Route.single "/" (page [ makeLink [ Html.text "x" ] ])
+                                ]
+                            |> .diagnostics
+                in
+                diagnosticsFor (Sheaf.groupLinkWith [ Attributes.class "tag" ] "/tags/:group/" "Haskell")
+                    |> Expect.all
+                        [ Expect.equal (diagnosticsFor (Sheaf.groupLink "/tags/:group/" "Haskell"))
+                        , List.map .title >> Expect.equal [ "MISSING SLUG" ]
+                        ]
         ]
 
 

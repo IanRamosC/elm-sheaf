@@ -262,14 +262,14 @@ titles.
 | `NAME TOO LONG` | A page, feed or alias would be written with a file or folder name over 255 bytes, which most file systems refuse; a long tag is the usual cause. |
 | `ALIAS WITHOUT PAGE` | A document has `aliases`, but its collection has no `Route.eachItem` route for them to redirect to. |
 | `NO PAGE FOR FEED` | A feed's collection has no `Route.eachItem` route for its items to link to. |
-| `UNKNOWN FEED` | `Head.rssFeed` or `Head.atomFeed` names a feed the site doesn't declare. |
+| `UNKNOWN FEED` | `Head.rssFeed` or `Head.atomFeed` names a feed the site doesn't declare, or `Head.groupRssFeed` or `Head.groupAtomFeed` names a pattern that isn't the pattern of a `Feed.groupedBy` feed. |
 | `UNKNOWN STYLESHEET` | `Head.stylesheet` links a site path that isn't a `.css` file in `static/`. |
 | `UNKNOWN SCRIPT` | `Head.script` links a site path that isn't a `.js` or `.mjs` file in `static/`. |
 | `BAD SCRIPT ATTRIBUTE` | `Head.script` has a `data` name that isn't lowercase letters, digits and hyphens starting with a letter, starts with `data-` or is given twice, or loads a `.mjs` module with `Defer` or `Async`. |
-| `MISSING SLUG` | A group value, such as a tag, has no slug, because no document's frontmatter writes it that way. |
+| `MISSING SLUG` | A group value, such as a tag, has no slug, because no document's frontmatter writes it that way. `Sheaf.groupLink`, `Sheaf.groupLinkWith`, `Head.groupRssFeed` and `Head.groupAtomFeed` report it too for a value no document has. |
 | `EMPTY GROUP SLUG` | A group value has no letter or digit to make a slug from. |
 | `GROUP COLLISION` | Two different group values, such as `C` and `C++`, have the same slug. |
-| `LINK TO EMPTY GROUP` | A link to a group whose documents are all left out of this build. |
+| `LINK TO EMPTY GROUP` | A link to a group whose documents are all left out of this build, from `Sheaf.groupLink`, `Sheaf.groupLinkWith`, `Head.groupRssFeed` or `Head.groupAtomFeed`. |
 | `INVALID HTML` | A template made an element or attribute with an invalid name, a `<script>` or `<style>` element, or used a site path that doesn't start with a single `/`. |
 
 ### When something breaks

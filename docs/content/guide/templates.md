@@ -331,7 +331,8 @@ tagLinks names =
 
 `Sheaf.Head` makes the tags of a page's `<head>`: `description`, `canonical`,
 `stylesheet`, `script`, `icon`, `rssFeed`, `atomFeed`, `groupRssFeed`,
-`groupAtomFeed`, `meta`, and Open Graph and Twitter tags for link previews. The starter's layout starts every page with:
+`groupAtomFeed`, `meta`, and Open Graph and Twitter tags for link previews. The
+starter's layout starts every page with:
 
 ```elm
 Head.canonical
