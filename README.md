@@ -4,7 +4,7 @@
 
 A static site generator for blogs, with typed Elm templates and a build that checks the links between your pages.
 
-[![Licence: BSD-3-Clause](https://img.shields.io/badge/licence-BSD--3--Clause-blue)][licence]
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue)][license]
 [![CI](https://github.com/IanRamosC/elm-sheaf/actions/workflows/ci.yml/badge.svg?branch=main)][ci]
 [![npm](https://img.shields.io/npm/v/elm-sheaf)][npm]
 [![Elm package](https://img.shields.io/elm-package/v/ianramosc/elm-sheaf)][elm-package]
@@ -109,16 +109,16 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md][contributing
 explains how to set up the repository and run the checks. Report security
 problems privately, as [SECURITY.md][security] describes.
 
-## Licence
+## License
 
-Sites generated with Sheaf belong entirely to you. Sheaf puts no licence,
+Sites generated with Sheaf belong entirely to you. Sheaf puts no license,
 attribution or branding requirements on your content or on the output it
 produces.
 
 The Elm package (the repository root) and the CLI (`cli/`) are released under
-the [BSD-3-Clause licence][licence]. The starter that `sheaf init` copies into
+the [BSD-3-Clause license][license]. The starter that `sheaf init` copies into
 your site, in `cli/templates/`, is also offered under the
-[0BSD licence][starter-licence], so your site needn't carry any notice.
+[0BSD license][starter-license], so your site needn't carry any notice.
 
 <!-- Full URLs, because this README is also shown on npm and on the Elm package website. -->
 
@@ -140,5 +140,5 @@ your site, in `cli/templates/`, is also offered under the
 [ci]: https://github.com/IanRamosC/elm-sheaf/actions/workflows/ci.yml
 [npm]: https://www.npmjs.com/package/elm-sheaf
 [elm-package]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/1.0.0/
-[licence]: https://github.com/IanRamosC/elm-sheaf/blob/main/LICENSE
-[starter-licence]: https://github.com/IanRamosC/elm-sheaf/blob/main/cli/templates/LICENSE
+[license]: https://github.com/IanRamosC/elm-sheaf/blob/main/LICENSE
+[starter-license]: https://github.com/IanRamosC/elm-sheaf/blob/main/cli/templates/LICENSE

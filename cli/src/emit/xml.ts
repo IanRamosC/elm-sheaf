@@ -19,7 +19,7 @@ export function escapeXml(text: string): string {
     .replace(/[&<>"']/g, (character) => ESCAPES[character] ?? character);
 }
 
-/** Normalises a URL the way a browser sends it, which percent-encodes non-ASCII. */
+/** Normalizes a URL the way a browser sends it, which percent-encodes non-ASCII. */
 export function absoluteUrl(url: string): string {
   return new URL(url).href;
 }

@@ -1,6 +1,6 @@
 /**
  * Renders the images the README and the guide show: the starter's home page
- * and welcome post in both colour schemes, and the repository's social
+ * and welcome post in both color schemes, and the repository's social
  * preview. It builds a fresh site from this clone and photographs it with
  * Google Chrome in headless mode.
  *

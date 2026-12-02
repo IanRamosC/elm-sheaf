@@ -321,7 +321,7 @@ decodeMeta frontmatter document =
     Frontmatter.decode frontmatter { values = document.frontmatter, positions = document.frontmatterPositions }
 
 
-{-| Decode a document's frontmatter and its neighbours', then wait for its
+{-| Decode a document's frontmatter and its neighbors', then wait for its
 rendered body and excerpt.
 -}
 decode : Collection meta -> Neighbours -> Result (List Problem) (Markdown.Views -> Document meta)
@@ -360,7 +360,7 @@ decode ((Site.Collection { frontmatter }) as collection) { document, previous, n
             )
 
 
-{-| A document as a neighbour or in a whole collection, without its body. A
+{-| A document as a neighbor or in a whole collection, without its body. A
 document that does not decode is left out: its problems are reported where its
 own page or listing decodes it.
 -}

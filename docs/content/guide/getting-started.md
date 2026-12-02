@@ -24,7 +24,7 @@ it about twice as slow, or fail to install. See
 ### How much Elm you need to know
 
 - **Writing posts: none.** A post is a Markdown file.
-- **Changing the colours and fonts: none.** They are in `static/style.css`.
+- **Changing the colors and fonts: none.** They are in `static/style.css`.
 - **Adding a frontmatter field, a component or a kind of page: a little.** You
   write a few lines of Elm in `src/`. [The Elm guide](https://guide.elm-lang.org/)
   covers what you need, and the compiler's messages say what to change.
@@ -168,11 +168,11 @@ line asking you to install Elm 0.19.3 if it isn't on your `PATH`.
 `http://127.0.0.1:4000/`. Open it. The site rebuilds and the page reloads when
 you save a file.
 
-The welcome post follows the reader's colour scheme:
+The welcome post follows the reader's color scheme:
 
-![The welcome post in the light colour scheme](post-light.png)
+![The welcome post in the light color scheme](post-light.png)
 
-![The welcome post in the dark colour scheme](post-dark.png)
+![The welcome post in the dark color scheme](post-dark.png)
 
 ## Write your first post
 
@@ -228,7 +228,7 @@ The welcome post lists what to change first:
 1. Set `siteUrl` in `sheaf.json` to the address the site will live at.
 2. Put your title, description and name in `metadata` in `src/Site.elm`.
 3. Rewrite `content/pages/about.md`, and replace the welcome post with your own.
-4. Change the colours at the top of `static/style.css`, if you like.
+4. Change the colors at the top of `static/style.css`, if you like.
 
 ## When something is wrong
 

@@ -68,7 +68,7 @@ function splitMarkdown(text: string): Markdown {
  */
 const TITLE = "[A-Z][A-Z0-9.]*(?: [A-Z0-9.]+)+";
 
-/** Every diagnostic title the code can report: a quoted capitalised string. */
+/** Every diagnostic title the code can report: a quoted capitalized string. */
 function titlesInCode(): Set<string> {
   const sources = [
     ...filesUnder(join(REPO, "cli/src"), ".ts").filter(

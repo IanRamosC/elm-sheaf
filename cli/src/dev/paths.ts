@@ -8,7 +8,7 @@ export const eventsSuffix = "_sheaf/dev/events";
 
 /**
  * Maps a request path to a file in the output folder. Anything that could
- * name a file outside the folder is "not found" rather than sanitised, so
+ * name a file outside the folder is "not found" rather than sanitized, so
  * a crafted URL never reads something the site didn't generate.
  */
 export function resolveRequest(basePath: string, pathname: string): Resolved {

@@ -33,7 +33,7 @@ function captureConsole(log: (line: string) => void) {
   );
 }
 
-/** The worker's `Error` class belongs to its own context, so `instanceof Error` cannot recognise it. */
+/** The worker's `Error` class belongs to its own context, so `instanceof Error` cannot recognize it. */
 function messageOf(thrown: unknown): string {
   if (typeof thrown === "object" && thrown !== null && "message" in thrown) {
     return String(thrown.message);
@@ -68,7 +68,7 @@ type Outcome = Result<Response, Diagnostic[]>;
  *
  * The worker's timers are wrapped so that a callback that throws becomes a
  * runtime error instead of crashing the host, and so that any still pending
- * when the run ends are cancelled instead of keeping the process alive. Once
+ * when the run ends are canceled instead of keeping the process alive. Once
  * it has ended, a worker that is still running schedules nothing more.
  *
  * A response of another protocol version is not decoded: it is reported as a

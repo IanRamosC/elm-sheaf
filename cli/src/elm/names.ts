@@ -38,7 +38,7 @@ function wordsOf(text: string): string[] {
     .filter((word) => word !== "");
 }
 
-function capitalise(word: string): string {
+function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
@@ -50,7 +50,7 @@ export function elmModuleName(collection: string): Result<string, string> {
       `"${collection}" has no letters or digits to build an Elm module name from`,
     );
   }
-  return ok(words.map(capitalise).join(""));
+  return ok(words.map(capitalize).join(""));
 }
 
 /**
@@ -65,7 +65,7 @@ export function elmValueName(slug: string): Result<string, string> {
       `"${slug}" has no letters or digits to build an Elm value name from`,
     );
   }
-  const name = first.toLowerCase() + rest.map(capitalise).join("");
+  const name = first.toLowerCase() + rest.map(capitalize).join("");
   if (/^[0-9]/.test(name)) {
     return ok(`n${name}`);
   }

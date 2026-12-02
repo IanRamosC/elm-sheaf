@@ -40,9 +40,9 @@ site with the address GitHub gives it, so `siteUrl` needn't match.
 Use the build command `bun sheaf build --site-url <your URL>` and the output
 directory `dist`.
 
-## Licence
+## License
 
-This starter is offered under the 0BSD licence: use it however you like, with
+This starter is offered under the 0BSD license: use it however you like, with
 no notice required. Your site and everything you write in it are yours. The
 exception is `static/favicon.svg`, which is Sheaf's logo and not part of the
 grant.

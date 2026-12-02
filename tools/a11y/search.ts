@@ -1,5 +1,5 @@
 /**
- * Searches a built site's search page with Pagefind's UI, in the light colour
+ * Searches a built site's search page with Pagefind's UI, in the light color
  * scheme and in the dark one, checks that a result links the expected page,
  * and runs axe with the results showing. Exits with 1 when the page isn't
  * found or axe finds a violation.
@@ -159,7 +159,7 @@ async function main(): Promise<number> {
       return 1;
     }
     console.log(
-      `No violations on ${path} with results showing, in ${SCHEMES.length} colour schemes`,
+      `No violations on ${path} with results showing, in ${SCHEMES.length} color schemes`,
     );
     return 0;
   } finally {

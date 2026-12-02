@@ -25,25 +25,25 @@ export async function renderDiagnostics(
   );
 }
 
-/** Prints the diagnostics with their headers coloured by severity. */
+/** Prints the diagnostics with their headers colored by severity. */
 export function printDiagnostics(
   rendered: RenderedDiagnostic[],
-  colour: boolean,
+  color: boolean,
 ): void {
   for (const { severity, text } of rendered) {
     const [header = "", ...rest] = text.split("\n");
     const style = severity === "error" ? "red" : "yellow";
-    write(`${[paint(style, header, colour), ...rest].join("\n")}\n`);
+    write(`${[paint(style, header, color), ...rest].join("\n")}\n`);
   }
 }
 
 /** Prints the line that ends a failed build or check. */
 export function printErrorCount(
   rendered: RenderedDiagnostic[],
-  colour: boolean,
+  color: boolean,
 ): void {
   const errors = rendered.filter(({ severity }) => severity === "error");
-  write(paint("red", `Found ${count(errors.length, "error")}`, colour));
+  write(paint("red", `Found ${count(errors.length, "error")}`, color));
 }
 
 export function count(amount: number, noun: string): string {

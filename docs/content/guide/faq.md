@@ -8,7 +8,7 @@ description: Short answers to what people ask first about Sheaf, with links to t
 ## Do I need to know Elm?
 
 Not to write. A post is a Markdown file with YAML frontmatter
-([Content](content.md)), and the starter's colours and fonts are in
+([Content](content.md)), and the starter's colors and fonts are in
 `static/style.css`. Adding a frontmatter field, a component or a new kind of
 page takes a few lines of Elm in `src/`; [The Elm guide](https://guide.elm-lang.org/)
 covers what you need, and the compiler's messages say what to change.

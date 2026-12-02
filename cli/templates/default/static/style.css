@@ -14,10 +14,10 @@
  *     --warning   8.52      7.36
  *
  * Marked, inserted and deleted code lines sit under the highlighting theme's
- * colours, so their backgrounds are measured against its tokens: the least
+ * colors, so their backgrounds are measured against its tokens: the least
  * contrast is with the comments, #6e7781 in github-light-default and #8b949e
  * in github-dark-default. Light ones can barely differ from white, so the
- * edge colour, a bar at the line's left and its sign, is what shows them.
+ * edge color, a bar at the line's left and its sign, is what shows them.
  *
  *               comments on it   edge on it
  *   light
@@ -29,7 +29,7 @@
  *     --ins         5.12            6.19
  *     --del         5.41            4.96
  *
- * Recompute them after changing a colour.
+ * Recompute them after changing a color.
  */
 :root {
   color-scheme: light dark;
@@ -252,7 +252,7 @@ pre {
  * block takes the theme's background, so that marked lines show their own.
  */
 @media (prefers-color-scheme: dark) {
-  /* Shiki sets the light colours inline, which only !important overrides. */
+  /* Shiki sets the light colors inline, which only !important overrides. */
   .shiki {
     background-color: var(--shiki-dark-bg) !important;
   }
@@ -313,7 +313,7 @@ del.line {
 }
 
 /*
- * Forced colours drop backgrounds and shadows. Inserted and deleted lines keep
+ * Forced colors drop backgrounds and shadows. Inserted and deleted lines keep
  * their signs, and a marked line gets a border.
  */
 @media (forced-colors: active) {

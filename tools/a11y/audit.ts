@@ -1,5 +1,5 @@
 /**
- * Runs axe on every page of a built site, once in the light colour scheme and
+ * Runs axe on every page of a built site, once in the light color scheme and
  * once in the dark one, and exits with 1 when it finds a violation.
  *
  *     bun audit.ts [--base /path/] [--width 375] <dist folder>
@@ -90,7 +90,7 @@ async function checkEmulation(page: Page, home: string): Promise<void> {
   const dark = await bodyBackground(page);
   if (light === dark) {
     throw new Failure(
-      `The home page's background is ${light} in both colour schemes, so the dark scheme isn't being emulated`,
+      `The home page's background is ${light} in both color schemes, so the dark scheme isn't being emulated`,
     );
   }
 }
@@ -118,7 +118,7 @@ async function main(): Promise<number> {
       }
     }
 
-    const audited = `${paths.length} pages in ${SCHEMES.length} colour schemes, ${width} pixels wide`;
+    const audited = `${paths.length} pages in ${SCHEMES.length} color schemes, ${width} pixels wide`;
     if (violations.length > 0) {
       console.error(report(violations));
       console.error(`\n${violations.length} violations across ${audited}`);

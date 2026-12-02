@@ -25,7 +25,7 @@ afterEach(() => {
   }
 });
 
-/** A site folder holding the toy grammar and the two-colour theme under `highlight/`. */
+/** A site folder holding the toy grammar and the two-color theme under `highlight/`. */
 function siteWithFiles(): string {
   const root = mkdtempSync(join(tmpdir(), "sheaf-site-highlight-"));
   roots.push(root);
@@ -178,8 +178,8 @@ describe("a site's own grammars and themes", () => {
       root,
       highlightConfig(
         { nginx: "highlight/toy.tmLanguage.json" },
-        { "two-colour": "highlight/two-colour.json" },
-        { light: "github-light", dark: "two-colour" },
+        { "two-color": "highlight/two-color.json" },
+        { light: "github-light", dark: "two-color" },
       ),
       "```nginx\nserver\n```\n",
     );
@@ -192,8 +192,8 @@ describe("a site's own grammars and themes", () => {
     const root = siteWithFiles();
     const config = highlightConfig(
       { nginx: "highlight/toy.tmLanguage.json" },
-      { "two-colour": "highlight/two-colour.json" },
-      { light: "github-light", dark: "two-colour" },
+      { "two-color": "highlight/two-color.json" },
+      { light: "github-light", dark: "two-color" },
     );
     const cache = new HighlightCache();
     const body = "```nginx\nserver listen\n```\n";
@@ -224,7 +224,7 @@ describe("a site's own grammars and themes", () => {
       join(root, "highlight/no-patterns.json"),
       '{"scopeName":"source.x"}',
     );
-    writeFileSync(join(root, "highlight/no-colours.json"), '{"name":"x"}');
+    writeFileSync(join(root, "highlight/no-colors.json"), '{"name":"x"}');
     mkdirSync(join(root, "highlight/folder.json"));
 
     const errors = await errorsOf(
@@ -237,7 +237,7 @@ describe("a site's own grammars and themes", () => {
           list: "highlight/list.json",
           half: "highlight/no-patterns.json",
         },
-        { plain: "highlight/no-colours.json" },
+        { plain: "highlight/no-colors.json" },
       ),
     );
 
@@ -257,7 +257,7 @@ describe("a site's own grammars and themes", () => {
       ),
       '"highlight.grammars.list" names `highlight/list.json`, which isn\'t a TextMate grammar: it needs "scopeName" and "patterns".',
       '"highlight.grammars.half" names `highlight/no-patterns.json`, which isn\'t a TextMate grammar: it needs "scopeName" and "patterns".',
-      '"highlight.themes.plain" names `highlight/no-colours.json`, which isn\'t a VS Code theme: it needs "tokenColors" or "colors".',
+      '"highlight.themes.plain" names `highlight/no-colors.json`, which isn\'t a VS Code theme: it needs "tokenColors" or "colors".',
     ]);
   });
 });

@@ -11,7 +11,7 @@ export type FileLookup =
  * Every file in some folders of a site, so links and images are looked up
  * the same way on every machine. macOS stores names in NFD and ignores case, while Linux
  * compares bytes exactly, so asking the disk would accept a link on a laptop
- * that breaks the build in CI. Here both sides are NFC-normalised and compared
+ * that breaks the build in CI. Here both sides are NFC-normalized and compared
  * exactly, and a match that ignores case is reported instead of accepted.
  */
 export class ContentFiles {

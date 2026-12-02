@@ -1,6 +1,6 @@
 /**
  * Compiles the CLI into a standalone binary for each system Sheaf supports,
- * and writes Sheaf's own licence and the licences of the npm packages bundled
+ * and writes Sheaf's own license and the licenses of the npm packages bundled
  * into them.
  *
  *     bun run build-binaries                         every target
@@ -159,7 +159,7 @@ type BundledPackage = {
 
 /**
  * Every npm package with a file in the bundle, read from its folder in
- * `node_modules`. A package without a licence file stops the build, since
+ * `node_modules`. A package without a license file stops the build, since
  * the binaries may not ship its code without the notice.
  */
 async function bundledPackages(
@@ -193,7 +193,7 @@ async function readPackage(folder: string): Promise<BundledPackage> {
     /^licen[cs]e(\.(md|txt))?$/i.test(file),
   );
   if (licenseFile === undefined) {
-    throw new Error(`${manifest.name} has no licence file in ${folder}`);
+    throw new Error(`${manifest.name} has no license file in ${folder}`);
   }
   return {
     name: manifest.name,
@@ -209,9 +209,9 @@ type Upstream = { name: string; license?: string; source: string };
 /**
  * The grammars and themes in the bundle. `@shikijs/langs` and
  * `@shikijs/themes` hold one file for each, built from tm-grammars and
- * tm-themes, which record where each came from and under which licence.
+ * tm-themes, which record where each came from and under which license.
  * Their versions in package.json are the ones Shiki's own lockfile builds
- * from; a file with no record stops the build, as a missing licence does.
+ * from; a file with no record stops the build, as a missing license does.
  */
 function bundledUpstream(
   metafile: Bun.BuildMetafile,
@@ -270,7 +270,7 @@ async function collection(
 
 /**
  * The NOTICE of tm-grammars or tm-themes without the sections whose files are
- * all left out of the bundle, so it gives no licence for code Sheaf doesn't
+ * all left out of the bundle, so it gives no license for code Sheaf doesn't
  * carry. Each section starts with a rule and a `Files:` line.
  */
 function noticeFor(notice: string, entries: Upstream[]): string {
@@ -300,19 +300,19 @@ function thirdPartyLicenses(
     ({ title, packageName, version, entries, license, notice }) =>
       [
         `${rule}\n${title}, from ${packageName} ${version}\n${rule}\n`,
-        `Shiki's packages above carry these ${entries.length} ${title.toLowerCase()}, collected by ${packageName}. Each is under its own licence, named here with the place it comes from; "not stated" means its source names none. The licence and notices of ${packageName}, which give the full text of each one's licence, follow the list.\n`,
+        `Shiki's packages above carry these ${entries.length} ${title.toLowerCase()}, collected by ${packageName}. Each is under its own license, named here with the place it comes from; "not stated" means its source names none. The license and notices of ${packageName}, which give the full text of each one's license, follow the list.\n`,
         ...entries.map(
           ({ name, license: spdx, source }) =>
             `${name} (${spdx ?? "not stated"}) ${source}`,
         ),
-        `\n${packageName} licence:\n\n${license}\n\n${packageName} notices:\n\n${notice}\n`,
+        `\n${packageName} license:\n\n${license}\n\n${packageName} notices:\n\n${notice}\n`,
       ].join("\n"),
   );
   return [
-    "Sheaf's standalone binaries contain the following npm packages, each under the licence that follows its name, and the grammars and themes listed after them.\n",
+    "Sheaf's standalone binaries contain the following npm packages, each under the license that follows its name, and the grammars and themes listed after them.\n",
     ...sections,
     ...upstream,
-    `${rule}\nBun\n${rule}\n\nThe binaries also contain Bun, the runtime they are compiled with. Bun's licence, and the licences of the libraries it includes, are at ${BUN_LICENSING}\n`,
+    `${rule}\nBun\n${rule}\n\nThe binaries also contain Bun, the runtime they are compiled with. Bun's license, and the licenses of the libraries it includes, are at ${BUN_LICENSING}\n`,
   ].join("\n");
 }
 
@@ -358,7 +358,7 @@ async function main(args: string[]): Promise<void> {
   );
 }
 
-/** Copies Sheaf's own licence into `folder`, to ship next to the binaries. */
+/** Copies Sheaf's own license into `folder`, to ship next to the binaries. */
 export async function writeLicense(folder: string): Promise<void> {
   await copyFile(join(repository, "LICENSE"), join(folder, "LICENSE"));
 }

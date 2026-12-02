@@ -50,7 +50,7 @@ The first release. Later releases list what is added, changed and fixed.
 - Templates get a document's word count and `Document.readingTime`.
 - `Document.headings` lists a document's headings, and each heading links to
   itself with a `#`.
-- `Document.previous` and `Document.next` link a document to its neighbours in
+- `Document.previous` and `Document.next` link a document to its neighbors in
   its collection.
 - `Collection.orderedBy` reads a collection in the order of a number from its
   documents' frontmatter, instead of by date.
@@ -88,7 +88,7 @@ The first release. Later releases list what is added, changed and fixed.
   images and paths whose case doesn't match fail the build.
 - Code blocks are highlighted with Shiki when the site is built, in a light and
   a dark theme: `github-light-default` and `github-dark-default` unless
-  `sheaf.json` says otherwise. Their colours meet WCAG AA contrast.
+  `sheaf.json` says otherwise. Their colors meet WCAG AA contrast.
 - A site can add grammars and themes of its own, or replace Shiki's, with
   `highlight.grammars` and `highlight.themes` in `sheaf.json`.
 - Shiki's GPL-3.0 grammars (`ada`, `gnuplot`, `nginx`, `org`, `racket`) and
@@ -102,7 +102,7 @@ The first release. Later releases list what is added, changed and fixed.
 ### CLI and dev server
 
 - `sheaf init` creates a site from a starter blog: a home page, a welcome post,
-  an about page, a stylesheet with light and dark colour schemes, and a
+  an about page, a stylesheet with light and dark color schemes, and a
   workflow that deploys to GitHub Pages.
 - `sheaf dev` serves the site with drafts, rebuilds it on every change and
   reloads the open pages. A build error replaces the page until it is fixed.
@@ -127,5 +127,5 @@ The first release. Later releases list what is added, changed and fixed.
   first.
 - Standalone binaries for macOS (Apple Silicon and Intel), Linux (x64 and
   ARM64) and Windows (x64) need no Bun, only Elm 0.19.3 on the `PATH`. Each
-  release carries them with their `SHA256SUMS` and the licences of the code
+  release carries them with their `SHA256SUMS` and the licenses of the code
   compiled into them.

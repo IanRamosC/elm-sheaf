@@ -95,7 +95,7 @@ nextRow char targets previous =
 
 
 {-| `diagonals` and `aboves` are the previous row, one column apart, so each
-cell can look at its upper-left and upper neighbours.
+cell can look at its upper-left and upper neighbors.
 -}
 buildRow : Char -> List Char -> Int -> List Int -> List Int -> List Int
 buildRow char targets left diagonals aboves =

@@ -20,7 +20,7 @@ on:
         type: string
         required: true
 
-# One deploy at a time, and one under way is never cancelled halfway.
+# One deploy at a time, and one under way is never canceled halfway.
 concurrency:
   group: pages
   cancel-in-progress: false

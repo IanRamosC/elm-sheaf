@@ -50,7 +50,7 @@ view documents =
                 }
 
 
-{-| The starter's home page in the reader's colour scheme. The stylesheet
+{-| The starter's home page in the reader's color scheme. The stylesheet
 shows one screenshot and hides the other.
 -}
 screenshots : Html

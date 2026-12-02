@@ -43,6 +43,6 @@ calloutView kind content =
                 Warning ->
                     ( "warning", "Warning" )
     in
-    -- The label is written out, so the kind doesn't rest on colour alone.
+    -- The label is written out, so the kind doesn't rest on color alone.
     aside [ class ("callout " ++ name) ]
         (p [ class "callout-label" ] [ strong [] [ text label ] ] :: content)

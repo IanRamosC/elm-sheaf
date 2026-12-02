@@ -10,7 +10,7 @@ export function pngBytes(width: number, height: number): Uint8Array {
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
   header[8] = 8; // bits per channel
-  header[9] = 2; // truecolour
+  header[9] = 2; // truecolor
   const rowLength = width * 3 + 1;
   const pixels = Buffer.alloc(rowLength * height);
   for (let y = 0; y < height; y++) {

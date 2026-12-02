@@ -1,4 +1,4 @@
-/* biome-ignore-all lint/complexity/noImportantStyles: Shiki sets the light colours inline, which only !important overrides. */
+/* biome-ignore-all lint/complexity/noImportantStyles: Shiki sets the light colors inline, which only !important overrides. */
 body {
   max-width: 40rem;
   margin: 0 auto;

@@ -29,6 +29,6 @@ without writing anything.
 and the [CLI reference](https://ianramosc.github.io/elm-sheaf/guide/cli/).
 The [repository](https://github.com/IanRamosC/elm-sheaf) has the source.
 
-## Licence
+## License
 
 BSD-3-Clause. Sites you generate belong entirely to you.

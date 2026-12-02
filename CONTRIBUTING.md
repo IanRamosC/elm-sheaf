@@ -172,7 +172,7 @@ Write code a reviewer can read without the author in the room:
   `cli/test/docs.test.ts` fails until it has one.
 
 Pull requests should be small enough to review in one sitting, with tests for
-what they change. A change in behaviour updates the user guide in the same
+what they change. A change in behavior updates the user guide in the same
 pull request.
 
 ## Commits

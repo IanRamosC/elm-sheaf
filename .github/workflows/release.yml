@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 # Two pushes of the same tag never publish at once, and a release under way is
-# never cancelled halfway.
+# never canceled halfway.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -45,7 +45,7 @@ jobs:
   # Built on macOS, which has codesign: the macOS binaries need a signature
   # that verifies, or macOS refuses to run them.
   #
-  # A skipped need would skip this job too, so its condition is spelt out:
+  # A skipped need would skip this job too, so its condition is spelled out:
   # tag-check must pass on a tag, and is skipped on a rehearsal.
   binaries:
     needs: [ci, tag-check]

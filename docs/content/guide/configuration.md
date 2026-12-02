@@ -67,7 +67,7 @@ written with a time and an offset doesn't depend on it. See
 blocks are highlighted with: [Shiki's](https://shiki.style/themes), or
 [your own](#your-own-grammars-and-themes). Either can be left out, and the
 defaults are `github-light-default` and `github-dark-default`, chosen because
-their colours pass WCAG AA contrast. A name Sheaf doesn't have is
+their colors pass WCAG AA contrast. A name Sheaf doesn't have is
 `BAD CONFIG`, with the closest theme as a suggestion. Sheaf leaves out Shiki's
 `aurora-x` theme, because it is GPL-3.0.
 
@@ -103,7 +103,7 @@ from files in your site:
 Each key is a name: a code block marked `nginx` uses the grammar named
 `nginx`, and `highlight.theme` uses a theme's name. Each value is the path of a
 JSON file, relative to the site's folder: a TextMate grammar, with `scopeName`
-and `patterns`, or a VS Code colour theme, with `tokenColors` or `colors`.
+and `patterns`, or a VS Code color theme, with `tokenColors` or `colors`.
 These are the formats VS Code extensions ship and Shiki loads.
 
 A name can be anything, including one of Shiki's names, and your file is used
