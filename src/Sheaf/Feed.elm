@@ -58,6 +58,13 @@ and is titled after the site and the group's name, as in `My Blog · Elm`. Its
 items are written as those of
 [`fromCollection`](#fromCollection) are.
 
+A group's feed links to the group's page on the
+[`Route.groupedBy`](Sheaf-Route#groupedBy) route over the same collection in
+the feed's folder: the feeds of `Elm` above link to `/tags/elm/` if the site
+has a `/tags/:group/` route over `posts`. The RSS file's folder is tried
+first, then the Atom file's. With no such route, the feed links to the home
+page.
+
 -}
 groupedBy : { rss : String, atom : String, limit : Maybe Int } -> { by : meta -> List String } -> Collection meta -> (meta -> { title : String, summary : Maybe String }) -> Feed
 groupedBy files { by } collection describe =

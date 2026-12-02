@@ -1,5 +1,5 @@
 {
-  "protocolVersion": 9,
+  "protocolVersion": 10,
   "site": {
     "title": "Example",
     "description": "A site.",
@@ -25,6 +25,7 @@
       "rss": "feed.xml",
       "atom": "atom.xml",
       "title": "Example",
+      "page": null,
       "items": [
         {
           "documentId": "posts/hello-world",

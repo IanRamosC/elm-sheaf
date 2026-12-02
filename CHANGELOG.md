@@ -18,6 +18,9 @@ numbers are those of the npm package `elm-sheaf`.
 
 - The starter's links to the older and newer post carry `rel="prev"` and
   `rel="next"`.
+- A group's feeds link to the group's page instead of the home page: the
+  page of the `Route.groupedBy` route over the same collection in the feed's
+  folder.
 
 ## [1.0.0] - 2026-12-01
 

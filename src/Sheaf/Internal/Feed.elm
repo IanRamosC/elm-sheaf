@@ -7,6 +7,7 @@ module Sheaf.Internal.Feed exposing (Context, Prepared, prepare, render, outputs
 -}
 
 import Dict exposing (Dict)
+import Set exposing (Set)
 import Sheaf.Internal.AbsoluteUrl as AbsoluteUrl
 import Sheaf.Internal.Frontmatter exposing (Problem)
 import Sheaf.Internal.Grouping as Grouping exposing (Grouped)
@@ -62,7 +63,8 @@ prepare slugs bodies ((Feed { grouping }) as feed) =
 {-| A feed with its newest items, newest first, as many as its limit keeps,
 or one such feed for each group. `resolve` gives the URLs its items' bodies
 left to the renderer, as it does for pages: a component's links to documents
-and groups, and site paths.
+and groups, and site paths. `groupPages` are the pages of each group, by
+collection and pattern, which a feed for each group links to.
 
 A feed with a problem is not written. Its bad files and limit, a collection
 with no item route and the frontmatter problems of its documents, even those
@@ -71,12 +73,12 @@ complete, such as one without a date, is reported on its own, and so is a
 value its groups cannot be made from.
 
 -}
-render : Context a -> (Url -> Maybe String) -> List Body -> Prepared -> Result (List Diagnostic) (List Protocol.Feed)
-render context resolve bodies { feed, grouped } =
+render : Context a -> (Url -> Maybe String) -> Dict ( String, String ) (Set String) -> List Body -> Prepared -> Result (List Diagnostic) (List Protocol.Feed)
+render context resolve groupPages bodies { feed, grouped } =
     case problems feed of
         [] ->
             itemsOf context resolve bodies feed
-                |> Result.andThen (feedsOf context.title feed grouped)
+                |> Result.andThen (feedsOf context.title groupPages feed grouped)
 
         badFeed ->
             Err badFeed
@@ -112,20 +114,21 @@ itemsOf context resolve bodies (Feed feed) =
 A document whose frontmatter does not decode has no item, so a group is
 complete when the feed's items are.
 -}
-feedsOf : String -> Feed -> Maybe Grouped -> List Protocol.FeedItem -> Result (List Diagnostic) (List Protocol.Feed)
-feedsOf siteTitle (Feed feed) grouped items =
+feedsOf : String -> Dict ( String, String ) (Set String) -> Feed -> Maybe Grouped -> List Protocol.FeedItem -> Result (List Diagnostic) (List Protocol.Feed)
+feedsOf siteTitle groupPages (Feed feed) grouped items =
     let
-        written : String -> String -> String -> List Protocol.FeedItem -> Protocol.Feed
-        written rss atom title feedItems =
+        written : String -> String -> String -> Maybe String -> List Protocol.FeedItem -> Protocol.Feed
+        written rss atom title page feedItems =
             { rss = Path.dropLeadingSlash rss
             , atom = Path.dropLeadingSlash atom
             , title = title
+            , page = page
             , items = Maybe.withDefault feedItems (Maybe.map (\limit -> List.take limit feedItems) feed.limit)
             }
     in
     case grouped of
         Nothing ->
-            Ok [ written feed.rss feed.atom siteTitle items ]
+            Ok [ written feed.rss feed.atom siteTitle Nothing items ]
 
         Just found ->
             if List.isEmpty found.problems then
@@ -133,6 +136,10 @@ feedsOf siteTitle (Feed feed) grouped items =
                     byDocument : Dict String Protocol.FeedItem
                     byDocument =
                         Dict.fromList (List.map (\item -> ( item.documentId, item )) items)
+
+                    route : Maybe ( String, Set String )
+                    route =
+                        groupRoute groupPages feed
                 in
                 found.groups
                     |> List.map
@@ -141,6 +148,7 @@ feedsOf siteTitle (Feed feed) grouped items =
                                 (Pattern.fill Pattern.Group group.slug feed.rss)
                                 (Pattern.fill Pattern.Group group.slug feed.atom)
                                 (siteTitle ++ " · " ++ group.name)
+                                (Maybe.andThen (groupPage group.slug) route)
                                 (List.filterMap (\listed -> Dict.get listed.document.id byDocument) group.items)
                         )
                     |> Ok
@@ -148,6 +156,39 @@ feedsOf siteTitle (Feed feed) grouped items =
             else
                 -- Reported once for every route and feed that finds them.
                 Err []
+
+
+{-| The pattern of the `groupedBy` route whose pages a feed for each group
+links to, and the groups it has pages for: the route over the feed's
+collection in the RSS file's folder, or else in the Atom file's, as the blog
+preset and the guide lay them out.
+-}
+groupRoute : Dict ( String, String ) (Set String) -> { a | collection : String, rss : String, atom : String } -> Maybe ( String, Set String )
+groupRoute groupPages feed =
+    [ feed.rss, feed.atom ]
+        |> List.filterMap
+            (\file ->
+                let
+                    pattern : String
+                    pattern =
+                        Path.folderOf file
+                in
+                Maybe.map (Tuple.pair pattern) (Dict.get ( feed.collection, pattern ) groupPages)
+            )
+        |> List.head
+
+
+{-| A group's page on its feed's route, if the route has one for it. The
+route found settles it: a route without the group in the RSS file's folder
+does not fall back to the Atom file's.
+-}
+groupPage : String -> ( String, Set String ) -> Maybe String
+groupPage slug ( pattern, slugs ) =
+    if Set.member slug slugs then
+        Just (Path.dropLeadingSlash (Pattern.fill Pattern.Group slug pattern))
+
+    else
+        Nothing
 
 
 {-| The files a feed writes, if their paths are good: a bad one is reported

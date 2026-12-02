@@ -98,7 +98,7 @@ describe("encodeRequest", () => {
     expect(request.build.origin).toBe("https://example.com");
   });
 
-  test("speaks protocol version 9, without the site URL or the build mode, and sends every document's aliases", () => {
+  test("speaks protocol version 10, without the site URL or the build mode, and sends every document's aliases", () => {
     const expected = fixture("minimal-request") as Request;
     const request = encodeRequest(
       buildOf(expected),
@@ -109,7 +109,7 @@ describe("encodeRequest", () => {
       { files: expected.files, uncheckedPaths: expected.uncheckedPaths },
     );
 
-    expect(request.protocolVersion).toBe(9);
+    expect(request.protocolVersion).toBe(10);
     expect(request.build).not.toHaveProperty("siteUrl");
     expect(request.build).not.toHaveProperty("mode");
     expect(request.documents.map((document) => document.aliases)).toEqual([
@@ -266,6 +266,28 @@ describe("decodeResponse", () => {
     expect(result).toEqual({
       ok: false,
       error: "feeds[0].title must be a string",
+    });
+  });
+
+  test("rejects a feed without a page", () => {
+    const base = fixture("response-with-diagnostic") as Response;
+    const { page: _page, ...pageless } = base.feeds[0] as Feed;
+    const result = decodeResponse({ ...base, feeds: [pageless] });
+    expect(result).toEqual({
+      ok: false,
+      error: "feeds[0].page must be a string",
+    });
+  });
+
+  test("rejects a feed whose page is not a path", () => {
+    const base = fixture("response-with-diagnostic") as Response;
+    const result = decodeResponse({
+      ...base,
+      feeds: [{ ...(base.feeds[0] as Feed), page: 3 }],
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: "feeds[0].page must be a string",
     });
   });
 

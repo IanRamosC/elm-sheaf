@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Feed, FeedItem, SiteMetadata } from "../../src/elm/protocol";
-import { atomFeed, rssFeed } from "../../src/emit/feeds";
+import { atomFeed, feedUrls, rssFeed } from "../../src/emit/feeds";
 
 const metadata: SiteMetadata = {
   title: "Site & Co",
@@ -27,8 +27,34 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
 }
 
 function feed(items: FeedItem[]): Feed {
-  return { rss: "feed.xml", atom: "atom.xml", title: "Site & Co · Elm", items };
+  return {
+    rss: "feed.xml",
+    atom: "atom.xml",
+    title: "Site & Co · Elm",
+    page: null,
+    items,
+  };
 }
+
+describe("feedUrls", () => {
+  const site = "https://example.com/blog/";
+
+  test("links a group's feed to the group's page", () => {
+    expect(
+      feedUrls({ ...feed([]), page: "tags/elm/" }, site, "tags/elm/feed.xml"),
+    ).toEqual({
+      site: "https://example.com/blog/tags/elm/",
+      feed: "https://example.com/blog/tags/elm/feed.xml",
+    });
+  });
+
+  test("links a feed without a page to the home page", () => {
+    expect(feedUrls(feed([]), site, "feed.xml")).toEqual({
+      site: "https://example.com/blog/",
+      feed: "https://example.com/blog/feed.xml",
+    });
+  });
+});
 
 describe("rssFeed", () => {
   const xml = rssFeed(feed([item()]), urls, metadata);

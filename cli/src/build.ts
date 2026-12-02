@@ -28,7 +28,7 @@ import {
 } from "./elm/protocol";
 import { runElm } from "./elm/run";
 import { staticClashes } from "./emit/clashes";
-import { atomFeed, rssFeed } from "./emit/feeds";
+import { atomFeed, feedUrls, rssFeed } from "./emit/feeds";
 import { fingerprintedCopies, standIns } from "./emit/fingerprint";
 import { providesRobots, robotsTxt } from "./emit/robots";
 import { sitemapXml } from "./emit/sitemap";
@@ -266,20 +266,16 @@ function outputFiles(response: Response, config: Config): OutputFile[] {
     ...(aliasOf !== undefined && { aliasOf }),
   }));
   for (const feed of response.feeds) {
-    const render = (path: string) => ({
-      site,
-      feed: new URL(path, site).href,
-    });
     files.push(
       {
         kind: "text",
         path: feed.rss,
-        content: rssFeed(feed, render(feed.rss), response.site),
+        content: rssFeed(feed, feedUrls(feed, site, feed.rss), response.site),
       },
       {
         kind: "text",
         path: feed.atom,
-        content: atomFeed(feed, render(feed.atom), response.site),
+        content: atomFeed(feed, feedUrls(feed, site, feed.atom), response.site),
       },
     );
   }

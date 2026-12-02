@@ -248,7 +248,7 @@ requestWith { basePath, slugs, stylesheets, scripts, files, uncheckedPaths } col
                 )
     in
     Encode.object
-        [ ( "protocolVersion", Encode.int 9 )
+        [ ( "protocolVersion", Encode.int 10 )
         , ( "build"
           , Encode.object
                 [ ( "origin", Encode.string "https://example.com" )

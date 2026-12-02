@@ -8,7 +8,7 @@ import type { LocalImage, Node } from "../markdown/tree";
 import { err, ok, type Result } from "../result";
 
 /** Bumped whenever the JSON exchanged with the Elm worker changes shape. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 export type BuildInfo = {
   siteUrl: string;
@@ -107,6 +107,8 @@ export type Feed = {
   atom: string;
   /** The title of the channel; the site's title for a feed of a collection. */
   title: string;
+  /** The group's page the feed links to; null links it to the home page. */
+  page: string | null;
   items: FeedItem[];
 };
 
@@ -389,15 +391,18 @@ function decodeFeed(value: unknown, path: string): Decoded<Feed> {
   const rss = decodeText(raw.value.rss, `${path}.rss`);
   const atom = decodeText(raw.value.atom, `${path}.atom`);
   const title = decodeText(raw.value.title, `${path}.title`);
+  const page = decodeNullable(raw.value.page, `${path}.page`, decodeText);
   const items = decodeList(raw.value.items, `${path}.items`, decodeFeedItem);
   if (!rss.ok) return rss;
   if (!atom.ok) return atom;
   if (!title.ok) return title;
+  if (!page.ok) return page;
   return items.ok
     ? ok({
         rss: rss.value,
         atom: atom.value,
         title: title.value,
+        page: page.value,
         items: items.value,
       })
     : items;
