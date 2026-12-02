@@ -53,7 +53,7 @@ function withHash(path: string, hash: string): string {
  */
 export async function fingerprintedCopies(
   staticFiles: OutputFile[],
-  options: { basePath: string; leftOut: string[] },
+  options: { basePath: string; leftOut: string[]; generated: string[] },
 ): Promise<
   Fingerprints & {
     copies: OutputFile[];
@@ -67,6 +67,7 @@ export async function fingerprintedCopies(
   }
   const targetOptions = {
     ...options,
+    generated: new Set(options.generated),
     files: new ContentFiles([...sources.keys()]),
   };
   const copies: OutputFile[] = [];
@@ -108,13 +109,19 @@ export async function fingerprintedCopies(
     source: string,
   ): Promise<{ copy: OutputFile; hash: string }> => {
     const bytes = await readFile(source);
-    // `ignoreBOM` keeps a byte order mark in the text, so a rewritten copy
-    // starts as the original does.
-    const css = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+    const utf8 = decodedUtf8(bytes);
+    // A stylesheet in another encoding is read one character per byte, so
+    // every byte but the targets' is written back as it was.
+    const css = utf8 ?? Buffer.from(bytes).toString("latin1");
+    const asWritten = utf8 === undefined ? fromUtf8 : (text: string) => text;
     const replacements: { start: number; end: number; text: string }[] = [];
     for (const reference of references(css)) {
       if (!isLocal(reference.target)) continue;
-      const target = resolveTarget(path, reference.target, targetOptions);
+      const target = resolveTarget(
+        path,
+        utf8 === undefined ? toUtf8(reference.target) : reference.target,
+        targetOptions,
+      );
       if ("unchanged" in target) continue;
       if ("problem" in target) {
         problems.push({
@@ -139,7 +146,7 @@ export async function fingerprintedCopies(
       replacements.push({
         start: reference.start,
         end: reference.end,
-        text: `${target.before}.${hash}${target.after}`,
+        text: asWritten(`${target.before}.${hash}${target.after}`),
       });
     }
     // Nothing to rewrite: copied as it is, so its bytes, in whatever
@@ -156,6 +163,14 @@ export async function fingerprintedCopies(
     for (const { start, end, text: replacement } of replacements.reverse()) {
       text = text.slice(0, start) + replacement + text.slice(end);
     }
+    if (utf8 === undefined) {
+      const content = Buffer.from(text, "latin1");
+      const hash = contentHash(content);
+      return {
+        copy: { kind: "bytes", path: withHash(path, hash), content },
+        hash,
+      };
+    }
     const hash = contentHash(new TextEncoder().encode(text));
     return {
       copy: { kind: "text", path: withHash(path, hash), content: text },
@@ -171,6 +186,31 @@ export async function fingerprintedCopies(
     fingerprints[kind].push({ path, hashed: withHash(path, hash) });
   }
   return { ...fingerprints, copies, referenced, problems };
+}
+
+/**
+ * The text of a UTF-8 stylesheet, the encoding CSS assumes, or `undefined`
+ * for one in another encoding. `ignoreBOM` keeps a byte order mark in the
+ * text, so a rewritten copy starts as the original does.
+ */
+function decodedUtf8(bytes: Uint8Array): string | undefined {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      bytes,
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/** A target read one character per byte, as the UTF-8 its path is in. */
+function toUtf8(target: string): string {
+  return new TextDecoder().decode(Buffer.from(target, "latin1"));
+}
+
+/** The reverse of {@link toUtf8}, to write a target back among those bytes. */
+function fromUtf8(target: string): string {
+  return Buffer.from(target, "utf8").toString("latin1");
 }
 
 function importCycle(path: string, span: Span, cycle: string[]): Diagnostic {

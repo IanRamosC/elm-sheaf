@@ -156,10 +156,14 @@ export async function build(
   const staticFiles = await listStaticFiles(siteRoot);
   diagnostics.push(...staticFiles.problems);
   const { leftOut } = staticFiles.value;
+  const images = imageOutputs(imaged.value.published);
   const { copies, referenced, problems, ...fingerprints } =
     await fingerprintedCopies(staticFiles.value.files, {
       basePath: config.value.basePath,
       leftOut,
+      // Pages are rendered later, so a stylesheet can only be checked
+      // against the other files the build writes.
+      generated: [...images, robotsFile(config.value)].map(({ path }) => path),
     });
   diagnostics.push(...problems);
   const staticOutputs = [...staticFiles.value.files, ...copies];
@@ -177,7 +181,6 @@ export async function build(
   if (!compiled.ok) return err([...diagnostics, ...compiled.error]);
   timings?.step(compiled.value.cached ? "Compile Elm (cached)" : "Compile Elm");
 
-  const images = imageOutputs(imaged.value.published);
   const request = encodeRequest(
     {
       siteUrl: config.value.siteUrl.href,

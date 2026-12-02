@@ -9,6 +9,11 @@ export type TargetOptions = {
   basePath: string;
   /** Paths of `static/` left out for a problem already reported, files or folders. */
   leftOut: string[];
+  /**
+   * Paths the build writes besides `static/`, such as the images of
+   * `content/`. They are named by the build, so they are left as written.
+   */
+  generated: Set<string>;
 };
 
 /** Where a local `url()` or `@import` target of a stylesheet leads. */
@@ -20,8 +25,9 @@ export type Target =
   | { found: string; before: string; after: string }
   | { problem: string; hint?: string }
   /**
-   * Left as written: it is in a path of `static/` already reported, or it is
-   * only a `?query`, which names the stylesheet itself.
+   * Left as written: it is in a path of `static/` already reported, it is a
+   * file the build writes, or it is only a `?query`, which names the
+   * stylesheet itself.
    */
   | { unchanged: true };
 
@@ -35,7 +41,7 @@ export type Target =
 export function resolveTarget(
   stylesheet: string,
   target: string,
-  { files, basePath, leftOut }: TargetOptions,
+  { files, basePath, leftOut, generated }: TargetOptions,
 ): Target {
   const written = target.replace(/[?#].*$/s, "");
   const suffix = target.slice(written.length);
@@ -57,8 +63,22 @@ export function resolveTarget(
     };
   }
 
+  // Before 1.1 a stylesheet was copied as it is, so under a base path such
+  // as `/blog/` the only working root-relative target was one that already
+  // included it. Its segments are compared decoded, as the server would.
+  const withoutBasePath = (): Target | undefined => {
+    if (!rootRelative || basePath === "/") return undefined;
+    const segments = written.split("/");
+    const prefix = `${segments.slice(0, basePath.split("/").length - 1).join("/")}/`;
+    if (decode(prefix) !== basePath) return undefined;
+    const below = written.slice(prefix.length);
+    return lookUp(posix.normalize(decode(below) ?? below), below);
+  };
+
   const lookUp = (inDist: string, below: string): Target | undefined => {
-    if (isLeftOut(inDist, leftOut)) return { unchanged: true };
+    if (isLeftOut(inDist, leftOut) || generated.has(inDist)) {
+      return { unchanged: true };
+    }
     const lookup = files.find(inDist);
     if (lookup === undefined || !("found" in lookup)) return undefined;
     // The hash goes into the target as written, so its encoding, and whether
@@ -74,15 +94,7 @@ export function resolveTarget(
   const inDist = inStatic.slice("static/".length);
   const found =
     lookUp(inDist, rootRelative ? written.slice(1) : written) ??
-    // Before 1.1 a stylesheet was copied as it is, so under a base path
-    // such as `/blog/` the only working root-relative target was one that
-    // already included it.
-    (rootRelative && basePath !== "/" && path.startsWith(basePath)
-      ? lookUp(
-          posix.normalize(path.slice(basePath.length)),
-          written.slice(basePath.length),
-        )
-      : undefined);
+    withoutBasePath();
   if (found !== undefined) return found;
 
   const lookup = files.find(inDist);

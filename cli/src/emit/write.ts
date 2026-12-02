@@ -8,6 +8,8 @@ import { dirname, join, posix } from "node:path";
  */
 export type OutputFile =
   | { kind: "text"; path: string; content: string; aliasOf?: string }
+  /** Written as these bytes, for a file whose encoding is not UTF-8. */
+  | { kind: "bytes"; path: string; content: Uint8Array }
   | { kind: "copy"; path: string; source: string };
 
 /**
@@ -54,9 +56,9 @@ export async function writeSite(
   // No two outputs share a path, so they can be written in any order.
   await forEachConcurrently(all, (file) => {
     const target = join(folder, file.path);
-    return file.kind === "text"
-      ? writeFile(target, file.content)
-      : copyFile(file.source, target);
+    return file.kind === "copy"
+      ? copyFile(file.source, target)
+      : writeFile(target, file.content);
   });
 }
 

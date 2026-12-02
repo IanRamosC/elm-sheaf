@@ -13,7 +13,7 @@ import type { OutputFile } from "../../src/emit/write";
 const bytes = new TextEncoder().encode("body { margin: 0 }");
 const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 8);
 
-const atRoot = { basePath: "/", leftOut: [] };
+const atRoot = { basePath: "/", leftOut: [], generated: [] };
 
 function hashOf(contents: string | Uint8Array): string {
   return createHash("sha256").update(contents).digest("hex").slice(0, 8);
@@ -40,9 +40,10 @@ async function staticFiles(
 async function textOf(copies: OutputFile[], path: string): Promise<string> {
   const copy = copies.find((file) => file.path === path);
   if (copy === undefined) throw new Error(`No copy at ${path}`);
+  if (copy.kind === "copy") return await Bun.file(copy.source).text();
   return copy.kind === "text"
     ? copy.content
-    : await Bun.file(copy.source).text();
+    : new TextDecoder().decode(copy.content);
 }
 
 /** The hashed copy of the stylesheet at `path`. */
@@ -181,6 +182,7 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     const atBlog = await fingerprintedCopies(files, {
       basePath: "/blog/",
       leftOut: [],
+      generated: [],
     });
 
     expect(await hashedText(atSlash, "style.css")).toBe(
@@ -200,12 +202,66 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     const result = await fingerprintedCopies(files, {
       basePath: "/blog/",
       leftOut: [],
+      generated: [],
     });
 
     expect(result.problems).toEqual([]);
     expect(await hashedText(result, "style.css")).toBe(
       `a { background: url(/blog/img/a.${hashOf("png")}.png) }`,
     );
+  });
+
+  test("finds a root-relative target whose base path is percent-encoded", async () => {
+    const files = await staticFiles({
+      "style.css": "a { background: url(/bl%6Fg/img/a.png) }",
+      "img/a.png": "png",
+    });
+
+    const result = await fingerprintedCopies(files, {
+      basePath: "/blog/",
+      leftOut: [],
+      generated: [],
+    });
+
+    expect(result.problems).toEqual([]);
+    expect(await hashedText(result, "style.css")).toBe(
+      `a { background: url(/blog/img/a.${hashOf("png")}.png) }`,
+    );
+  });
+
+  test("leaves alone a target the build writes besides static/", async () => {
+    const css =
+      "a { background: url(/_sheaf/images/a.1234.webp) } b { background: url(/blog/robots.txt) }";
+    const files = await staticFiles({ "style.css": css });
+
+    const result = await fingerprintedCopies(files, {
+      basePath: "/blog/",
+      leftOut: [],
+      generated: ["_sheaf/images/a.1234.webp", "robots.txt"],
+    });
+
+    expect(result.problems).toEqual([]);
+    expect(await hashedText(result, "style.css")).toBe(css);
+  });
+
+  test("keeps every other byte of a stylesheet that is not UTF-8", async () => {
+    const latin1 = (text: string) => Buffer.from(text, "latin1");
+    const css = latin1('a { content: "\u00e9"; background: url(a.png) }');
+    const files = await staticFiles({ "style.css": css, "a.png": "png" });
+
+    const result = await fingerprintedCopies(files, atRoot);
+
+    const expected = latin1(
+      `a { content: "\u00e9"; background: url(a.${hashOf("png")}.png) }`,
+    );
+    const copy = result.copies.find(
+      ({ path }) => path === `style.${hashOf(expected)}.css`,
+    );
+    expect(copy).toEqual({
+      kind: "bytes",
+      path: `style.${hashOf(expected)}.css`,
+      content: expected,
+    });
   });
 
   test("decodes and normalizes a target, and keeps it encoded as written", async () => {
@@ -362,6 +418,7 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     const result = await fingerprintedCopies(files, {
       basePath: "/",
       leftOut: ["broken.png", "fonts"],
+      generated: [],
     });
 
     expect(result.problems).toEqual([]);
