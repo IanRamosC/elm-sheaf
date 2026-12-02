@@ -491,6 +491,23 @@ describe("build", () => {
     );
 
     test(
+      "leaves alone a file one refers to that the build writes besides static/",
+      async () => {
+        const root = copyFixture("blog");
+        const style = join(root, "static/style.css");
+        writeFileSync(
+          style,
+          `${readFileSync(style, "utf8")}\nbody { background: url(/robots.txt) }\n`,
+        );
+
+        const result = await build(root, options(root));
+
+        expect(titlesOf(result)).toEqual([]);
+      },
+      SLOW,
+    );
+
+    test(
       "reports a static file with the name of the hashed copy of a file one refers to",
       async () => {
         const root = copyFixture("blog");
