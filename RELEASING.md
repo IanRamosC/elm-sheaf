@@ -218,11 +218,15 @@ and checks the documentation itself, so it is run by hand. A tag without the
    ```
 
    The first version has to be `1.0.0`, which `elm.json` already says.
-3. If the major version changed, the CLI needs a release too: raise
-   `SUPPORTED_MAJOR` and `ELM_PACKAGE_VERSION`, and say in the changelog that
-   sites must move to the new major. If the protocol changed, raise
-   `OLDEST_ELM_PACKAGE` in `cli/src/elm/package-version.ts` to the version of
-   the Elm package that ships it, and say so in the changelog.
+3. If the protocol changed, raise `OLDEST_ELM_PACKAGE` in
+   `cli/src/elm/package-version.ts` to the version of the Elm package that
+   ships it, and raise `ELM_PACKAGE_VERSION` in `cli/src/init/project-files.ts`
+   to the same version in the same commit: the CLI refuses an older package,
+   so a new site pinned to one would fail its first build. `cli/test/elm/package-version.test.ts`
+   fails if only one of them is raised. Publish the Elm package before
+   tagging the CLI, and say in the changelog that sites must upgrade it. If
+   the major version changed, also raise `SUPPORTED_MAJOR`, and say that sites
+   must move to the new major.
 4. Run `elm-review --fix` to move `README.md`'s package links to the new
    version. Commit `elm.json` and `README.md`, merge into `main`, then tag and
    publish from that commit:
