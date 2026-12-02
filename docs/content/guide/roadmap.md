@@ -15,11 +15,6 @@ To ask for something, or to say that an item below matters to you,
 
 In no particular order.
 
-### Feeds
-
-- **A group feed's link to its group.** The channel link of a tag's feed
-  points at the site's home page rather than the tag's page.
-
 ### Images and stylesheets
 
 - **Responsive images from templates.** Markdown images become a `<picture>`

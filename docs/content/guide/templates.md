@@ -629,7 +629,11 @@ Feed.groupedBy
 path needs `:group` exactly once. A group's feed lists its documents newest
 first, keeps at most `limit` of them, and is titled after the site and the
 group's name, as in `My Blog · Elm`, where `Elm` is the group's most common
-spelling, the same name the group's page template receives.
+spelling, the same name the group's page template receives. It links to the
+group's page on the `Route.groupedBy` route over the same collection in the
+feed's folder (the RSS file's folder first, then the Atom file's), so these
+feeds link to `/tags/elm/` on a `/tags/:group/` route, or to the home page
+when there is no such route.
 
 A group's pages link its feeds with `Head.groupRssFeed` and
 `Head.groupAtomFeed`, given the feed's pattern and the group's name as the

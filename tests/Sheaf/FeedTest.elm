@@ -634,6 +634,97 @@ groupedFeedTests =
                     |> .diagnostics
                     |> List.map .hint
                     |> Expect.equal [ Just "The RSS feeds of the site are `/feed.xml`, `/tags/:group/feed.xml`." ]
+        , groupPageTests
+        ]
+
+
+{-| A route with a page for each tag of a collection's documents.
+-}
+tagRoute : String -> Maybe Int -> Collection.Collection PostMeta -> Route
+tagRoute pattern perPage collection =
+    Route.groupedBy pattern { by = .tags, perPage = perPage } collection (\name _ -> page [ Html.text name ])
+
+
+feedPages : Response -> List ( String, Maybe String )
+feedPages response =
+    List.map (\written -> ( written.rss, written.page )) response.feeds
+
+
+groupPageTests : Test
+groupPageTests =
+    let
+        notes : Collection.Collection PostMeta
+        notes =
+            Collection.named "notes" RenderFixtures.postMeta
+
+        note : String -> Source
+        note slug =
+            let
+                source : Source
+                source =
+                    tagged slug "2026-11-01" [ "elm" ]
+            in
+            { source | collection = "notes" }
+    in
+    describe "a group feed's page"
+        [ test "is the page of the group's route in the feed's folder, and a feed of the whole collection has none" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithFeeds [ postRoute, tagRoute "/tags/:group/" Nothing posts ] [ feed, tagFeed ]
+                    |> feedPages
+                    |> Expect.equal [ ( "feed.xml", Nothing ), ( "tags/elm/feed.xml", Just "tags/elm/" ) ]
+        , test "is the first page of a paginated route" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ], tagged "b" "2026-11-02" [ "elm" ], tagged "c" "2026-11-03" [ "elm" ] ]
+                    |> renderWithFeeds [ postRoute, tagRoute "/tags/:group/" (Just 1) posts ] [ tagFeed ]
+                    |> feedPages
+                    |> Expect.equal [ ( "tags/elm/feed.xml", Just "tags/elm/" ) ]
+        , test "is found by the feed's folder, not by the order of the routes" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithFeeds [ postRoute, tagRoute "/topics/:group/" Nothing posts, tagRoute "/tags/:group/" Nothing posts ] [ tagFeed ]
+                    |> feedPages
+                    |> Expect.equal [ ( "tags/elm/feed.xml", Just "tags/elm/" ) ]
+        , test "is on a route over the same collection" <|
+            \_ ->
+                requestWithSlugs [ ( "elm", "elm", "elm" ) ] [ "posts", "notes" ] [ tagged "a" "2026-11-01" [ "elm" ], note "b" ]
+                    |> renderWithFeeds [ postRoute, tagRoute "/tags/:group/" Nothing notes ] [ tagFeed ]
+                    |> feedPages
+                    |> Expect.equal [ ( "tags/elm/feed.xml", Nothing ) ]
+        , test "is the home page when no route is in the feed's folder, which is not a problem" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithFeeds [ postRoute, tagRoute "/tags/:group/" Nothing posts ]
+                        [ groupedFeedAt { rss = "/feeds/:group/feed.xml", atom = "/feeds/:group/atom.xml" } ]
+                    |> Expect.all
+                        [ feedPages >> Expect.equal [ ( "feeds/elm/feed.xml", Nothing ) ]
+                        , .diagnostics >> Expect.equal []
+                        ]
+        , test "is found in the Atom file's folder when the RSS file's has no route" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithFeeds [ postRoute, tagRoute "/tags/:group/" Nothing posts ]
+                        [ groupedFeedAt { rss = "/feeds/:group/feed.xml", atom = "/tags/:group/atom.xml" } ]
+                    |> feedPages
+                    |> Expect.equal [ ( "feeds/elm/feed.xml", Just "tags/elm/" ) ]
+        , test "is found in the RSS file's folder first" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithFeeds [ postRoute, tagRoute "/topics/:group/" Nothing posts, tagRoute "/tags/:group/" Nothing posts ]
+                        [ groupedFeedAt { rss = "/tags/:group/feed.xml", atom = "/topics/:group/atom.xml" } ]
+                    |> feedPages
+                    |> Expect.equal [ ( "tags/elm/feed.xml", Just "tags/elm/" ) ]
+        , test "is the home page when the route in the RSS file's folder has no page for the group, even if the Atom file's has" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithFeeds
+                        [ postRoute
+                        , Route.groupedBy "/tags/:group/" { by = always [ "css" ], perPage = Nothing } posts (\name _ -> page [ Html.text name ])
+                        , tagRoute "/topics/:group/" Nothing posts
+                        ]
+                        [ groupedFeedAt { rss = "/tags/:group/feed.xml", atom = "/topics/:group/atom.xml" } ]
+                    |> feedPages
+                    |> Expect.equal [ ( "tags/elm/feed.xml", Nothing ) ]
         ]
 
 

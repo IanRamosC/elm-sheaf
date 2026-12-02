@@ -1,8 +1,8 @@
-module Sheaf.Internal.Path exposing (join, resolve, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments, percentDecode)
+module Sheaf.Internal.Path exposing (join, resolve, folderOf, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments, percentDecode)
 
 {-| URL paths, shared by the renderer and the parts of a page that hold a path.
 
-@docs join, resolve, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments, percentDecode
+@docs join, resolve, folderOf, isSitePath, hasScheme, dropLeadingSlash, dropTrailingSlash, encodeSegments, percentDecode
 
 -}
 

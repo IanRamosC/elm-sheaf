@@ -1,7 +1,7 @@
 module Sheaf.Internal.Grouping exposing
     ( Grouped, groupRoutes, groupDocuments, whole
     , diagnostics
-    , GroupPages, groupPages, linkTarget
+    , GroupPages, groupPages, groupPagesByCollection, linkTarget
     )
 
 {-| What grouping routes share: the groups of each route's documents, found
@@ -10,7 +10,7 @@ point links at its groups.
 
 @docs Grouped, groupRoutes, groupDocuments, whole
 @docs diagnostics
-@docs GroupPages, groupPages, linkTarget
+@docs GroupPages, groupPages, groupPagesByCollection, linkTarget
 
 -}
 
@@ -140,6 +140,26 @@ groupPages routes grouped =
         |> List.filterMap
             (\( index, route ) ->
                 Maybe.map2 (\pattern { groups } -> ( pattern, Set.fromList (List.map .slug groups) ))
+                    (Site.groupedPattern route)
+                    (Dict.get index grouped)
+            )
+        -- Reversed, because `Dict.fromList` keeps the last.
+        |> List.reverse
+        |> Dict.fromList
+
+
+{-| The slugs of the groups each `groupedBy` pattern has pages for, by the
+route's collection, so that a feed for each group finds its group's page only
+on a route over its own documents. The first route with a collection and
+pattern is kept, as for [`groupPages`](#groupPages).
+-}
+groupPagesByCollection : List ( Int, Route ) -> Dict Int Grouped -> Dict ( String, String ) (Set String)
+groupPagesByCollection routes grouped =
+    routes
+        |> List.filterMap
+            (\( index, route ) ->
+                Maybe.map3 (\collection pattern { groups } -> ( ( collection, pattern ), Set.fromList (List.map .slug groups) ))
+                    (Site.collectionOf route)
                     (Site.groupedPattern route)
                     (Dict.get index grouped)
             )

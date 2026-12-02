@@ -946,6 +946,32 @@ describe("the blog fixture", () => {
   );
 
   test(
+    "links a tag's feeds to the tag's page, and the site's feeds to the home page",
+    async () => {
+      const root = fixturePath("blog");
+      clean(root);
+
+      await build(root, options(root));
+
+      const read = (file: string) =>
+        readFileSync(join(root, "dist", file), "utf8");
+      expect(read("tags/elm/feed.xml")).toContain(
+        "<link>https://example.com/blog/tags/elm/</link>",
+      );
+      expect(read("tags/elm/atom.xml")).toContain(
+        '<link rel="alternate" href="https://example.com/blog/tags/elm/"/>',
+      );
+      expect(read("feed.xml")).toContain(
+        "<link>https://example.com/blog/</link>",
+      );
+      expect(read("atom.xml")).toContain(
+        '<link rel="alternate" href="https://example.com/blog/"/>',
+      );
+    },
+    SLOW,
+  );
+
+  test(
     "checks a template's link to a static file, under any site URL",
     async () => {
       const root = copyFixture("blog");

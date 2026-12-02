@@ -10,7 +10,7 @@ It takes the request as JSON, so that tests drive it exactly as the host does.
 
 import Dict exposing (Dict)
 import Json.Decode as Decode
-import Set
+import Set exposing (Set)
 import Sheaf.Internal.Check as Check exposing (CheckedPage, LinkProblem(..), Location(..), UncheckedPage)
 import Sheaf.Internal.Component as Component exposing (Component)
 import Sheaf.Internal.Feed as Feed
@@ -152,6 +152,11 @@ renderSite (Site site) request =
         groupPages =
             Grouping.groupPages goodRoutes groupings
 
+        -- A group's feed links to its page on a route over the same documents.
+        feedGroupPages : Dict ( String, String ) (Set String)
+        feedGroupPages =
+            Grouping.groupPagesByCollection goodRoutes groupings
+
         -- Grouped once, like the routes.
         preparedFeeds : List Feed.Prepared
         preparedFeeds =
@@ -161,7 +166,7 @@ renderSite (Site site) request =
         -- has the same body, and reports them when it shows it.
         feeds : List (Result (List Diagnostic) (List Protocol.Feed))
         feeds =
-            List.map (Feed.render context (urlTarget context groupPages) bodies) preparedFeeds
+            List.map (Feed.render context (urlTarget context groupPages) feedGroupPages bodies) preparedFeeds
 
         outputs : List Output
         outputs =

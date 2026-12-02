@@ -207,7 +207,7 @@ exports[`the blog fixture writes every route, both feeds and the sitemap under t
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Test blog · Elm</title>
-    <link>https://example.com/blog/</link>
+    <link>https://example.com/blog/tags/elm/</link>
     <description>A blog for tests.</description>
     <language>en</language>
     <lastBuildDate>Sun, 22 Nov 2026 00:00:00 GMT</lastBuildDate>

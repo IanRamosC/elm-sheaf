@@ -4,6 +4,17 @@ import { escapeXml, xmlUrl } from "./xml";
 /** `site` is the origin plus base path; `feed` is this feed's own URL. */
 export type FeedUrls = { site: string; feed: string };
 
+/**
+ * The URLs of the feed file at `path`, under `site`, the origin plus base
+ * path. A group's feed links to the group's page, any other to the home page.
+ */
+export function feedUrls(feed: Feed, site: string, path: string): FeedUrls {
+  return {
+    site: feed.page === null ? site : new URL(feed.page, site).href,
+    feed: new URL(path, site).href,
+  };
+}
+
 const HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
 
 /** Atom requires `updated`, so an empty feed gets a fixed one: the build time would change its bytes on every build. */

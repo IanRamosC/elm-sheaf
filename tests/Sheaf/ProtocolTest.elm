@@ -167,7 +167,7 @@ requestTests =
         , test "rejects another protocol version" <|
             \_ ->
                 ProtocolFixtures.minimalRequest
-                    |> String.replace "\"protocolVersion\": 9" "\"protocolVersion\": 7"
+                    |> String.replace "\"protocolVersion\": 10" "\"protocolVersion\": 7"
                     |> decodeRequest
                     |> Result.mapError (always ())
                     |> Expect.equal (Err ())
@@ -248,6 +248,7 @@ responseTests =
                             [ { rss = "feed.xml"
                               , atom = "atom.xml"
                               , title = "Example"
+                              , page = Nothing
                               , items =
                                     [ { documentId = "posts/hello-world"
                                       , url = "https://example.com/blog/posts/hello-world/"
@@ -287,22 +288,37 @@ responseTests =
                 Decode.decodeString Decode.value ProtocolFixtures.responseWithDiagnostic
                     |> Result.map (Encode.encode 0 >> Expect.equal (Encode.encode 0 (Protocol.encodeResponse response)))
                     |> Result.withDefault (Expect.fail "the fixture is not JSON")
+        , test "sends a group feed's page as its path" <|
+            \_ ->
+                { site = { title = "Example", description = "", author = { name = "Ada", email = Nothing }, language = "en" }
+                , pages = []
+                , feeds = [ { rss = "tags/elm/feed.xml", atom = "tags/elm/atom.xml", title = "Example · Elm", page = Just "tags/elm/", items = [] } ]
+                , sitemap = []
+                , diagnostics = []
+                }
+                    |> Protocol.encodeResponse
+                    |> Decode.decodeValue (Decode.field "feeds" (Decode.list (Decode.field "page" (Decode.nullable Decode.string))))
+                    |> Expect.equal (Ok [ Just "tags/elm/" ])
         ]
 
 
 versionTests : Test
 versionTests =
     describe "the protocol version"
-        [ test "answers a request of another version with the worker's version and nothing else" <|
+        [ test "is 10" <|
+            \_ ->
+                Protocol.protocolVersion
+                    |> Expect.equal 10
+        , test "answers a request of another version with the worker's version and nothing else" <|
             \_ ->
                 ProtocolFixtures.minimalRequest
-                    |> String.replace "\"protocolVersion\": 9" "\"protocolVersion\": 8"
+                    |> String.replace "\"protocolVersion\": 10" "\"protocolVersion\": 8"
                     |> Decode.decodeString Decode.value
                     |> Result.map (render >> Protocol.encodeResponse >> Decode.decodeValue responseSummary)
-                    |> Expect.equal (Ok (Ok ( 9, [] )))
+                    |> Expect.equal (Ok (Ok ( 10, [] )))
         , test "reports a request of this version that cannot be read as a bug in Sheaf" <|
             \_ ->
-                Encode.object [ ( "protocolVersion", Encode.int 9 ), ( "documents", Encode.string "none" ) ]
+                Encode.object [ ( "protocolVersion", Encode.int 10 ), ( "documents", Encode.string "none" ) ]
                     |> render
                     |> .diagnostics
                     |> List.map (\diagnostic -> ( diagnostic.title, diagnostic.hint ))

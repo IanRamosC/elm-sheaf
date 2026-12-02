@@ -168,7 +168,7 @@ type alias FieldPosition =
 -}
 protocolVersion : Int
 protocolVersion =
-    9
+    10
 
 
 {-| The version the host's request says it speaks, which is read before the
@@ -804,13 +804,15 @@ type alias Page =
     }
 
 
-{-| An RSS and an Atom file for the same items, under the channel's `title`.
-The paths are relative to `dist/`, without the base path.
+{-| An RSS and an Atom file for the same items, under the channel's `title`,
+linking to `page`, or to the home page if it has none. The paths are relative
+to `dist/`, without the base path.
 -}
 type alias Feed =
     { rss : String
     , atom : String
     , title : String
+    , page : Maybe String
     , items : List FeedItem
     }
 
@@ -892,6 +894,7 @@ encodeFeed feed =
         [ ( "rss", Encode.string feed.rss )
         , ( "atom", Encode.string feed.atom )
         , ( "title", Encode.string feed.title )
+        , ( "page", encodeNullable Encode.string feed.page )
         , ( "items", Encode.list encodeFeedItem feed.items )
         ]
 
