@@ -10,6 +10,14 @@ numbers are those of the npm package `elm-sheaf`.
 
 - `Sheaf.linkWith` and `Sheaf.groupLinkWith`: checked links that carry
   attributes such as `aria-current` or `rel`.
+- `Head.groupRssFeed` and `Head.groupAtomFeed`: a group's pages link the
+  group's feeds, given the `Feed.groupedBy` pattern and the group's name, so
+  a site built without the blog preset can link them too.
+
+### Changed
+
+- The starter's links to the older and newer post carry `rel="prev"` and
+  `rel="next"`.
 
 ## [1.0.0] - 2026-12-01
 

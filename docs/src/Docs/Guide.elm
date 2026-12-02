@@ -15,7 +15,7 @@ import Sheaf
 import Sheaf.Document exposing (Document, Heading, Neighbour)
 import Sheaf.Frontmatter as Frontmatter
 import Sheaf.Html exposing (Attribute, Html, a, article, div, h1, h2, header, li, nav, node, ol, p, span, text, ul)
-import Sheaf.Html.Attributes exposing (attribute, class, href, id, rel, siteHref)
+import Sheaf.Html.Attributes exposing (attribute, class, href, id, rel)
 import Sheaf.Route exposing (Page)
 
 
@@ -139,14 +139,6 @@ page guide document =
         }
 
 
-{-| The address of a guide page, as `Site.elm` routes it. A plain path, rather
-than `Sheaf.link`, lets the links carry `aria-current` and `rel`.
--}
-pathOf : Neighbour meta -> String
-pathOf other =
-    "/guide/" ++ other.slug ++ "/"
-
-
 
 -- SIDEBAR
 
@@ -176,7 +168,7 @@ sidebarEntry currentSlug other =
             else
                 []
     in
-    li [] [ a (siteHref (pathOf other) :: current) [ text other.meta.title ] ]
+    li [] [ Sheaf.linkWith current other.ref [ text other.meta.title ] ]
 
 
 
@@ -272,7 +264,8 @@ neighbourLink relation label neighbour =
     case neighbour of
         Just other ->
             li [ class relation ]
-                [ a [ siteHref (pathOf other), rel relation ]
+                [ Sheaf.linkWith [ rel relation ]
+                    other.ref
                     [ span [ class "neighbour-label" ] [ text label ]
                     , text " "
                     , span [ class "neighbour-title" ] [ text other.meta.title ]

@@ -17,9 +17,6 @@ In no particular order.
 
 ### Feeds
 
-- **Linking a group's feeds without the blog preset.** A site built with
-  `Sheaf.site` can write a feed for each tag with `Feed.groupedBy`, but can't
-  link it from the tag's pages yet ([The blog preset](templates.md#the-blog-preset)).
 - **A group feed's link to its group.** The channel link of a tag's feed
   points at the site's home page rather than the tag's page.
 

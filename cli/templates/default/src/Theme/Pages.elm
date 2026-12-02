@@ -19,7 +19,7 @@ import Sheaf.Date as Date exposing (Date)
 import Sheaf.Document as Document exposing (Document, Heading, Neighbour)
 import Sheaf.Head as Head
 import Sheaf.Html exposing (Html, a, article, div, h1, h2, header, li, nav, ol, p, span, text, time, ul)
-import Sheaf.Html.Attributes exposing (attribute, class, datetime, href, siteHref)
+import Sheaf.Html.Attributes exposing (attribute, class, datetime, href, rel, siteHref)
 import Sheaf.Image as Image
 import Sheaf.Route exposing (Group, Listing, Page, Pagination)
 import Theme.Layout as Layout
@@ -275,20 +275,23 @@ neighbours document =
         ( newer, older ) ->
             nav [ attribute "aria-label" "More posts" ]
                 [ ul [ class "neighbours" ]
-                    [ neighbourLink "newer" "Newer" newer
-                    , neighbourLink "older" "Older" older
+                    [ neighbourLink { kind = "newer", relation = "next", label = "Newer" } newer
+                    , neighbourLink { kind = "older", relation = "prev", label = "Older" } older
                     ]
                 ]
 
 
-neighbourLink : String -> String -> Maybe (Neighbour (Post meta)) -> Html
-neighbourLink kind label neighbour =
+{-| A link to a neighbor. Its `rel` follows the order of the collection, in
+which the newer post is the `next` one.
+-}
+neighbourLink : { kind : String, relation : String, label : String } -> Maybe (Neighbour (Post meta)) -> Html
+neighbourLink { kind, relation, label } neighbour =
     case neighbour of
         Just other ->
             li [ class kind ]
                 [ span [ class "neighbour-label" ] [ text label ]
                 , text " "
-                , Sheaf.link other.ref [ text other.meta.title ]
+                , Sheaf.linkWith [ rel relation ] other.ref [ text other.meta.title ]
                 ]
 
         Nothing ->

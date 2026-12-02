@@ -1,8 +1,8 @@
-module Sheaf.Internal.Feed exposing (Context, Prepared, prepare, render, outputs, patterns)
+module Sheaf.Internal.Feed exposing (Context, Prepared, prepare, render, outputs, patterns, groupedPatterns)
 
 {-| The items of a feed, which the host writes as RSS and Atom.
 
-@docs Context, Prepared, prepare, render, outputs, patterns
+@docs Context, Prepared, prepare, render, outputs, patterns, groupedPatterns
 
 -}
 
@@ -181,6 +181,19 @@ those of a feed for each group.
 patterns : Feed -> List Output
 patterns (Feed feed) =
     List.map (\( format, path ) -> FeedFile format path) (goodFiles feed)
+
+
+{-| The [`patterns`](#patterns) of a feed for each group, which a page links
+to by a group's value. A feed of a whole collection has none.
+-}
+groupedPatterns : Feed -> List Output
+groupedPatterns ((Feed declared) as feed) =
+    case declared.grouping of
+        Just _ ->
+            patterns feed
+
+        Nothing ->
+            []
 
 
 goodFiles : { a | rss : String, atom : String, grouping : Maybe grouping } -> List ( String, String )

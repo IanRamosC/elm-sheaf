@@ -260,6 +260,16 @@ problemTests =
                         , { function = "Head.atomFeed", path = "//cdn.example.com/atom.xml" }
                         , { function = "Head.openGraph", path = "data:image/png;base64,AAAA" }
                         ]
+        , test "reports a group feed's pattern without a leading slash, by the function given it" <|
+            \_ ->
+                [ Head.groupRssFeed { title = "x", pattern = "tags/:group/feed.xml" } "Elm"
+                , Head.groupAtomFeed { title = "x", pattern = "tags/:group/atom.xml" } "Elm"
+                ]
+                    |> List.concatMap Internal.problems
+                    |> Expect.equal
+                        [ { function = "Head.groupRssFeed", path = "tags/:group/feed.xml" }
+                        , { function = "Head.groupAtomFeed", path = "tags/:group/atom.xml" }
+                        ]
         , test "reports an icon path without a leading slash" <|
             \_ ->
                 Internal.problems (Head.icon { path = "favicon.svg", mediaType = "image/svg+xml" })

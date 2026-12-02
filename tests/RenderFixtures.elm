@@ -33,6 +33,7 @@ module RenderFixtures exposing
     , requestWithLinks
     , requestWithScripts
     , requestWithSlugs
+    , requestWithSlugsUnder
     , requestWithStylesheets
     , span
     , textNode
@@ -192,6 +193,14 @@ table of group slugs: each value, its slug and its folded form.
 requestWithSlugs : List ( String, String, String ) -> List String -> List Source -> Value
 requestWithSlugs slugs =
     requestWith { requestDefaults | slugs = slugs }
+
+
+{-| A request for the site at `https://example.com` and `basePath`, with the
+host's table of group slugs.
+-}
+requestWithSlugsUnder : String -> List ( String, String, String ) -> List String -> List Source -> Value
+requestWithSlugsUnder basePath slugs =
+    requestWith { requestDefaults | basePath = basePath, slugs = slugs }
 
 
 {-| A request for the site at `https://example.com/blog/`, with the stylesheets

@@ -210,6 +210,10 @@ headPaths site tag =
         Head.AlternateFeed _ _ ->
             []
 
+        Head.GroupFeed _ _ _ ->
+            -- `Check.check` resolves these to `AlternateFeed` first.
+            []
+
         Head.Meta _ ->
             []
 

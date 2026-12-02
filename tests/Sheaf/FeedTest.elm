@@ -1,8 +1,9 @@
 module Sheaf.FeedTest exposing (suite)
 
+import Dict
 import Expect
 import Json.Encode as Encode exposing (Value)
-import RenderFixtures exposing (PostMeta, Source, bodyAt, containerDirective, draft, footnoteDefinition, footnoteReference, heading, image, imageWith, link, markdownLink, page, paragraph, paths, photo, post, postRoute, posts, renderWithFeeds, request, requestUnder, requestWithSlugs, span, textNode, titles)
+import RenderFixtures exposing (PostMeta, Source, bodyAt, containerDirective, draft, footnoteDefinition, footnoteReference, headAt, heading, image, imageWith, link, markdownLink, page, paragraph, paths, photo, post, postRoute, posts, renderWithFeeds, request, requestUnder, requestWithSlugs, requestWithSlugsUnder, span, textNode, titles)
 import Sheaf
 import Sheaf.Collection as Collection
 import Sheaf.Component as Component exposing (Component)
@@ -10,6 +11,8 @@ import Sheaf.Feed as Feed exposing (Feed)
 import Sheaf.Frontmatter as Frontmatter
 import Sheaf.Head as Head
 import Sheaf.Html as Html
+import Sheaf.Internal.Check as Check
+import Sheaf.Internal.Html as InternalHtml
 import Sheaf.Internal.Protocol exposing (Diagnostic, FeedItem, Response, Severity(..), SitemapEntry)
 import Sheaf.Internal.Render as Render
 import Sheaf.Ref as Ref
@@ -802,4 +805,151 @@ feedLinkTests =
                     |> List.map .message
                     |> Expect.equal
                         [ "These 2 pages link to the RSS feed `/fed.xml`, but the site has no RSS feed at that path.\n\nFound while rendering the pages of the route `/posts/:slug/`, the first of which is `/posts/a/`." ]
+        , test "a group's page links to the group's feeds, given the feeds' patterns" <|
+            \_ ->
+                requestWithSlugsUnder "/" [ ( "Elm", "elm", "elm" ) ] [ "posts" ] [ tagged "a" "2026-11-01" [ "Elm" ] ]
+                    |> renderWithGroupFeedLinks groupFeeds
+                    |> headAt "tags/elm/index.html"
+                    |> Maybe.map (String.contains (groupFeedLinks "/tags/elm/"))
+                    |> Expect.equal (Just True)
+        , test "a group's feeds are linked under the base path" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "Elm" ] ]
+                    |> renderWithGroupFeedLinks groupFeeds
+                    |> headAt "tags/elm/index.html"
+                    |> Maybe.map (String.contains (groupFeedLinks "/blog/tags/elm/"))
+                    |> Expect.equal (Just True)
+        , test "any spelling of a group finds the same feeds" <|
+            \_ ->
+                requestWithSlugs [ ( "élm", "elm", "elm" ), ( "Elm", "elm", "elm" ) ] [ "posts" ] [ tagged "a" "2026-11-01" [ "élm" ], tagged "b" "2026-11-02" [ "Elm" ] ]
+                    |> renderWithGroupFeedLinks (\_ -> groupFeeds "élm")
+                    |> headAt "tags/elm/index.html"
+                    |> Maybe.map (String.contains (groupFeedLinks "/blog/tags/elm/"))
+                    |> Expect.equal (Just True)
+        , test "a pattern that isn't a group feed's is unknown, even the site's own feed" <|
+            \_ ->
+                groupFeedLinkDiagnostics (Head.groupRssFeed { title = "Elm posts", pattern = "/feed.xml" } "elm")
+                    |> Expect.equal
+                        [ { severity = Error
+                          , title = "UNKNOWN FEED"
+                          , message = "This page links, with `Head.groupRssFeed`, to the feeds of `/feed.xml`, but no `Feed.groupedBy` has that RSS pattern.\n\nFound while rendering `/tags/elm/` from the route `/tags/:group/`."
+                          , sourcePath = Nothing
+                          , span = Nothing
+                          , hint = Just "The RSS patterns of `Feed.groupedBy` feeds are `/tags/:group/feed.xml`."
+                          }
+                        ]
+        , test "a tag that fails is left out of the head, and the others resolved" <|
+            \_ ->
+                Check.check
+                    { origin = "https://example.com"
+                    , basePath = "/"
+                    , linkProblem = \_ -> Nothing
+                    , groupLinkProblem = \_ -> Nothing
+                    , feedPaths = \_ -> [ "/feed.xml", "/tags/elm/feed.xml" ]
+                    , feedPatterns = \_ -> [ "/feed.xml", "/tags/:group/feed.xml" ]
+                    , groupedFeedPatterns = \_ -> [ "/tags/:group/feed.xml" ]
+                    , groupSlug = \value -> Just (String.toLower value)
+                    , stylesheets = Dict.empty
+                    , scripts = Dict.empty
+                    }
+                    { route = 0
+                    , routeName = "/tags/:group/"
+                    , location = Check.At "/tags/elm/"
+                    , page =
+                        { title = "Elm"
+                        , head =
+                            [ Head.groupRssFeed { title = "Site", pattern = "/feed.xml" } "Elm"
+                            , Head.groupRssFeed { title = "Elm posts", pattern = "/tags/:group/feed.xml" } "Elm"
+                            ]
+                        , body = []
+                        }
+                    , lastModified = Nothing
+                    }
+                    |> .head
+                    |> List.map InternalHtml.toString
+                    |> Expect.equal
+                        [ "<title>Elm</title>"
+                        , "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Elm posts\" href=\"/tags/elm/feed.xml\">"
+                        ]
+        , test "an unknown pattern is named as written" <|
+            \_ ->
+                groupFeedLinkDiagnostics (Head.groupAtomFeed { title = "Elm posts", pattern = "/topics/:group/feed.xml" } "elm")
+                    |> List.map (\diagnostic -> ( diagnostic.title, diagnostic.message, diagnostic.hint ))
+                    |> Expect.equal
+                        [ ( "UNKNOWN FEED"
+                          , "This page links, with `Head.groupAtomFeed`, to the feeds of `/topics/:group/feed.xml`, but no `Feed.groupedBy` has that Atom pattern.\n\nFound while rendering `/tags/elm/` from the route `/tags/:group/`."
+                          , Just "The Atom patterns of `Feed.groupedBy` feeds are `/tags/:group/atom.xml`."
+                          )
+                        ]
+        , test "a site without a feed for each group says so" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithFeeds
+                        [ postRoute
+                        , Route.groupedBy "/tags/:group/" { by = .tags, perPage = Nothing } posts (\name _ -> { title = name, head = groupFeeds name, body = [] })
+                        ]
+                        [ feed ]
+                    |> .diagnostics
+                    |> List.map .hint
+                    |> Expect.equal [ Just "The site has no feed for each group.", Just "The site has no feed for each group." ]
+        , test "a value no document has has no slug" <|
+            \_ ->
+                groupFeedLinkDiagnostics (Head.groupRssFeed { title = "Haskell posts", pattern = "/tags/:group/feed.xml" } "Haskell")
+                    |> List.map (\diagnostic -> ( diagnostic.title, String.contains "`Head.groupRssFeed` links to the feed of the group `Haskell` of `/tags/:group/feed.xml`" diagnostic.message ))
+                    |> Expect.equal [ ( "MISSING SLUG", True ) ]
+        , test "a group of drafts has no feed to link to" <|
+            \_ ->
+                let
+                    secret : Source
+                    secret =
+                        tagged "b" "2026-11-02" [ "Secret" ]
+                in
+                requestWithSlugs [ ( "elm", "elm", "elm" ), ( "Secret", "secret", "secret" ) ] [ "posts" ] [ tagged "a" "2026-11-01" [ "elm" ], { secret | excluded = True } ]
+                    |> renderWithGroupFeedLinks (\_ -> [ Head.groupRssFeed { title = "Secret posts", pattern = "/tags/:group/feed.xml" } "Secret" ])
+                    |> .diagnostics
+                    |> List.map (\diagnostic -> ( diagnostic.title, String.contains "`Head.groupRssFeed`" diagnostic.message ))
+                    |> Expect.equal [ ( "LINK TO EMPTY GROUP", True ) ]
+        , test "a pattern that isn't a path is reported once, as a bad path" <|
+            \_ ->
+                tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+                    |> renderWithGroupFeedLinks (Head.groupRssFeed { title = "Elm posts", pattern = "tags/:group/feed.xml" } >> List.singleton)
+                    |> .diagnostics
+                    |> List.map (\diagnostic -> ( diagnostic.title, String.contains "`Head.groupRssFeed` the path `tags/:group/feed.xml`" diagnostic.message ))
+                    |> Expect.equal [ ( "INVALID HTML", True ) ]
         ]
+
+
+{-| The site's feed and a feed for each tag, with a page for each tag whose
+head has these tags, given the tag.
+-}
+renderWithGroupFeedLinks : (String -> List Head.Tag) -> Value -> Response
+renderWithGroupFeedLinks head =
+    renderWithFeeds
+        [ postRoute
+        , Route.groupedBy "/tags/:group/" { by = .tags, perPage = Nothing } posts (\name _ -> { title = name, head = head name, body = [] })
+        ]
+        [ feed, tagFeed ]
+
+
+groupFeeds : String -> List Head.Tag
+groupFeeds name =
+    [ Head.groupRssFeed { title = "Elm posts", pattern = "/tags/:group/feed.xml" } name
+    , Head.groupAtomFeed { title = "Elm posts", pattern = "/tags/:group/atom.xml" } name
+    ]
+
+
+groupFeedLinks : String -> String
+groupFeedLinks folder =
+    String.concat
+        [ "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Elm posts\" href=\"" ++ folder ++ "feed.xml\">"
+        , "<link rel=\"alternate\" type=\"application/atom+xml\" title=\"Elm posts\" href=\"" ++ folder ++ "atom.xml\">"
+        ]
+
+
+{-| The diagnostics of the page for the tag `elm`, whose head has this tag.
+-}
+groupFeedLinkDiagnostics : Head.Tag -> List Diagnostic
+groupFeedLinkDiagnostics tag =
+    tagRequest [ tagged "a" "2026-11-01" [ "elm" ] ]
+        |> renderWithGroupFeedLinks (\_ -> [ tag ])
+        |> .diagnostics

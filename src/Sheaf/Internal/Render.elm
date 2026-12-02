@@ -184,6 +184,8 @@ renderSite (Site site) request =
                     , groupLinkProblem = Grouping.linkTarget context groupPages >> Results.error
                     , feedPaths = feedPaths (List.concatMap Feed.outputs preparedFeeds)
                     , feedPatterns = feedPaths (List.concatMap Feed.patterns site.feeds)
+                    , groupedFeedPatterns = feedPaths (List.concatMap Feed.groupedPatterns site.feeds)
+                    , groupSlug = \value -> Maybe.map .slug (Dict.get value context.slugs)
                     , stylesheets = request.stylesheets
                     , scripts = request.scripts
                     }

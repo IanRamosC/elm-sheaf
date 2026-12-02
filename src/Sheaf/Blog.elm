@@ -144,7 +144,6 @@ import Sheaf.Feed as Feed
 import Sheaf.Frontmatter exposing (Frontmatter)
 import Sheaf.Head as Head
 import Sheaf.Html exposing (Html)
-import Sheaf.Internal.Pattern as Pattern
 import Sheaf.Internal.Site as Site
 import Sheaf.Route as Route exposing (Group, Listing, Page)
 
@@ -264,16 +263,12 @@ withTagFeeds siteTitle group page =
         title : String
         title =
             siteTitle ++ " · " ++ group.name
-
-        pathOf : String -> String
-        pathOf =
-            Pattern.fill Pattern.Group group.slug
     in
     { page
         | head =
             page.head
-                ++ [ Head.rssFeed { title = title, path = pathOf tagRssPath }
-                   , Head.atomFeed { title = title, path = pathOf tagAtomPath }
+                ++ [ Head.groupRssFeed { title = title, pattern = tagRssPath } group.name
+                   , Head.groupAtomFeed { title = title, pattern = tagAtomPath } group.name
                    ]
     }
 
