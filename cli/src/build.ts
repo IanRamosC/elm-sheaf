@@ -155,11 +155,14 @@ export async function build(
 
   const staticFiles = await listStaticFiles(siteRoot);
   diagnostics.push(...staticFiles.problems);
-  const { copies, ...fingerprints } = await fingerprintedCopies(
-    staticFiles.value.files,
-  );
-  const staticOutputs = [...staticFiles.value.files, ...copies];
   const { leftOut } = staticFiles.value;
+  const { copies, referenced, problems, ...fingerprints } =
+    await fingerprintedCopies(staticFiles.value.files, {
+      basePath: config.value.basePath,
+      leftOut,
+    });
+  diagnostics.push(...problems);
+  const staticOutputs = [...staticFiles.value.files, ...copies];
   const leftOutFingerprints = standIns(leftOut);
   timings?.step("Images and static files");
 
@@ -229,6 +232,7 @@ export async function build(
   const clashes = staticClashes(outputs, staticFiles.value.files, [
     ...fingerprints.stylesheets,
     ...fingerprints.scripts,
+    ...referenced,
   ]);
   if (clashes.length > 0) return err(clashes);
   timings?.step("Render");

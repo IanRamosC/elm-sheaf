@@ -214,7 +214,7 @@ titles.
 
 | Title | What it means |
 |---|---|
-| `BROKEN LINK` | A link to a collection or slug that doesn't exist, or a link in Markdown or a template to a path where the build writes no page or file, or outside the site's base path. |
+| `BROKEN LINK` | A link to a collection or slug that doesn't exist, or a link in Markdown or a template to a path where the build writes no page or file, or outside the site's base path, or a stylesheet's `url()` or `@import` to a file that isn't in `static/`. |
 | `MISSING FRAGMENT` | A link's `#fragment` isn't the id of any element on the page it points into. |
 | `CASE MISMATCH` | A linked file or image exists, but with different capitals, which Linux treats as a different name. |
 | `LOCAL FILE LINK` | A link to a file in `content/` that isn't a document, which wouldn't be published. |
@@ -252,6 +252,7 @@ titles.
 | `SYMLINK OUTSIDE SITE` | A symlink in `static/` leads outside the site's folder. |
 | `SYMLINK LOOP` | A symlink in `static/` leads to a folder that contains it. |
 | `STATIC FILE CLASH` | A file in `static/` has the path of something Sheaf writes, or is under `static/_sheaf/`, or has the name of the hashed copy of a stylesheet. |
+| `BAD STYLESHEET` | A stylesheet in `static/` imports itself through `@import`, directly or through others. |
 
 ### Routes, feeds and pages
 
