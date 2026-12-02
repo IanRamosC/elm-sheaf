@@ -17,6 +17,18 @@ The starter's `static/favicon.svg` is Sheaf's logo, linked from every page by
 `src/Theme/Layout.elm`. Replace the file with your own icon; for a PNG or ICO,
 change the path and the media type to match.
 
+A stylesheet gets a hashed copy, such as `style.<hash>.css`, and in that copy
+every `url()` and `@import` that names a local file points to the file's hashed
+copy too. A path is read relative to the stylesheet, or from the site root when
+it starts with `/`; a root-relative path that already includes the base path
+works as well. Full URLs, `data:` and other schemes, `//host` and `#fragment`
+targets are left as written, and so are images next to content and
+`robots.txt`, which aren't hashed. The copy at the original path keeps the
+stylesheet's text, so a page that links `/style.css` directly still works. A
+target that isn't a file in `static/` is `BROKEN LINK`, pointing at its line and
+column, and stylesheets that `@import` each other in a circle are
+`BAD STYLESHEET`. A stylesheet with nothing to rewrite is copied byte for byte.
+
 Symlinks in `static/` are followed only while they stay inside the site's
 folder, because everything in `static/` is published and a link out of it
 could publish a file from whichever machine builds the site. A link that leads

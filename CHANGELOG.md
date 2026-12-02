@@ -13,6 +13,10 @@ numbers are those of the npm package `elm-sheaf`.
 - `Head.groupRssFeed` and `Head.groupAtomFeed`: a group's pages link the
   group's feeds, given the `Feed.groupedBy` pattern and the group's name, so
   a site built without the blog preset can link them too.
+- The hashed copy of a stylesheet refers to hashed copies of the local files
+  its `url()` and `@import` name, so fonts and images can be cached as long as
+  the stylesheet. A missing file is `BROKEN LINK`, and an `@import` cycle is
+  `BAD STYLESHEET`.
 
 ### Changed
 

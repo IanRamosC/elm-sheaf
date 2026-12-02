@@ -181,5 +181,8 @@ send them with a long cache lifetime:
 Cache-Control: public, max-age=31536000, immutable
 ```
 
+The fonts and images a stylesheet names in `url()` have hashed names too, so
+they can be cached as long as the stylesheet.
+
 Everything else, pages and feeds included, is replaced under the same name by
 the next build, so it should be revalidated.
