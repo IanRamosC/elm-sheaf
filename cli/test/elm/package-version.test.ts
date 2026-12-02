@@ -4,7 +4,10 @@ import {
   isSupported,
   OLDEST_ELM_PACKAGE,
 } from "../../src/elm/package-version";
-import { elmJson as initElmJson } from "../../src/init/project-files";
+import {
+  ELM_PACKAGE_VERSION,
+  elmJson as initElmJson,
+} from "../../src/init/project-files";
 
 function elmJson(
   dependency: string | undefined,
@@ -118,4 +121,8 @@ describe("checkElmPackage", () => {
   test("reports an elm.json that is not an object", () => {
     expect(titles(checkElmPackage("[]", noLocal))).toEqual(["BAD ELM JSON"]);
   });
+});
+
+test("a new site asks for an Elm package this CLI accepts", () => {
+  expect(isSupported(ELM_PACKAGE_VERSION, OLDEST_ELM_PACKAGE)).toBe(true);
 });

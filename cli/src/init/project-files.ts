@@ -4,7 +4,7 @@ import { sep } from "node:path";
 export const ELM_NPM_VERSION = "0.19.3-0";
 
 /** The Elm package's version in the registry, which `--local` replaces with its source. */
-const ELM_PACKAGE_VERSION = "1.0.0";
+export const ELM_PACKAGE_VERSION = "1.0.0";
 
 /**
  * The site's `elm.json`. A local checkout of Sheaf has no published package
