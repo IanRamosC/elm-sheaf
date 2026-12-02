@@ -130,7 +130,7 @@ on npm, so 1.0.0 goes to npm by hand, and the workflow does the rest.
    A publish from your machine carries no provenance. Later versions, which
    the workflow publishes, do.
 9. On npmjs.com, open `elm-sheaf`'s settings and add a trusted publisher:
-   GitHub Actions, organisation or user `IanRamosC`, repository `elm-sheaf`,
+   GitHub Actions, organization or user `IanRamosC`, repository `elm-sheaf`,
    workflow file name `release.yml`, no environment. Then, under publishing
    access, require two-factor authentication and disallow tokens; trusted
    publishing still works.

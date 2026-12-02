@@ -2,7 +2,7 @@
 #
 # Builds a site from this clone and checks what it writes: the HTML with the
 # Nu Html Checker, the links with lychee, and accessibility with axe in both
-# colour schemes.
+# color schemes.
 #
 #     cli/scripts/check-site.sh [starter | docs]
 #

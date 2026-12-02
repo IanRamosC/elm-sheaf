@@ -7,7 +7,7 @@ const LINE_NUMBER_WIDTH = 5;
 /**
  * Formats a diagnostic as plain text: a titled header, the message, the
  * offending source line underlined with carets, and an optional hint.
- * Colour is added by the CLI, so this stays free of escape codes.
+ * Color is added by the CLI, so this stays free of escape codes.
  */
 export function renderDiagnostic(
   diagnostic: Diagnostic,

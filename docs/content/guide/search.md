@@ -167,11 +167,11 @@ page that lists your posts, such as the starter's `/archive/`, so the page is
 still useful without it. Sheaf doesn't check links written with `siteHref`,
 so make sure the page you link exists.
 
-Pagefind's stylesheet colours the search box for a white page. On a site with
-a dark colour scheme, set its variables from your own colours on the
+Pagefind's stylesheet colors the search box for a white page. On a site with
+a dark color scheme, set its variables from your own colors on the
 element the box lives in, so they win over Pagefind's. Here `--accent`,
 `--text`, `--bg`, `--muted`, `--surface` and `--sans` are the starter's
-tokens, which change with the colour scheme:
+tokens, which change with the color scheme:
 
 ```css
 .search {

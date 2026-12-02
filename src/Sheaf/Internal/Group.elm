@@ -3,7 +3,7 @@ module Sheaf.Internal.Group exposing (Group, Problem, group, Finder(..), diagnos
 {-| Grouping documents by a frontmatter value, such as their tags.
 
 Values are grouped by the slug the host computed for each, because `elm/core`
-cannot normalise Unicode. A value the host did not slug, a slug with nothing
+cannot normalize Unicode. A value the host did not slug, a slug with nothing
 in it, and different words that share a slug are problems, and a route with
 any of them writes no pages.
 

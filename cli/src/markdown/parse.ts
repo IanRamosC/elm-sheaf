@@ -84,7 +84,7 @@ const MARKDOWN_OPTIONS: Options = {
  * not just the first.
  *
  * Each problem has a fallback, so the tree still goes through every later
- * check: raw HTML and a labelled excerpt marker are left out, a label is
+ * check: raw HTML and a labeled excerpt marker are left out, a label is
  * dropped, an unclosed component gives way to its children, and bad code
  * options are ignored.
  */
@@ -394,10 +394,10 @@ export function parseMarkdown(
         ];
       case "containerDirective": {
         const [first, ...rest] = node.children;
-        const labelled =
+        const labeled =
           first?.type === "paragraph" && first.data?.directiveLabel === true;
-        if (labelled) reportLabel(position);
-        const content = labelled ? { ...node, children: rest } : node;
+        if (labeled) reportLabel(position);
+        const content = labeled ? { ...node, children: rest } : node;
         const closed = checkClosed(node);
         const attributes = attributesOf(node, position);
         if (!closed) return convertChildren(content);

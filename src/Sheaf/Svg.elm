@@ -165,14 +165,14 @@ linearGradient =
     node "linearGradient"
 
 
-{-| A gradient from a centre outwards.
+{-| A gradient from a center outwards.
 -}
 radialGradient : List Attribute -> List Svg -> Svg
 radialGradient =
     node "radialGradient"
 
 
-{-| A colour of a gradient.
+{-| A color of a gradient.
 -}
 stop : List Attribute -> List Svg -> Svg
 stop =

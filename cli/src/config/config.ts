@@ -43,7 +43,7 @@ const knownKeys = [
 
 const defaultTimezone = "UTC";
 
-// GitHub's themes whose token colours meet WCAG AA contrast; `github-light`
+// GitHub's themes whose token colors meet WCAG AA contrast; `github-light`
 // and `github-dark` have some that don't.
 const defaultThemes: Config["highlight"]["theme"] = {
   light: "github-light-default",

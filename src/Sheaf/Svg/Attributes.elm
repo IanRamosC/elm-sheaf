@@ -72,14 +72,14 @@ y =
     Internal.attribute "y"
 
 
-{-| The horizontal centre.
+{-| The horizontal center.
 -}
 cx : String -> Attribute
 cx =
     Internal.attribute "cx"
 
 
-{-| The vertical centre.
+{-| The vertical center.
 -}
 cy : String -> Attribute
 cy =
@@ -156,7 +156,7 @@ transform =
     Internal.attribute "transform"
 
 
-{-| The colour inside a shape.
+{-| The color inside a shape.
 -}
 fill : String -> Attribute
 fill =
@@ -198,7 +198,7 @@ mask =
     Internal.attribute "mask"
 
 
-{-| The colour of the outline.
+{-| The color of the outline.
 -}
 stroke : String -> Attribute
 stroke =
@@ -254,7 +254,7 @@ offset =
     Internal.attribute "offset"
 
 
-{-| The colour of a gradient `stop`.
+{-| The color of a gradient `stop`.
 -}
 stopColor : String -> Attribute
 stopColor =

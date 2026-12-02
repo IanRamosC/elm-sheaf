@@ -16,14 +16,14 @@ const out = mkdtempSync(join(tmpdir(), "sheaf-bundle-"));
 
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-/** The names of the grammars and themes listed, one per line, as `name (licence) source`. */
+/** The names of the grammars and themes listed, one per line, as `name (license) source`. */
 function entriesIn(notices: string): string[] {
   return notices
     .split("\n")
     .flatMap((line) => /^(\S+) \([^)]+\) https?:\/\//.exec(line)?.[1] ?? []);
 }
 
-/** Each grammar or theme line, as `name (licence) source`. */
+/** Each grammar or theme line, as `name (license) source`. */
 function entryLines(notices: string): string[] {
   return notices
     .split("\n")
@@ -59,7 +59,7 @@ describe("the binaries' notices", () => {
   );
 });
 
-describe("the binaries' licence", () => {
+describe("the binaries' license", () => {
   test("is Sheaf's own LICENSE, copied next to them", async () => {
     await writeLicense(out);
     const license = readFileSync(join(out, "LICENSE"), "utf8");

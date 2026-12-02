@@ -18,6 +18,6 @@ test("offers nothing when no candidate is close", () => {
   expect(suggestions("completely-different", known, 3)).toEqual([]);
 });
 
-test("honours the limit", () => {
+test("honors the limit", () => {
   expect(suggestions("post", ["posts", "poste", "postz"], 2)).toHaveLength(2);
 });

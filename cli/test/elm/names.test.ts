@@ -27,7 +27,7 @@ function documentAt(
 }
 
 describe("elmModuleName", () => {
-  test("capitalises each part", () => {
+  test("capitalizes each part", () => {
     expect(elmModuleName("release-notes")).toEqual({
       ok: true,
       value: "ReleaseNotes",
@@ -41,7 +41,7 @@ describe("elmModuleName", () => {
 });
 
 describe("elmValueName", () => {
-  test("lowercases the first part and capitalises the rest", () => {
+  test("lowercases the first part and capitalizes the rest", () => {
     expect(elmValueName("hello-world")).toEqual({
       ok: true,
       value: "helloWorld",

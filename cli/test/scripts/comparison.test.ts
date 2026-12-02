@@ -86,7 +86,7 @@ describe("compare-table.ts", () => {
     return path;
   }
 
-  test("prints the medians and every run, labelling Sheaf's cold builds", async () => {
+  test("prints the medians and every run, labeling Sheaf's cold builds", async () => {
     const path = results([
       "sheaf-first\t250\twarmup\t9.00\t1\t1\t0\t-",
       "sheaf-first\t250\t1\t1.30\t1\t1\t0\t-",

@@ -101,7 +101,7 @@ paginatedTests =
                     |> render [ paginated 2 ]
                     |> paths
                     |> Expect.equal [ "index.html", "page/2/index.html", "page/3/index.html" ]
-        , test "the newest post comes first, and each page knows its neighbours under the base path" <|
+        , test "the newest post comes first, and each page knows its neighbors under the base path" <|
             \_ ->
                 request [ "posts" ] fivePosts
                     |> render [ paginated 2 ]
@@ -470,8 +470,8 @@ threePosts =
 
 neighbourTests : Test
 neighbourTests =
-    describe "neighbours"
-        [ test "neighbours follow the date, oldest to newest" <|
+    describe "neighbors"
+        [ test "neighbors follow the date, oldest to newest" <|
             \_ ->
                 request [ "posts" ] threePosts
                     |> render [ Route.eachItem "/posts/:slug/" posts neighbourPage ]
@@ -480,13 +480,13 @@ neighbourTests =
                         , bodyAt "posts/b/index.html" >> Expect.equal (Just "a | c")
                         , bodyAt "posts/c/index.html" >> Expect.equal (Just "b | -")
                         ]
-        , test "neighbours follow orderedBy" <|
+        , test "neighbors follow orderedBy" <|
             \_ ->
                 request [ "docs" ] [ doc "deploy" 3, doc "intro" 1, doc "setup" 2 ]
                     |> render [ Route.eachItem "/docs/:slug/" docs neighbourPage ]
                     |> bodyAt "docs/setup/index.html"
                     |> Expect.equal (Just "intro | deploy")
-        , test "an undated document clears every neighbour" <|
+        , test "an undated document clears every neighbor" <|
             \_ ->
                 let
                     inPages : Source -> Source
@@ -501,7 +501,7 @@ neighbourTests =
                         , bodyAt "b/index.html" >> Expect.equal (Just "- | -")
                         , bodyAt "c/index.html" >> Expect.equal (Just "- | -")
                         ]
-        , test "neighbours carry decoded meta" <|
+        , test "neighbors carry decoded meta" <|
             \_ ->
                 let
                     third : Source
@@ -516,7 +516,7 @@ neighbourTests =
                         ]
                     |> bodyAt "posts/b/index.html"
                     |> Expect.equal (Just "Third")
-        , test "drafts are neighbours only when built" <|
+        , test "drafts are neighbors only when built" <|
             \_ ->
                 let
                     unbuilt : Source
@@ -527,13 +527,13 @@ neighbourTests =
                     |> render [ Route.eachItem "/posts/:slug/" posts neighbourPage ]
                     |> bodyAt "posts/a/index.html"
                     |> Expect.equal (Just "- | c")
-        , test "listed documents have neighbours" <|
+        , test "listed documents have neighbors" <|
             \_ ->
                 request [ "posts" ] threePosts
                     |> render [ Route.allItems "/archive/" posts (\items -> page [ Html.text (listedNeighbours items) ]) ]
                     |> bodyAt "archive/index.html"
                     |> Expect.equal (Just "c (b | -), b (a | c), a (- | b)")
-        , test "grouped documents have the neighbours they have in the whole collection" <|
+        , test "grouped documents have the neighbors they have in the whole collection" <|
             \_ ->
                 let
                     tagged : Source -> Source
@@ -554,7 +554,7 @@ neighbourTests =
                         [ bodyAt "tags/elm/index.html" >> Expect.equal (Just "c (b | -), a (- | b)")
                         , bodyAt "tags/index.html" >> Expect.equal (Just "c (b | -), a (- | b)")
                         ]
-        , test "neighbours cross page boundaries" <|
+        , test "neighbors cross page boundaries" <|
             \_ ->
                 request [ "posts" ] threePosts
                     |> render [ Route.paginated "/" { perPage = 1 } posts (\listing -> page [ Html.text (listedNeighbours listing.items) ]) ]
@@ -563,7 +563,7 @@ neighbourTests =
         ]
 
 
-{-| Each document's slug, then its neighbours.
+{-| Each document's slug, then its neighbors.
 -}
 listedNeighbours : List (Document meta) -> String
 listedNeighbours items =

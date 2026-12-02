@@ -36,7 +36,7 @@ listing by date, would leave a hole in the listing. Their problems are
 reported on their own, and the frontmatter of each is still checked, so a body
 with problems is given as empty.
 
-Each document comes with its neighbours in the whole collection, so they are
+Each document comes with its neighbors in the whole collection, so they are
 the same on every page and in every group that lists it.
 
 -}

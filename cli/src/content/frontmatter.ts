@@ -45,7 +45,7 @@ export function splitFrontmatter(
   sourcePath: string,
 ): Result<SplitSource, Diagnostic[]> {
   // Positions are the same for LF and CRLF files because the line endings are
-  // normalised here; the body is returned with LF endings for the same reason.
+  // normalized here; the body is returned with LF endings for the same reason.
   const lines = source
     .replace(LEADING_BYTE_ORDER_MARK, "")
     .replaceAll("\r\n", "\n")

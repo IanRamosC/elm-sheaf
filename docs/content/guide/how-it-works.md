@@ -78,7 +78,7 @@ fixed.
 
 So that one mistake isn't reported twice, the host sends Elm what it can in
 its place: a broken link as its text, a code block in an unknown language
-without colours, a page without the image it couldn't find, and a document
+without colors, a page without the image it couldn't find, and a document
 without the raw HTML or the bad part of a component. Links into a page that
 lost something that way don't have their fragments checked, as the missing
 part may have held the id. Nothing is written while any error remains.

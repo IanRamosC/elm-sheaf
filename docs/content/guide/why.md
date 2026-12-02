@@ -81,7 +81,7 @@ pages, an archive and feeds, from seven layouts
 ([The blog preset](templates.md#the-blog-preset)). The layouts are copied into
 your site's own Elm modules, so there is no theme to inherit from and nothing
 to override: you change the file ([What's in the site](getting-started.md#whats-in-the-site)).
-Its default code themes have colours that pass WCAG AA contrast
+Its default code themes have colors that pass WCAG AA contrast
 ([`highlight`](configuration.md#highlight)), and the repository's CI checks
 the starter's HTML, links and accessibility, the last with axe
 ([CONTRIBUTING.md](https://github.com/IanRamosC/elm-sheaf/blob/main/CONTRIBUTING.md#checks-that-need-more-than-bun)).

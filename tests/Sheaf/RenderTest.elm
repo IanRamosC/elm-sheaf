@@ -337,7 +337,7 @@ frontmatterTests =
 collectionTests : Test
 collectionTests =
     describe "collections"
-        [ test "a misspelt collection is reported from both sides, each suggesting the other" <|
+        [ test "a misspelled collection is reported from both sides, each suggesting the other" <|
             \_ ->
                 request [ "notes" ] []
                     |> render [ Route.eachItem "/notes/:slug/" (Collection.named "notse" postMeta) postPage ]

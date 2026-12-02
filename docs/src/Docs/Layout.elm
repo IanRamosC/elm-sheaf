@@ -128,7 +128,7 @@ siteFooter source =
         [ p [] (List.intersperse (text " · ") (text ("Built with Sheaf " ++ sheafVersion) :: links))
         , p []
             [ text "Sheaf is open source under the BSD 3-Clause "
-            , a [ href (repository ++ "/blob/main/LICENSE") ] [ text "licence" ]
+            , a [ href (repository ++ "/blob/main/LICENSE") ] [ text "license" ]
             , text "."
             ]
         ]

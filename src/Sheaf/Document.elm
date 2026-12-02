@@ -94,7 +94,7 @@ date, there is no order to follow, and every document's `previous` and `next`
 are `Nothing`. This is not a problem: a collection of pages usually has no
 dates.
 
-Only published documents are neighbours, so drafts are neighbours only in a
+Only published documents are neighbors, so drafts are neighbors only in a
 build that includes them.
 
     case document.previous of

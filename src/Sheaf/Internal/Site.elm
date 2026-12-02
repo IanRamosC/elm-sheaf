@@ -96,7 +96,7 @@ type SortOrder
 route over a collection keeps its collection's decoder and its template
 together, in `templateFor`.
 
-An item route decodes the frontmatter of a document and of its neighbours,
+An item route decodes the frontmatter of a document and of its neighbors,
 and gives the template waiting for the document's rendered body and excerpt,
 which may never come. One that lists its whole collection gets the collection's
 documents in order first, once for all its pages. A listing route gets its

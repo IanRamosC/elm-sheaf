@@ -16,7 +16,7 @@ import {
   renderDiagnostics,
   write,
 } from "./report";
-import { paint, supportsColour } from "./terminal";
+import { paint, supportsColor } from "./terminal";
 
 /**
  * Builds the site with drafts, serves it, and rebuilds and reloads the
@@ -40,7 +40,7 @@ export async function runDev(
   }
   const server = started.value;
   const output = join(devFolder, String(process.pid));
-  const colour = supportsColour();
+  const color = supportsColor();
   write(`Serving at ${server.url}`);
 
   let buildNumber = 0;
@@ -65,12 +65,12 @@ export async function runDev(
       shown = folder;
       printDiagnostics(
         await renderDiagnostics(result.value.warnings, siteRoot),
-        colour,
+        color,
       );
       const { pages, redirects } = result.value;
       const summary = pagesSummary(pages, redirects);
-      write(paint("green", `Rebuilt ${summary} in ${seconds}s`, colour));
-      await warnIfBasePathChanged(siteRoot, basePath, colour);
+      write(paint("green", `Rebuilt ${summary} in ${seconds}s`, color));
+      await warnIfBasePathChanged(siteRoot, basePath, color);
     } else {
       // A crash while writing can leave part of a site behind.
       await rm(folder, { recursive: true, force: true });
@@ -82,8 +82,8 @@ export async function runDev(
 
   function showFailure(rendered: RenderedDiagnostic[]): void {
     server.showErrors(rendered.map(({ text }) => text));
-    printDiagnostics(rendered, colour);
-    printErrorCount(rendered, colour);
+    printDiagnostics(rendered, color);
+    printErrorCount(rendered, color);
     server.reload();
   }
 
@@ -131,7 +131,7 @@ async function buildCatchingCrashes(
   }
 }
 
-/** Elm prints this notice on every unoptimised run; it says nothing about the site. */
+/** Elm prints this notice on every unoptimized run; it says nothing about the site. */
 function withoutDevModeNotice(line: string): void {
   if (!line.startsWith("warn: Compiled in DEV mode")) write(line);
 }
@@ -190,12 +190,12 @@ async function readBasePath(siteRoot: string): Promise<string> {
 async function warnIfBasePathChanged(
   siteRoot: string,
   served: string,
-  colour: boolean,
+  color: boolean,
 ): Promise<void> {
   const current = await readBasePath(siteRoot);
   if (current !== served) {
     const message = `The base path is now ${current}, but this server still serves ${served}. Restart \`sheaf dev\` to follow it.`;
-    write(paint("yellow", message, colour));
+    write(paint("yellow", message, color));
   }
 }
 

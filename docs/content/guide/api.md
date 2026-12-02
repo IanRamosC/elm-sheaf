@@ -30,7 +30,7 @@ up to date. The comments themselves are in
 | [`Sheaf.Blog`][Sheaf.Blog] | A blog, made from the routes and feeds any site can use. |
 | [`Sheaf.Collection`][Sheaf.Collection] | A folder of Markdown documents in `content/`, and the order they're listed in. |
 | [`Sheaf.Frontmatter`][Sheaf.Frontmatter] | The frontmatter fields a collection declares, and how each is read. |
-| [`Sheaf.Document`][Sheaf.Document] | A document as a template receives it: its frontmatter, body, headings and neighbours. |
+| [`Sheaf.Document`][Sheaf.Document] | A document as a template receives it: its frontmatter, body, headings and neighbors. |
 | [`Sheaf.Route`][Sheaf.Route] | Which pages the site has and where they're written. |
 | [`Sheaf.Feed`][Sheaf.Feed] | RSS and Atom feeds of a collection, or of one of its groups. |
 | [`Sheaf.Component`][Sheaf.Component] | Markdown directives rendered by views of your own. |

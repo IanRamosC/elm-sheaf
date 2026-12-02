@@ -20,7 +20,7 @@ follows this paragraph, and links to the rest.
 1. Set `siteUrl` in `sheaf.json` to the address the site will live at.
 2. Put your title, description and name in `metadata` in `src/Site.elm`.
 3. Rewrite `content/pages/about.md`, and replace this post with your own.
-4. Change the colours at the top of `static/style.css`, if you like.
+4. Change the colors at the top of `static/style.css`, if you like.
 
 :::callout{kind=note}
 `bun run dev` rebuilds the site and reloads the browser whenever you save.

@@ -15,7 +15,7 @@ import {
   renderDiagnostics,
   write,
 } from "./report";
-import { paint, supportsColour } from "./terminal";
+import { paint, supportsColor } from "./terminal";
 
 const HELP = `Usage: sheaf <command> [options]
 
@@ -283,19 +283,19 @@ async function runInit(
   folder: string,
   local: string | undefined,
 ): Promise<number> {
-  const colour = supportsColour();
+  const color = supportsColor();
   const result = await initSite(folder, {
     local,
     today: new Date().toISOString().slice(0, 10),
   });
   if (!result.ok) {
     const rendered = await renderDiagnostics(result.error, process.cwd());
-    printDiagnostics(rendered, colour);
-    printErrorCount(rendered, colour);
+    printDiagnostics(rendered, color);
+    printErrorCount(rendered, color);
     return 1;
   }
 
-  write(paint("green", `Created a site in ${folder}`, colour));
+  write(paint("green", `Created a site in ${folder}`, color));
   if (local !== undefined) {
     write(
       `Left out ${DEPLOY_WORKFLOW}: a site made with --local can't build on a host until the packages are published.`,
@@ -321,7 +321,7 @@ async function runCommand(
   { drafts, siteUrl, timings }: CommandOptions,
 ): Promise<number> {
   const siteRoot = process.cwd();
-  const colour = supportsColour();
+  const color = supportsColor();
   const started = performance.now();
   const stepTimings = timings ? createTimings() : undefined;
 
@@ -339,12 +339,12 @@ async function runCommand(
   if (result.ok) {
     printDiagnostics(
       await renderDiagnostics(result.value.warnings, siteRoot),
-      colour,
+      color,
     );
     const verb = command === "build" ? "Built" : "Checked";
     const { pages, redirects } = result.value;
     const summary = pagesSummary(pages, redirects);
-    write(paint("green", `${verb} ${summary} in ${seconds}s`, colour));
+    write(paint("green", `${verb} ${summary} in ${seconds}s`, color));
     if (stepTimings) {
       write("");
       for (const line of formatTimings(stepTimings.entries())) write(line);
@@ -353,7 +353,7 @@ async function runCommand(
   }
 
   const rendered = await renderDiagnostics(result.error, siteRoot);
-  printDiagnostics(rendered, colour);
-  printErrorCount(rendered, colour);
+  printDiagnostics(rendered, color);
+  printErrorCount(rendered, color);
   return 1;
 }

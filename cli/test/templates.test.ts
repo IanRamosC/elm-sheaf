@@ -38,14 +38,14 @@ describe("the default starter", () => {
 
   beforeAll(async () => {
     root = await initStarter();
-    // A second post, a day older than the welcome post, so each has a neighbour.
+    // A second post, a day older than the welcome post, so each has a neighbor.
     writeFileSync(
       join(root, "content/posts/older.md"),
       "---\ntitle: An older post\ndate: 2026-01-01\n---\n\nHi.\n",
     );
     writeFileSync(
-      join(root, "content/posts/summarised.md"),
-      "---\ntitle: A summarised post\ndate: 2025-12-31\nsummary: Complete on its own.\n---\n\nHi.\n",
+      join(root, "content/posts/summarized.md"),
+      "---\ntitle: A summarized post\ndate: 2025-12-31\nsummary: Complete on its own.\n---\n\nHi.\n",
     );
     built = await build(root, {
       mode: "production",
@@ -116,11 +116,11 @@ describe("the default starter", () => {
   });
 
   test("a post with a summary and no excerpt is listed with its summary", () => {
-    const summarised = read("index.html").match(
-      /<li><h2><a href="\/posts\/summarised\/">.*?<\/li>/s,
+    const summarized = read("index.html").match(
+      /<li><h2><a href="\/posts\/summarized\/">.*?<\/li>/s,
     )?.[0];
-    expect(summarised).toContain("<p>Complete on its own.</p>");
-    expect(summarised).not.toContain("Read more");
+    expect(summarized).toContain("<p>Complete on its own.</p>");
+    expect(summarized).not.toContain("Read more");
   });
 
   test("the archive lists titles only", () => {
@@ -145,7 +145,7 @@ describe("the default starter", () => {
     );
   });
 
-  test("each post links to its older and newer neighbour", () => {
+  test("each post links to its older and newer neighbor", () => {
     const morePosts = (path: string) =>
       read(path).match(/<nav aria-label="More posts">.*?<\/nav>/s)?.[0] ?? "";
     expect(morePosts("posts/welcome/index.html")).toContain("Older");

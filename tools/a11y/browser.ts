@@ -1,6 +1,6 @@
 /**
  * What the accessibility audit and the search check share: Chrome, a local
- * server for a built site, the colour schemes, and running axe on a page.
+ * server for a built site, the color schemes, and running axe on a page.
  */
 import { join } from "node:path";
 import type { AxeResults, Result } from "axe-core";
@@ -68,7 +68,7 @@ export function serve(
   });
 }
 
-/** Opens the page in the colour scheme, once it has loaded. */
+/** Opens the page in the color scheme, once it has loaded. */
 export async function open(
   page: Page,
   url: string,

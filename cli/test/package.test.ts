@@ -52,7 +52,7 @@ describe("the npm tarball", () => {
     expect(files).not.toEqual([]);
   });
 
-  test("carries the manifest, the licence, the README and the sources", () => {
+  test("carries the manifest, the license, the README and the sources", () => {
     expect(files).toEqual(
       expect.arrayContaining([
         "package.json",
@@ -79,7 +79,7 @@ describe("the npm tarball", () => {
     });
   });
 
-  test("carries the same licence as the repository", () => {
+  test("carries the same license as the repository", () => {
     expect(readFileSync(join(CLI, "LICENSE"), "utf8")).toBe(
       readFileSync(join(REPO, "LICENSE"), "utf8"),
     );

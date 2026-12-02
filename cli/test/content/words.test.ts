@@ -45,7 +45,7 @@ describe("textOf", () => {
     expect(text).not.toContain("Alt");
   });
 
-  test("does not join the words of neighbouring blocks", () => {
+  test("does not join the words of neighboring blocks", () => {
     expect(countWords(textOf(treeOf("one\n\ntwo\n\n- three\n- four\n")))).toBe(
       4,
     );

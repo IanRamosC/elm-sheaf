@@ -178,7 +178,7 @@ describe("the documentation site", () => {
     }
   });
 
-  test("orders the sidebar and the neighbours like the index", () => {
+  test("orders the sidebar and the neighbors like the index", () => {
     const sidebar = /<nav class="sidebar"[^>]*>(.*?)<\/nav>/s.exec(
       read("guide/templates/index.html"),
     )?.[1];

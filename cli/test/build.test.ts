@@ -687,9 +687,9 @@ describe("build", () => {
         JSON.stringify({
           siteUrl: "https://example.com/",
           highlight: {
-            theme: { dark: "two-colour" },
+            theme: { dark: "two-color" },
             grammars: { nginx: "highlight/toy.tmLanguage.json" },
-            themes: { "two-colour": "highlight/two-colour.json" },
+            themes: { "two-color": "highlight/two-color.json" },
           },
         }),
       );
