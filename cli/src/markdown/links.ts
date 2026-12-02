@@ -336,7 +336,8 @@ function splitFragment(target: string): [string, string | undefined] {
     : [target.slice(0, hash), target.slice(hash + 1)];
 }
 
-function decode(text: string): string | undefined {
+/** Decodes a percent-encoded path, or gives `undefined` when its encoding is invalid. */
+export function decode(text: string): string | undefined {
   try {
     return decodeURIComponent(text);
   } catch {

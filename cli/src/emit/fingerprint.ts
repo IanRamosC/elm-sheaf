@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
+import { ContentFiles } from "../content/files";
+import type { Diagnostic, Span } from "../diagnostics/diagnostic";
+import { isLocal, references } from "./stylesheet-references";
+import { resolveTarget } from "./stylesheet-targets";
 import type { OutputFile } from "./write";
 
 /** A file of `static/` and the copy of it named by its contents, both relative to `dist/`. */
@@ -23,10 +27,14 @@ const HASH_LENGTH = 8;
  * `css/style.3f2a9c1e.css`. Paths are relative to `dist/`.
  */
 export function hashedPath(path: string, bytes: Uint8Array): string {
-  const hash = createHash("sha256")
-    .update(bytes)
-    .digest("hex")
-    .slice(0, HASH_LENGTH);
+  return withHash(path, contentHash(bytes));
+}
+
+function contentHash(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex").slice(0, HASH_LENGTH);
+}
+
+function withHash(path: string, hash: string): string {
   const extension = extname(path);
   return `${path.slice(0, path.length - extension.length)}.${hash}${extension}`;
 }
@@ -36,21 +44,144 @@ export function hashedPath(path: string, bytes: Uint8Array): string {
  * under its hashed name, so a page can link a name that changes with the
  * contents and be cached for as long as a server allows. The original stays
  * where it is, for anything that fetches it by its own name.
+ *
+ * A stylesheet's hashed copy names the hashed copies of the files its `url()`
+ * and `@import` targets refer to, so a cached stylesheet never gets a stale
+ * font or image. Those files, `referenced`, are copied under their hashed
+ * names too, and a stylesheet is hashed after the ones it imports, so a
+ * change anywhere below it changes its name.
  */
 export async function fingerprintedCopies(
   staticFiles: OutputFile[],
-): Promise<Fingerprints & { copies: OutputFile[] }> {
-  const fingerprints: Fingerprints = { stylesheets: [], scripts: [] };
-  const copies: OutputFile[] = [];
-  for (const file of staticFiles) {
-    if (file.kind !== "copy") continue;
-    const kind = kindOf(file.path);
-    if (kind === undefined) continue;
-    const hashed = hashedPath(file.path, await readFile(file.source));
-    fingerprints[kind].push({ path: file.path, hashed });
-    copies.push({ kind: "copy", path: hashed, source: file.source });
+  options: { basePath: string; leftOut: string[] },
+): Promise<
+  Fingerprints & {
+    copies: OutputFile[];
+    referenced: Fingerprinted[];
+    problems: Diagnostic[];
   }
-  return { ...fingerprints, copies };
+> {
+  const sources = new Map<string, string>();
+  for (const file of staticFiles) {
+    if (file.kind === "copy") sources.set(file.path, file.source);
+  }
+  const targetOptions = {
+    ...options,
+    files: new ContentFiles([...sources.keys()]),
+  };
+  const copies: OutputFile[] = [];
+  const referenced: Fingerprinted[] = [];
+  const problems: Diagnostic[] = [];
+  // Each file's hash once it is copied, so a file reached from several
+  // stylesheets is read and copied once.
+  const hashes = new Map<string, string>();
+  // The stylesheets being visited, outermost first, and those found in a
+  // cycle, whose hashed names are not used, since one of them would have to
+  // be hashed before the other.
+  const visiting: string[] = [];
+  const inCycle = new Set<string>();
+
+  const fingerprint = async (path: string): Promise<string> => {
+    const known = hashes.get(path);
+    if (known !== undefined) return known;
+    const source = sources.get(path) as string;
+    let copy: OutputFile;
+    let hash: string;
+    if (kindOf(path) === "stylesheets") {
+      visiting.push(path);
+      ({ copy, hash } = await stylesheetCopy(path, source));
+      visiting.pop();
+    } else {
+      hash = contentHash(await readFile(source));
+      copy = { kind: "copy", path: withHash(path, hash), source };
+      if (kindOf(path) === undefined) {
+        referenced.push({ path, hashed: copy.path });
+      }
+    }
+    hashes.set(path, hash);
+    copies.push(copy);
+    return hash;
+  };
+
+  const stylesheetCopy = async (
+    path: string,
+    source: string,
+  ): Promise<{ copy: OutputFile; hash: string }> => {
+    const bytes = await readFile(source);
+    // `ignoreBOM` keeps a byte order mark in the text, so a rewritten copy
+    // starts as the original does.
+    const css = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+    const replacements: { start: number; end: number; text: string }[] = [];
+    for (const reference of references(css)) {
+      if (!isLocal(reference.target)) continue;
+      const target = resolveTarget(path, reference.target, targetOptions);
+      if ("unchanged" in target) continue;
+      if ("problem" in target) {
+        problems.push({
+          severity: "error",
+          title: "BROKEN LINK",
+          message: target.problem,
+          sourcePath: `static/${path}`,
+          span: reference.span,
+          ...(target.hint === undefined ? {} : { hint: target.hint }),
+        });
+        continue;
+      }
+      const cycleStart = visiting.indexOf(target.found);
+      if (cycleStart !== -1) {
+        const cycle = [...visiting.slice(cycleStart), target.found];
+        for (const member of cycle) inCycle.add(member);
+        problems.push(importCycle(path, reference.span, cycle));
+        continue;
+      }
+      const hash = await fingerprint(target.found);
+      if (inCycle.has(target.found)) continue;
+      replacements.push({
+        start: reference.start,
+        end: reference.end,
+        text: `${target.before}.${hash}${target.after}`,
+      });
+    }
+    // Nothing to rewrite: copied as it is, so its bytes, in whatever
+    // encoding, are never decoded and written again.
+    if (replacements.length === 0) {
+      const hash = contentHash(bytes);
+      return {
+        copy: { kind: "copy", path: withHash(path, hash), source },
+        hash,
+      };
+    }
+    // From the end backward, so the offsets still to replace stay valid.
+    let text = css;
+    for (const { start, end, text: replacement } of replacements.reverse()) {
+      text = text.slice(0, start) + replacement + text.slice(end);
+    }
+    const hash = contentHash(new TextEncoder().encode(text));
+    return {
+      copy: { kind: "text", path: withHash(path, hash), content: text },
+      hash,
+    };
+  };
+
+  const fingerprints: Fingerprints = { stylesheets: [], scripts: [] };
+  for (const [path] of sources) {
+    const kind = kindOf(path);
+    if (kind === undefined) continue;
+    const hash = await fingerprint(path);
+    fingerprints[kind].push({ path, hashed: withHash(path, hash) });
+  }
+  return { ...fingerprints, copies, referenced, problems };
+}
+
+function importCycle(path: string, span: Span, cycle: string[]): Diagnostic {
+  return {
+    severity: "error",
+    title: "BAD STYLESHEET",
+    message: `This stylesheet imports itself, through ${cycle.map((member) => `\`${member}\``).join(" → ")}, so none of them can be named by its contents.`,
+    sourcePath: `static/${path}`,
+    span,
+    hint: "Remove one of these imports, so the stylesheets no longer import each other in a loop.",
+  };
 }
 
 /**

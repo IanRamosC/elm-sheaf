@@ -437,6 +437,80 @@ describe("build", () => {
       },
       SLOW,
     );
+
+    test(
+      "writes the files one refers to under their hashed names, and refers to those",
+      async () => {
+        const root = copyFixture("blog");
+        const style = join(root, "static/style.css");
+        const original = `${readFileSync(style, "utf8")}\nbody { background: url(/img/bg.png) }\n`;
+        writeFileSync(style, original);
+        mkdirSync(join(root, "static/img"));
+        writeFileSync(join(root, "static/img/bg.png"), "png");
+
+        const result = await build(root, options(root));
+
+        expect(titlesOf(result)).toEqual([]);
+        const background = hashedPath("img/bg.png", Buffer.from("png"));
+        expect(readFileSync(join(root, "dist", background), "utf8")).toBe(
+          "png",
+        );
+        const rewritten = original.replace(
+          "url(/img/bg.png)",
+          `url(/blog/${background})`,
+        );
+        const hashed = hashedPath("style.css", Buffer.from(rewritten));
+        expect(readFileSync(join(root, "dist", hashed), "utf8")).toBe(
+          rewritten,
+        );
+        expect(readFileSync(join(root, "dist/style.css"), "utf8")).toBe(
+          original,
+        );
+        expect(readFileSync(join(root, "dist/index.html"), "utf8")).toContain(
+          `href="/blog/${hashed}"`,
+        );
+      },
+      SLOW,
+    );
+
+    test(
+      "reports a file one refers to that is not in static/",
+      async () => {
+        const root = copyFixture("blog");
+        const style = join(root, "static/style.css");
+        writeFileSync(
+          style,
+          `${readFileSync(style, "utf8")}\nbody { background: url(nope.png) }\n`,
+        );
+
+        const result = await build(root, options(root));
+
+        expect(titlesOf(result)).toEqual(["BROKEN LINK"]);
+      },
+      SLOW,
+    );
+
+    test(
+      "reports a static file with the name of the hashed copy of a file one refers to",
+      async () => {
+        const root = copyFixture("blog");
+        const style = join(root, "static/style.css");
+        writeFileSync(
+          style,
+          `${readFileSync(style, "utf8")}\nbody { background: url(bg.png) }\n`,
+        );
+        writeFileSync(join(root, "static/bg.png"), "png");
+        writeFileSync(
+          join(root, "static", hashedPath("bg.png", Buffer.from("png"))),
+          "mine",
+        );
+
+        const result = await build(root, options(root));
+
+        expect(titlesOf(result)).toEqual(["STATIC FILE CLASH"]);
+      },
+      SLOW,
+    );
   });
 
   describe("scripts", () => {
