@@ -24,6 +24,7 @@ import Sheaf.Internal.Head as Head exposing (FeedFormat(..))
 import Sheaf.Internal.Hint as Hint
 import Sheaf.Internal.Html as Html exposing (GroupLink, HtmlProblem(..), Url(..))
 import Sheaf.Internal.Path as Path
+import Sheaf.Internal.Pattern as Pattern
 import Sheaf.Internal.Protocol as Protocol exposing (Diagnostic, Severity(..))
 import Sheaf.Internal.Site exposing (Page)
 import Sheaf.Ref as Ref exposing (Ref)
@@ -87,8 +88,9 @@ type alias CheckedPage =
 {-| What checking a page needs from the build: where the site is, and what is
 wrong with a link to a document or a group, if anything, the site paths of
 the feeds it writes in a format and the paths of its feeds as written, with
-`:group` in a feed for each group, and the hashed path of each stylesheet and
-script of the site by its path.
+`:group` in a feed for each group, those of its feeds for each group alone,
+the slug of a group value as written in frontmatter, and the hashed path of
+each stylesheet and script of the site by its path.
 -}
 type alias Build =
     { origin : String
@@ -97,19 +99,32 @@ type alias Build =
     , groupLinkProblem : GroupLink -> Maybe GroupLinkProblem
     , feedPaths : FeedFormat -> List String
     , feedPatterns : FeedFormat -> List String
+    , groupedFeedPatterns : FeedFormat -> List String
+    , groupSlug : String -> Maybe String
     , stylesheets : Dict String String
     , scripts : Dict String String
     }
 
 
 {-| Find a page's problems, and render its head.
+
+The page comes back with its links to a group's feeds resolved to the
+feeds' paths, so that what reads its head later sees only paths.
+
 -}
 check : Build -> UncheckedPage -> CheckedPage
 check build unchecked =
     let
+        ( resolvedHead, brokenGroupFeeds ) =
+            resolveGroupFeeds build unchecked.page.head
+
+        given : Page
+        given =
+            unchecked.page
+
         page : Page
         page =
-            unchecked.page
+            { given | head = resolvedHead }
 
         links : Html.Links
         links =
@@ -133,7 +148,7 @@ check build unchecked =
             Html.node "title" [] [ Html.text page.title ]
                 :: List.concatMap (Head.toHtml { origin = build.origin, basePath = build.basePath, stylesheets = build.stylesheets, scripts = build.scripts, url = ownUrl }) page.head
     in
-    { unchecked = unchecked
+    { unchecked = { unchecked | page = page }
     , head = head
     , links = links
     , brokenLinks =
@@ -154,6 +169,7 @@ check build unchecked =
                             Nothing
                 )
         )
+            ++ brokenGroupFeeds
             ++ List.filterMap (unknownFeed build) page.head
             ++ List.filterMap (unknownStylesheet build.stylesheets) page.head
             ++ List.filterMap (unknownScript build.scripts) page.head
@@ -161,7 +177,7 @@ check build unchecked =
     -- Checked before resolving, which would hide a bad site path.
     , problems =
         List.map (invalidHtml subject) (List.concatMap Html.problems (head ++ page.body))
-            ++ List.map (invalidHeadPath subject) (List.concatMap Head.problems page.head)
+            ++ List.map (invalidHeadPath subject) (List.concatMap Head.problems given.head)
             ++ List.map (badScriptAttribute subject) (List.concatMap Head.scriptProblems page.head)
     }
 
@@ -179,25 +195,90 @@ type BrokenLink
     = BrokenDocumentLink Ref LinkProblem
     | BrokenGroupLink GroupLink GroupLinkProblem
     | UnknownFeed FeedFormat String (List String)
+    | UnknownGroupFeed FeedFormat String (List String)
+    | BrokenGroupFeed FeedFormat GroupLink GroupLinkProblem
     | UnknownStylesheet String (List String)
     | UnknownScript String (List String)
 
 
-{-| Feeds are written at their path without the leading slash, so that is how
-paths are compared. The hint names the feeds as written, so that a feed for
-each of many groups is named once.
+{-| The hint names the feeds as written, so that a feed for each of many
+groups is named once.
 -}
 unknownFeed : { a | feedPaths : FeedFormat -> List String, feedPatterns : FeedFormat -> List String } -> Head.Tag -> Maybe BrokenLink
 unknownFeed { feedPaths, feedPatterns } tag =
     Head.siteFeed tag
         |> Maybe.andThen
             (\( format, path ) ->
-                if List.member (Path.dropLeadingSlash path) (List.map Path.dropLeadingSlash (feedPaths format)) then
+                if isFeedPath (feedPaths format) path then
                     Nothing
 
                 else
                     Just (UnknownFeed format path (feedPatterns format))
             )
+
+
+{-| Feeds are written at their path without the leading slash, so that is how
+paths are compared.
+-}
+isFeedPath : List String -> String -> Bool
+isFeedPath feedPaths path =
+    List.member (Path.dropLeadingSlash path) (List.map Path.dropLeadingSlash feedPaths)
+
+
+{-| A head with each link to a group's feed made a link to the feed's path,
+and the links that have no feed to point to. Those are left out: the page is
+not written, since they are reported.
+-}
+resolveGroupFeeds : Build -> List Head.Tag -> ( List Head.Tag, List BrokenLink )
+resolveGroupFeeds build tags =
+    List.foldr
+        (\tag ( kept, broken ) ->
+            case tag of
+                Head.GroupFeed format feed value ->
+                    if not (List.isEmpty (Head.problems tag)) then
+                        -- A pattern that isn't a path is reported as such.
+                        ( kept, broken )
+
+                    else
+                        case groupFeedPath build format feed.pattern value of
+                            Ok path ->
+                                ( Head.AlternateFeed format { title = feed.title, path = path } :: kept, broken )
+
+                            Err link ->
+                                ( kept, link :: broken )
+
+                _ ->
+                    ( tag :: kept, broken )
+        )
+        ( [], [] )
+        tags
+
+
+{-| The pattern is checked before the value is filled in, so that a pattern
+without `:group`, such as the site's own `/feed.xml`, can't pass for a
+group's feed.
+-}
+groupFeedPath : Build -> FeedFormat -> String -> String -> Result BrokenLink String
+groupFeedPath build format pattern value =
+    if List.member pattern (build.groupedFeedPatterns format) then
+        case build.groupSlug value of
+            Just slug ->
+                let
+                    path : String
+                    path =
+                        Pattern.fill Pattern.Group slug pattern
+                in
+                if isFeedPath (build.feedPaths format) path then
+                    Ok path
+
+                else
+                    Err (BrokenGroupFeed format { pattern = pattern, value = value } EmptyGroup)
+
+            Nothing ->
+                Err (BrokenGroupFeed format { pattern = pattern, value = value } ValueWithoutSlug)
+
+    else
+        Err (UnknownGroupFeed format pattern (build.groupedFeedPatterns format))
 
 
 {-| Stylesheets are found by their path without the leading slash, as they are
@@ -389,6 +470,12 @@ brokenLinkDiagnostic repeated =
         UnknownFeed format path declared ->
             unknownFeedDiagnostic repeated format path declared
 
+        UnknownGroupFeed format pattern declared ->
+            unknownGroupFeedDiagnostic repeated format pattern declared
+
+        BrokenGroupFeed format link problem ->
+            groupLinkDiagnostic (subject ++ " a `" ++ groupFeedFunction format ++ "` links to the feed of") link problem
+
         UnknownStylesheet path known ->
             unknownStylesheetDiagnostic repeated path known
 
@@ -412,6 +499,47 @@ unknownFeedDiagnostic repeated format path declared =
     , span = Nothing
     , hint = Just (declaredHint name declared)
     }
+
+
+unknownGroupFeedDiagnostic : RepeatedLink -> FeedFormat -> String -> List String -> Diagnostic
+unknownGroupFeedDiagnostic repeated format pattern declared =
+    let
+        name : String
+        name =
+            feedFormatName format
+    in
+    { severity = Error
+    , title = "UNKNOWN FEED"
+    , message =
+        linksFrom repeated
+            ++ ", with `"
+            ++ groupFeedFunction format
+            ++ "`, to the feeds of `"
+            ++ pattern
+            ++ "`, but no `Feed.groupedBy` has that "
+            ++ name
+            ++ " pattern.\n\n"
+            ++ foundWhile repeated
+    , sourcePath = Nothing
+    , span = Nothing
+    , hint =
+        case declared of
+            [] ->
+                Just "The site has no feed for each group."
+
+            _ ->
+                Just ("The " ++ name ++ " patterns of `Feed.groupedBy` feeds are " ++ codeList declared ++ ".")
+    }
+
+
+groupFeedFunction : FeedFormat -> String
+groupFeedFunction format =
+    case format of
+        Rss ->
+            "Head.groupRssFeed"
+
+        Atom ->
+            "Head.groupAtomFeed"
 
 
 unknownStylesheetDiagnostic : RepeatedLink -> String -> List String -> Diagnostic
@@ -446,11 +574,18 @@ unknownScriptDiagnostic repeated path known =
 -}
 linksTo : RepeatedLink -> String
 linksTo repeated =
+    linksFrom repeated ++ " to"
+
+
+{-| How a message starts when the function that made the link comes next.
+-}
+linksFrom : RepeatedLink -> String
+linksFrom repeated =
     if repeated.pages == 1 then
-        "This page links to"
+        "This page links"
 
     else
-        "These " ++ String.fromInt repeated.pages ++ " pages link to"
+        "These " ++ String.fromInt repeated.pages ++ " pages link"
 
 
 {-| How a message ends: where the link was found.
@@ -471,7 +606,12 @@ declaredHint name paths =
             "The site declares no " ++ name ++ " feed. Add a `Feed` to the site's `feeds`, or remove the tag."
 
         _ ->
-            "The " ++ name ++ " feeds of the site are " ++ String.join ", " (List.map (\path -> "`" ++ path ++ "`") paths) ++ "."
+            "The " ++ name ++ " feeds of the site are " ++ codeList paths ++ "."
+
+
+codeList : List String -> String
+codeList items =
+    String.join ", " (List.map (\item -> "`" ++ item ++ "`") items)
 
 
 feedFormatName : FeedFormat -> String

@@ -2,7 +2,7 @@ module Sheaf.Head exposing
     ( Tag
     , description, canonical
     , openGraph, Kind(..), twitterCard, Card(..)
-    , stylesheet, icon, rssFeed, atomFeed
+    , stylesheet, icon, rssFeed, atomFeed, groupRssFeed, groupAtomFeed
     , script, Loading(..), CrossOrigin(..)
     , meta
     )
@@ -46,7 +46,7 @@ is used as given. Any other path, such as `style.css` or
 
 # Linked files
 
-@docs stylesheet, icon, rssFeed, atomFeed
+@docs stylesheet, icon, rssFeed, atomFeed, groupRssFeed, groupAtomFeed
 
 
 # Scripts
@@ -204,6 +204,43 @@ build reports an `UNKNOWN FEED`. A full URL is not checked.
 atomFeed : { title : String, path : String } -> Tag
 atomFeed =
     Internal.AlternateFeed Internal.Atom
+
+
+{-| `<link rel="alternate">` to the RSS feed of a group, given the `rss`
+pattern of a [`Feed.groupedBy`](Sheaf-Feed#groupedBy) feed and a value as
+written in frontmatter, as a [`Route.groupedBy`](Sheaf-Route#groupedBy)
+template receives it:
+
+    Route.groupedBy "/tags/:group/"
+        { by = .tags, perPage = Nothing }
+        posts
+        (\tag listing ->
+            { title = tag
+            , head =
+                [ Head.groupRssFeed { title = "Posts about " ++ tag, pattern = "/tags/:group/feed.xml" } tag ]
+            , body = tagPage tag listing
+            }
+        )
+
+The value finds its group as in [`Sheaf.groupLink`](Sheaf#groupLink): any
+spelling that finds the same group finds the same feed. A pattern that is not
+the `rss` pattern of a `Feed.groupedBy` feed is `UNKNOWN FEED`, a value no
+document has is `MISSING SLUG`, and a value whose group has no feed, such as a
+group of drafts only, is `LINK TO EMPTY GROUP`.
+
+-}
+groupRssFeed : { title : String, pattern : String } -> String -> Tag
+groupRssFeed =
+    Internal.GroupFeed Internal.Rss
+
+
+{-| `<link rel="alternate">` to the Atom feed of a group, given the `atom`
+pattern of a [`Feed.groupedBy`](Sheaf-Feed#groupedBy) feed and a value as
+written in frontmatter. It is checked as [`groupRssFeed`](#groupRssFeed) is.
+-}
+groupAtomFeed : { title : String, pattern : String } -> String -> Tag
+groupAtomFeed =
+    Internal.GroupFeed Internal.Atom
 
 
 {-| `<script src>`, a script file for the page to load. It has no content:

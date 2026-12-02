@@ -79,10 +79,9 @@ A page's slug can't be one of the blog's own folders, such as `archive` or
 `tags`: both would be written to the same file, which is `DUPLICATE PAGE`.
 
 You can add to the preset with `Sheaf.withRoutes`, `Sheaf.withFeeds` and
-`Sheaf.withComponents`, or build a site without it (see [Routes](#routes)). The
-links from a tag's pages to that tag's feeds are the one part the public API
-doesn't offer yet: a site built without the preset can write the feeds with
-`Feed.groupedBy`, but can't link them from its group pages.
+`Sheaf.withComponents`, or build a site without it (see [Routes](#routes)).
+Everything the preset does, including the links from a tag's pages to that
+tag's feeds, can be written with the public API ([Feeds](#feeds)).
 
 ## Pages
 
@@ -331,8 +330,8 @@ tagLinks names =
 ### The head
 
 `Sheaf.Head` makes the tags of a page's `<head>`: `description`, `canonical`,
-`stylesheet`, `script`, `icon`, `rssFeed`, `atomFeed`, `meta`, and Open Graph and Twitter
-tags for link previews. The starter's layout starts every page with:
+`stylesheet`, `script`, `icon`, `rssFeed`, `atomFeed`, `groupRssFeed`,
+`groupAtomFeed`, `meta`, and Open Graph and Twitter tags for link previews. The starter's layout starts every page with:
 
 ```elm
 Head.canonical
@@ -632,10 +631,31 @@ first, keeps at most `limit` of them, and is titled after the site and the
 group's name, as in `My Blog · Elm`, where `Elm` is the group's most common
 spelling, the same name the group's page template receives.
 
-The blog preset links each tag's feed from that tag's pages. Elsewhere,
-`Head.rssFeed` and `Head.atomFeed` can link a group's feed only where its path
-is known, such as `/tags/elm/feed.xml`; a path no feed writes is
-`UNKNOWN FEED`.
+A group's pages link its feeds with `Head.groupRssFeed` and
+`Head.groupAtomFeed`, given the feed's pattern and the group's name as the
+template receives it, as `Sheaf.groupLink` is given a route's pattern:
+
+```elm
+Route.groupedBy "/tags/:group/"
+    { by = .tags, perPage = Nothing }
+    posts
+    (\tag listing ->
+        { title = tag
+        , head =
+            [ Head.groupRssFeed { title = "Posts about " ++ tag, pattern = "/tags/:group/feed.xml" } tag
+            , Head.groupAtomFeed { title = "Posts about " ++ tag, pattern = "/tags/:group/atom.xml" } tag
+            ]
+        , body = tagPage tag listing
+        }
+    )
+```
+
+Any spelling of a group finds the same feeds, as for `Sheaf.groupLink`. A
+pattern that isn't the `rss` (or `atom`) pattern of a `Feed.groupedBy` feed is
+`UNKNOWN FEED`, even the path of another feed, such as `/feed.xml`. A name no
+document has is `MISSING SLUG`, and a group with no feed, such as one whose
+documents are all drafts, is `LINK TO EMPTY GROUP`. The blog preset links each
+tag's feeds this way.
 
 A feed's items link to their documents, so the collection needs a
 `Route.eachItem` or `Route.eachItemIn` route; without one, the feed is

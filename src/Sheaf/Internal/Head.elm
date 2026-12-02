@@ -37,6 +37,7 @@ type Tag
     | Stylesheet String
     | Icon { path : String, mediaType : String }
     | AlternateFeed FeedFormat { title : String, path : String }
+    | GroupFeed FeedFormat { title : String, pattern : String } String
     | Meta { name : String, content : String }
     | Script
         { src : String
@@ -184,6 +185,11 @@ toHtml context tag =
                             []
                     )
                 |> maybeToList
+
+        GroupFeed _ _ _ ->
+            -- `Check.check` resolves these to `AlternateFeed` before the head
+            -- is rendered.
+            []
 
         Meta { name, content } ->
             [ metaNamed name content ]
@@ -432,6 +438,12 @@ problems tag =
 
         AlternateFeed Atom { path } ->
             check "Head.atomFeed" path
+
+        GroupFeed Rss { pattern } _ ->
+            check "Head.groupRssFeed" pattern
+
+        GroupFeed Atom { pattern } _ ->
+            check "Head.groupAtomFeed" pattern
 
         Description _ ->
             []

@@ -158,6 +158,17 @@ describe("the default starter", () => {
     );
   });
 
+  test("each post's older and newer links say which way they go", () => {
+    const linkTo = (page: string, target: string) =>
+      read(page).match(new RegExp(`<a [^>]*href="${target}"[^>]*>`))?.[0];
+    expect(linkTo("posts/welcome/index.html", "/posts/older/")).toContain(
+      'rel="prev"',
+    );
+    expect(linkTo("posts/older/index.html", "/posts/welcome/")).toContain(
+      'rel="next"',
+    );
+  });
+
   test("each feed is linked once from the head", () => {
     const index = read("index.html");
     expect(
