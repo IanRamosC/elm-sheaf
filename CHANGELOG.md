@@ -6,6 +6,11 @@ numbers are those of the npm package `elm-sheaf`.
 
 ## Unreleased
 
+### Added
+
+- `Sheaf.linkWith` and `Sheaf.groupLinkWith`: checked links that carry
+  attributes such as `aria-current` or `rel`.
+
 ## [1.0.0] - 2026-12-01
 
 The first release. Later releases list what is added, changed and fixed.
