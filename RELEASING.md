@@ -43,18 +43,38 @@ A tag `v*` starts these jobs, each after the ones before it:
    version, it skips the publish and says so in a notice.
 5. `release` creates the GitHub release with every file in `cli/out/`, or
    replaces the files of a release an earlier run created.
+6. `docs` and `packages` both follow `release`, and neither waits for the
+   other. `docs` publishes the website from the tag. `packages` writes the
+   Homebrew formula and the Scoop manifest from `SHA256SUMS` and pushes
+   `Formula/sheaf.rb` to `IanRamosC/homebrew-tap` and `bucket/sheaf.json` to
+   `IanRamosC/scoop-bucket`. A run that finds both files unchanged commits
+   nothing.
 
 npm comes before the GitHub release because npm never takes a version twice,
 while a release can be made again.
 
 Only `npm` can get an OIDC token (`id-token: write`), and only `release` can
 write to the repository (`contents: write`). The other jobs only read, and
-`intel-binary` has no permissions at all.
+`intel-binary` has no permissions at all. `packages` writes to other
+repositories, which the workflow's own token can't do, so it uses the
+`PACKAGES_TOKEN` secret.
 
 To rehearse a release before tagging, run `gh workflow run release.yml --ref
 <branch>`, or "Run workflow" in the Actions tab: it runs `ci`, `binaries` and
 `intel-binary`, checking the Intel binary against `cli/package.json`'s version,
-and skips `tag-check`, `npm` and `release`.
+and skips `tag-check`, `npm`, `release`, `packages` and `docs`. The `binaries`
+job prints the formula and the manifest a release would push. To check the
+formula end to end, install it from a local tap:
+
+```sh
+brew tap-new "$USER/local"
+cp sheaf.rb "$(brew --repository "$USER/local")/Formula/sheaf.rb"
+brew install "$USER/local/sheaf"
+sheaf --version
+```
+
+The formula's download URLs point at a release, so `brew install` works only
+once the release exists. Before that, `ruby -c sheaf.rb` checks its syntax.
 
 ## The first release, 1.0.0
 
@@ -147,6 +167,25 @@ From then on `bunx elm-sheaf init my-blog` makes a site that depends on the
 published packages: `elm-sheaf` from npm and `ianramosc/elm-sheaf` from the
 Elm package website. `--local` stays for working on Sheaf itself.
 
+## Homebrew and Scoop
+
+Before the first release that publishes them, set these up once. The release
+workflow's `packages` job pushes to a tap and a bucket, which are repositories
+of their own.
+
+1. Create the public repository `IanRamosC/homebrew-tap` with a README, and
+   `IanRamosC/scoop-bucket` with a README.
+2. Create a fine-grained personal access token: resource owner `IanRamosC`,
+   repository access "Only select repositories", those two, and the
+   permission "Contents: Read and write" (read access to metadata is added
+   automatically). Give it an expiry you're comfortable renewing.
+3. In `IanRamosC/elm-sheaf`, under Settings, Secrets and variables, Actions,
+   add the token as the secret `PACKAGES_TOKEN`.
+
+When the token expires, make a new one and replace the secret. Until then,
+`packages` fails naming the secret, and the release and the website are
+unaffected.
+
 ## Every later release
 
 1. In `CHANGELOG.md`, rename `## Unreleased` to `## [<version>] - <date>`.
@@ -169,12 +208,18 @@ Elm package website. `--local` stays for working on Sheaf itself.
    ```
 
 5. Watch the run with `gh run watch`, or in the Actions tab, until the release
-   appears on the Releases page. Its last job publishes the website from the
-   tag.
+   appears on the Releases page. The two jobs after it publish the website from
+   the tag (`docs`) and update the Homebrew formula and the Scoop manifest
+   (`packages`).
 6. On `main`, set the version to the next one with `-dev`, such as
    `1.2.0-dev`, in both places, and open a new `## Unreleased` section in the
    changelog. While `main` carries a `-dev` version, `tag-check` refuses any
    tag pushed from it by mistake.
+
+To run only `packages` again, take its job id from `gh run view <run-id>` and
+run `gh run rerun <run-id> --job <job-id>`. Do it only for the latest tag: the
+job writes the files of the tag it runs on, so re-running an older tag's job
+rolls the formula and the manifest back to that version.
 
 ## The website
 
@@ -263,6 +308,24 @@ seven days, while the `binaries` job's files are kept.
   Otherwise fix `main` and release 1.0.1.
 - **`npm` published, and `release` failed.** Re-run the workflow. The tag
   can't move, because npm already has that version from that commit.
+- **`packages` failed because the secret is missing or the token expired.**
+  Nothing else is affected. Fix the secret, as in
+  [Homebrew and Scoop](#homebrew-and-scoop), and re-run only that job:
+  `gh run rerun <run-id> --job <job-id>`, with the id from
+  `gh run view <run-id>`. Run it only for the latest tag: re-running an older
+  tag's job rolls the formula and the manifest back to that version.
+- **`packages` failed because its code is wrong.** Download the release's
+  checksums, write the files and push them by hand to the tap and the bucket,
+  then fix the job on `main` for the next release:
+
+  ```sh
+  gh release download v1.1.0 --pattern SHA256SUMS
+  cd cli
+  bun scripts/package-manifests.ts v1.1.0 ../SHA256SUMS ../packages
+  ```
+
+  Copy `sheaf.rb` to `Formula/sheaf.rb` in the tap, and `sheaf.json` to
+  `bucket/sheaf.json` in the bucket.
 - **The published version is broken.** npm never takes a version twice:
   deprecate it with `npm deprecate elm-sheaf@<version> "<reason>"` and release
   the next patch version.

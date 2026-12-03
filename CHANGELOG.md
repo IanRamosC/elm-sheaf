@@ -17,6 +17,7 @@ numbers are those of the npm package `elm-sheaf`.
   its `url()` and `@import` name, so fonts and images can be cached as long as
   the stylesheet. A missing file is a `BROKEN LINK` warning and is left as
   written, as before, and an `@import` cycle is a `BAD STYLESHEET` warning.
+- Install Sheaf with Homebrew (`brew install ianramosc/tap/sheaf`) or Scoop.
 
 ### Changed
 

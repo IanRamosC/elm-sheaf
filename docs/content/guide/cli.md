@@ -26,7 +26,7 @@ Options:
 
 Inside a site made by `sheaf init`, run the commands with `bun run dev`,
 `bun run build` and `bun run check`, or with `bun sheaf` when you pass an
-option, or with `sheaf` if you installed the standalone binary. Outside a site,
+option, or with `sheaf` if you installed the standalone binary, with Homebrew or with Scoop. Outside a site,
 `bunx elm-sheaf` runs the latest published version.
 
 `build`, `check` and `dev` run in the site's folder, the one with `sheaf.json`.
