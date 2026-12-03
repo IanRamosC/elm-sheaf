@@ -37,6 +37,31 @@ There is nothing to install: `bunx elm-sheaf` downloads Sheaf and runs it.
 The site it creates lists Sheaf and Elm in its `package.json`, so `bun install`
 in the site provides both, and `bun sheaf` runs the site's own copy.
 
+### With Homebrew
+
+On macOS and Linux:
+
+```sh
+brew install ianramosc/tap/sheaf
+```
+
+Homebrew installs the standalone binary below, so it needs no Bun. It doesn't
+install Elm: Elm 0.19.3 must be on your `PATH`, as the note after the binary
+says. `sheaf --version` checks that your shell finds Sheaf.
+
+### With Scoop
+
+On Windows:
+
+```sh
+scoop bucket add sheaf https://github.com/IanRamosC/scoop-bucket
+scoop install sheaf
+```
+
+Scoop installs the standalone binary below too, and doesn't install Elm
+either: Elm 0.19.3 must be on your `PATH`. `sheaf --version` checks that your
+shell finds Sheaf.
+
 ### As a standalone binary
 
 The binary is Sheaf compiled together with Bun, so it needs no Bun. Download
@@ -113,7 +138,7 @@ it finds Elm.
 ## Create a site
 
 Create the site with `bunx elm-sheaf init my-blog`, or with
-`sheaf init my-blog` if you installed the binary.
+`sheaf init my-blog` if you installed the binary, with Homebrew or with Scoop.
 
 `init` creates `my-blog` if it doesn't exist. It refuses a folder that has
 anything in it, hidden files included, with `FOLDER NOT EMPTY`, and writes
