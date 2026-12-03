@@ -12,11 +12,27 @@ import packageJson from "../../package.json";
 import { PROTOCOL_VERSION } from "./protocol";
 
 const GENERATED_DIRECTORY = ".sheaf/gen";
-const RECORD = ".sheaf/compile.json";
 const SKIPPED_DIRECTORIES = new Set(["node_modules", "elm-stuff"]);
 
 /** What a compile depends on besides the files. */
 export type CompileSettings = { elmVersion: string; optimize: boolean };
+
+/** Where a compile writes its JavaScript, and the record of what it was compiled from. */
+export type CompileSlot = { output: string; record: string };
+
+/**
+ * The files of one `--optimize` setting. Each setting keeps its own, so
+ * `dev` and `build` don't replace each other's compile. The unoptimized slot
+ * keeps the names a cache from before there were two slots used.
+ */
+export function compileSlot(optimize: boolean): CompileSlot {
+  return optimize
+    ? {
+        output: ".sheaf/site.optimized.js",
+        record: ".sheaf/compile.optimized.json",
+      }
+    : { output: ".sheaf/site.js", record: ".sheaf/compile.json" };
+}
 
 /** The last successful compile: what it read, and the hash of what it wrote. */
 type CompileRecord = { fingerprint: string; output: string };
@@ -65,16 +81,16 @@ export async function fingerprint(
   }
 }
 
-/** The JavaScript of the last compile, if it was compiled from `fingerprint` and is still unchanged. */
+/** The JavaScript of the slot's last compile, if it was compiled from `fingerprint` and is still unchanged. */
 export async function cachedOutput(
   siteRoot: string,
-  compiledPath: string,
+  slot: CompileSlot,
   currentFingerprint: string,
 ): Promise<string | undefined> {
-  const record = await readRecord(siteRoot);
+  const record = await readRecord(siteRoot, slot);
   if (record?.fingerprint !== currentFingerprint) return undefined;
   try {
-    const code = await readFile(join(siteRoot, compiledPath), "utf8");
+    const code = await readFile(join(siteRoot, slot.output), "utf8");
     return sha256(code) === record.output ? code : undefined;
   } catch {
     return undefined;
@@ -84,6 +100,7 @@ export async function cachedOutput(
 /** Records a successful compile, written under another name and renamed so it is never half written. */
 export async function saveRecord(
   siteRoot: string,
+  slot: CompileSlot,
   currentFingerprint: string,
   code: string,
 ): Promise<void> {
@@ -91,7 +108,7 @@ export async function saveRecord(
     fingerprint: currentFingerprint,
     output: sha256(code),
   };
-  const path = join(siteRoot, RECORD);
+  const path = join(siteRoot, slot.record);
   const temporary = `${path}.${process.pid}.tmp`;
   try {
     await writeFile(temporary, `${JSON.stringify(record)}\n`);
@@ -101,17 +118,21 @@ export async function saveRecord(
   }
 }
 
-/** Forgets the last compile, before one that may fail. */
-export async function removeRecord(siteRoot: string): Promise<void> {
-  await rm(join(siteRoot, RECORD), { force: true });
+/** Forgets the slot's last compile, before one that may fail. */
+export async function removeRecord(
+  siteRoot: string,
+  slot: CompileSlot,
+): Promise<void> {
+  await rm(join(siteRoot, slot.record), { force: true });
 }
 
 async function readRecord(
   siteRoot: string,
+  slot: CompileSlot,
 ): Promise<CompileRecord | undefined> {
   try {
     const parsed: unknown = JSON.parse(
-      await readFile(join(siteRoot, RECORD), "utf8"),
+      await readFile(join(siteRoot, slot.record), "utf8"),
     );
     if (
       typeof parsed === "object" &&

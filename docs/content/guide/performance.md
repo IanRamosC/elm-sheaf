@@ -29,7 +29,9 @@ build uses `--optimize`. So a build after editing a document compiles
 nothing, and a build after editing a template compiles once. Adding, removing
 or renaming a document changes the generated modules, so that build compiles
 once too. The Elm version is remembered in `.sheaf/` as well, so a build that
-skips the compiler doesn't start Elm at all.
+skips the compiler doesn't start Elm at all. Each `--optimize` setting keeps
+its own compiled site, so switching between `sheaf dev` and `sheaf build`
+compiles once for each and never again.
 
 The other steps are made to take less time:
 

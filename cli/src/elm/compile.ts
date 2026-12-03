@@ -5,7 +5,9 @@ import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import { ELM_NPM_VERSION } from "../init/project-files";
 import { err, ok, type Result } from "../result";
 import {
+  type CompileSlot,
   cachedOutput,
+  compileSlot,
   fingerprint,
   removeRecord,
   saveRecord,
@@ -15,7 +17,6 @@ import { elmVersion } from "./elm-version";
 const REQUIRED_ELM_VERSION = "0.19.3";
 const INSTALL_HINT = `Install Elm ${REQUIRED_ELM_VERSION}: npm install --save-dev elm@${ELM_NPM_VERSION}`;
 const ENTRY_POINT = ".sheaf/gen/SheafMain.elm";
-const COMPILED_OUTPUT = ".sheaf/site.js";
 // `elm make` names its output by extension, so the temporary name keeps `.js`.
 const TEMPORARY_OUTPUT = `.sheaf/site.${process.pid}.tmp.js`;
 
@@ -244,12 +245,15 @@ function diagnosticsOf(report: ElmReport, siteRoot: string): Diagnostic[] {
   );
 }
 
-/** Reads the compiled JavaScript and renames it to `site.js`, leaving no temporary file behind. */
-async function moveIntoPlace(siteRoot: string): Promise<string> {
+/** Reads the compiled JavaScript and renames it to the slot's output, leaving no temporary file behind. */
+async function moveIntoPlace(
+  siteRoot: string,
+  slot: CompileSlot,
+): Promise<string> {
   const temporary = join(siteRoot, TEMPORARY_OUTPUT);
   try {
     const code = await readFile(temporary, "utf8");
-    await rename(temporary, join(siteRoot, COMPILED_OUTPUT));
+    await rename(temporary, join(siteRoot, slot.output));
     return code;
   } finally {
     await rm(temporary, { force: true });
@@ -265,6 +269,7 @@ async function moveIntoPlace(siteRoot: string): Promise<string> {
  */
 async function recordCompile(
   siteRoot: string,
+  slot: CompileSlot,
   before: string,
   options: { elm: Elm; optimize: boolean },
   code: string,
@@ -275,7 +280,7 @@ async function recordCompile(
   });
   if (after !== before) return;
   try {
-    await saveRecord(siteRoot, before, code);
+    await saveRecord(siteRoot, slot, before, code);
   } catch {
     // The next build compiles again.
   }
@@ -283,34 +288,32 @@ async function recordCompile(
 
 /**
  * Compiles the generated entry point with `elm`, returning the JavaScript.
- * `--optimize` is for `build`; `dev` leaves it off. When nothing Elm reads
- * has changed since the last successful compile, it returns that compile's
- * output instead, with `cached` set. The code is returned rather than a path
- * so that what runs is what was checked, even if another build replaces
- * `site.js` meanwhile.
+ * `--optimize` is for `build`; `dev` leaves it off, and each setting keeps
+ * its own compiled site. When nothing Elm reads has changed since the last
+ * successful compile with the same setting, it returns that compile's output
+ * instead, with `cached` set. The code is returned rather than a path so
+ * that what runs is what was checked, even if another build replaces the
+ * compiled site meanwhile.
  */
 export async function compileElm(
   siteRoot: string,
   options: { elm: Elm; optimize: boolean },
 ): Promise<Result<{ code: string; cached: boolean }, Diagnostic[]>> {
+  const slot = compileSlot(options.optimize);
   const currentFingerprint = await fingerprint(siteRoot, {
     elmVersion: options.elm.version,
     optimize: options.optimize,
   });
   if (currentFingerprint !== undefined) {
-    const code = await cachedOutput(
-      siteRoot,
-      COMPILED_OUTPUT,
-      currentFingerprint,
-    );
+    const code = await cachedOutput(siteRoot, slot, currentFingerprint);
     if (code !== undefined) return ok({ code, cached: true });
   }
 
   // `elm make` leaves the old output in place when it fails; remove it, and
   // the record of it, first so nothing can run a site that no longer matches
-  // its source.
-  await removeRecord(siteRoot);
-  await rm(join(siteRoot, COMPILED_OUTPUT), { force: true });
+  // its source. The other setting's slot is not touched.
+  await removeRecord(siteRoot, slot);
+  await rm(join(siteRoot, slot.output), { force: true });
   const args = [
     "make",
     ENTRY_POINT,
@@ -321,9 +324,9 @@ export async function compileElm(
   ];
   const { exitCode, stderr } = await run(options.elm.path, args, siteRoot);
   if (exitCode === 0) {
-    const code = await moveIntoPlace(siteRoot);
+    const code = await moveIntoPlace(siteRoot, slot);
     if (currentFingerprint !== undefined) {
-      await recordCompile(siteRoot, currentFingerprint, options, code);
+      await recordCompile(siteRoot, slot, currentFingerprint, options, code);
     }
     return ok({ code, cached: false });
   }

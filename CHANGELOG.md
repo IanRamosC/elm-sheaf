@@ -21,6 +21,8 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Changed
 
+- The compile cache keeps one compiled site for `sheaf dev` and one for
+  `sheaf build`, so switching between them no longer compiles Elm each time.
 - The starter's links to the older and newer post carry `rel="prev"` and
   `rel="next"`.
 - A group's feeds link to the group's page instead of the home page: the
