@@ -49,12 +49,15 @@ function sheafJson(
  * given time to fall out of that window first. A watcher also misses changes
  * until it is running, which can take a while on a busy machine, so the site
  * root and `content/` are each written to until a change is reported, and the
- * count starts after that.
+ * count starts after that. The start-up change every new watcher reports is
+ * consumed first.
  */
 async function watchCounting(): Promise<{ calls: () => number }> {
   await Bun.sleep(50);
   let calls = 0;
   watchers.push(watchSite(root, () => calls++));
+  await waitUntil(() => calls === 1);
+  await Bun.sleep(SETTLE);
   const elmJsonPath = join(root, "elm.json");
   const probes = [
     { path: elmJsonPath, text: readFileSync(elmJsonPath, "utf8") },
@@ -139,6 +142,55 @@ describe("watchedPaths", () => {
 });
 
 describe("watchSite", () => {
+  test("reports one change after it starts, with nothing written", async () => {
+    writeFileSync(join(root, "elm.json"), elmJson(["src"]));
+    let calls = 0;
+    watchers.push(watchSite(root, () => calls++));
+
+    await waitUntil(() => calls === 1);
+    await Bun.sleep(SETTLE);
+    expect(calls).toBe(1);
+  });
+
+  test("reports one more change after elm.json reopens the watchers", async () => {
+    writeFileSync(join(root, "elm.json"), elmJson(["src"]));
+    mkdirSync(join(root, "lib"));
+    const watcher = await watchCounting();
+
+    writeFileSync(join(root, "elm.json"), elmJson(["src", "lib"]));
+    await waitUntil(() => watcher.calls() === 2);
+    await Bun.sleep(1000);
+    expect(watcher.calls()).toBe(2);
+  });
+
+  test("reports nothing when closed before the start-up change", async () => {
+    writeFileSync(join(root, "elm.json"), elmJson(["src"]));
+    let calls = 0;
+    const watcher = watchSite(root, () => calls++);
+    watchers.push(watcher);
+
+    await Bun.sleep(100);
+    watcher.close();
+    await Bun.sleep(700);
+    expect(calls).toBe(0);
+  });
+
+  test("reports nothing after a folder comes and goes right after start", async () => {
+    writeFileSync(join(root, "elm.json"), elmJson(["src"]));
+    let calls = 0;
+    const watcher = watchSite(root, () => calls++, {
+      startupMilliseconds: 300,
+    });
+    watchers.push(watcher);
+
+    mkdirSync(join(root, "static"));
+    rmSync(join(root, "static"), { recursive: true });
+    await Bun.sleep(50);
+    watcher.close();
+    await Bun.sleep(600);
+    expect(calls).toBe(0);
+  });
+
   test("reports two quick writes as one change", async () => {
     writeFileSync(join(root, "elm.json"), elmJson(["src"]));
     const watcher = await watchCounting();
@@ -156,11 +208,12 @@ describe("watchSite", () => {
     const watcher = await watchCounting();
 
     mkdirSync(join(root, "static"));
-    await waitUntil(() => watcher.calls() === 1);
+    await waitUntil(() => watcher.calls() === 2);
+    await Bun.sleep(SETTLE);
     await writeUntilReported(
       join(root, "static/style.css"),
       "body{}",
-      () => watcher.calls() >= 2,
+      () => watcher.calls() >= 3,
     );
   });
 
@@ -185,11 +238,12 @@ describe("watchSite", () => {
     const watcher = await watchCounting();
 
     writeFileSync(join(root, "elm.json"), elmJson(["src", "lib"]));
-    await waitUntil(() => watcher.calls() === 1);
+    await waitUntil(() => watcher.calls() === 2);
+    await Bun.sleep(SETTLE);
     await writeUntilReported(
       join(root, "lib/Extra.elm"),
       "module Extra",
-      () => watcher.calls() >= 2,
+      () => watcher.calls() >= 3,
     );
   });
 });
@@ -206,11 +260,12 @@ describe("watchSite and the site's highlighting", () => {
       join(root, "sheaf.json"),
       sheafJson({ toy: "highlight/toy.json" }),
     );
-    await waitUntil(() => watcher.calls() === 1);
+    await waitUntil(() => watcher.calls() === 2);
+    await Bun.sleep(SETTLE);
     await writeUntilReported(
       join(root, "highlight/toy.json"),
       '{"scopeName":"x"}',
-      () => watcher.calls() >= 2,
+      () => watcher.calls() >= 3,
     );
   });
 });

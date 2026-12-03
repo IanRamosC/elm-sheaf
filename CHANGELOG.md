@@ -36,6 +36,8 @@ numbers are those of the npm package `elm-sheaf`.
 - A heading inside a footnote is listed in a table of contents where the
   footnote is rendered, after the body's headings, instead of where it is
   written.
+- `sheaf dev` no longer misses an edit made while it starts watching or after
+  `elm.json` or `sheaf.json` changes.
 
 ## [1.0.0] - 2026-12-01
 
