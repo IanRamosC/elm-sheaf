@@ -474,18 +474,30 @@ describe("build", () => {
     );
 
     test(
-      "reports a file one refers to that is not in static/",
+      "warns about the files one refers to that are not in static/, and still builds",
       async () => {
         const root = copyFixture("blog");
         const style = join(root, "static/style.css");
-        writeFileSync(
-          style,
-          `${readFileSync(style, "utf8")}\nbody { background: url(nope.png) }\n`,
-        );
+        const original = `${readFileSync(style, "utf8")}\n@font-face { font-family: A; src: url(fonts/a.woff2) format("woff2"), url(fonts/a.woff) format("woff"), url(fonts/a.ttf) format("truetype") }\n`;
+        writeFileSync(style, original);
+        mkdirSync(join(root, "static/fonts"));
+        writeFileSync(join(root, "static/fonts/a.woff2"), "font");
 
         const result = await build(root, options(root));
 
-        expect(titlesOf(result)).toEqual(["BROKEN LINK"]);
+        expect(result.ok && result.value.warnings.map((w) => w.title)).toEqual([
+          "BROKEN LINK",
+          "BROKEN LINK",
+        ]);
+        const font = hashedPath("fonts/a.woff2", Buffer.from("font"));
+        const rewritten = original.replace(
+          "url(fonts/a.woff2)",
+          `url(${font})`,
+        );
+        const hashed = hashedPath("style.css", Buffer.from(rewritten));
+        expect(readFileSync(join(root, "dist", hashed), "utf8")).toBe(
+          rewritten,
+        );
       },
       SLOW,
     );

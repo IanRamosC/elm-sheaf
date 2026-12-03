@@ -123,9 +123,12 @@ export async function fingerprintedCopies(
         targetOptions,
       );
       if ("unchanged" in target) continue;
+      // Missing files are warned about, not failed on, and left as written,
+      // as before 1.1: vendored font stylesheets often name formats a site
+      // doesn't copy.
       if ("problem" in target) {
         problems.push({
-          severity: "error",
+          severity: "warning",
           title: "BROKEN LINK",
           message: target.problem,
           sourcePath: `static/${path}`,
@@ -215,7 +218,7 @@ function fromUtf8(target: string): string {
 
 function importCycle(path: string, span: Span, cycle: string[]): Diagnostic {
   return {
-    severity: "error",
+    severity: "warning",
     title: "BAD STYLESHEET",
     message: `This stylesheet imports itself, through ${cycle.map((member) => `\`${member}\``).join(" → ")}, so none of them can be named by its contents.`,
     sourcePath: `static/${path}`,

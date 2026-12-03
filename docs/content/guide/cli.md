@@ -172,7 +172,8 @@ writes nothing. A failed compile skips rendering, since there is nothing to
 run. A page Elm can't make, such as one with an `UNKNOWN FIELD`, skips the
 `BROKEN LINK` and `MISSING FRAGMENT` checks of local links for that build, so
 a broken link may only be reported once that error is fixed. All of them are
-errors except `CACHE NOT SAVED`, a warning.
+errors except `CACHE NOT SAVED` and `BAD STYLESHEET`, which are warnings, and
+`BROKEN LINK` for a stylesheet's target, a warning too.
 
 Elm compile errors are shown as the Elm compiler writes them, with its own
 titles.
@@ -214,7 +215,7 @@ titles.
 
 | Title | What it means |
 |---|---|
-| `BROKEN LINK` | A link to a collection or slug that doesn't exist, or a link in Markdown or a template to a path where the build writes no page or file, or outside the site's base path, or a stylesheet's `url()` or `@import` to a file that isn't in `static/`. |
+| `BROKEN LINK` | A link to a collection or slug that doesn't exist, or a link in Markdown or a template to a path where the build writes no page or file, or outside the site's base path. A stylesheet's `url()` or `@import` to a file that isn't in `static/` is a warning, and is left as written. |
 | `MISSING FRAGMENT` | A link's `#fragment` isn't the id of any element on the page it points into. |
 | `CASE MISMATCH` | A linked file or image exists, but with different capitals, which Linux treats as a different name. |
 | `LOCAL FILE LINK` | A link to a file in `content/` that isn't a document, which wouldn't be published. |
@@ -252,7 +253,7 @@ titles.
 | `SYMLINK OUTSIDE SITE` | A symlink in `static/` leads outside the site's folder. |
 | `SYMLINK LOOP` | A symlink in `static/` leads to a folder that contains it. |
 | `STATIC FILE CLASH` | A file in `static/` has the path of something Sheaf writes, or is under `static/_sheaf/`, or has the name of the hashed copy of a stylesheet or of a file a stylesheet refers to. |
-| `BAD STYLESHEET` | A stylesheet in `static/` imports itself through `@import`, directly or through others. |
+| `BAD STYLESHEET` | A warning: a stylesheet in `static/` imports itself through `@import`, directly or through others, so the stylesheets in that loop aren't rewritten. |
 
 ### Routes, feeds and pages
 

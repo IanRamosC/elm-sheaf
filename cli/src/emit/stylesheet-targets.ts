@@ -26,8 +26,8 @@ export type Target =
   | { problem: string; hint?: string }
   /**
    * Left as written: it is in a path of `static/` already reported, it is a
-   * file the build writes, or it is only a `?query`, which names the
-   * stylesheet itself.
+   * file the build writes, it is only a `?query`, which names the
+   * stylesheet itself, or it has a CSS escape.
    */
   | { unchanged: true };
 
@@ -45,7 +45,9 @@ export function resolveTarget(
 ): Target {
   const written = target.replace(/[?#].*$/s, "");
   const suffix = target.slice(written.length);
-  if (written === "") return { unchanged: true };
+  // A CSS escape (`a\ b.png`) is valid, but it is not unescaped here, so
+  // the file it names can't be told apart from one that is missing.
+  if (written === "" || target.includes("\\")) return { unchanged: true };
   const path = decode(written);
   if (path === undefined) {
     return {
