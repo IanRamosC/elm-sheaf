@@ -22,7 +22,7 @@ numbers are those of the npm package `elm-sheaf`.
 ### Changed
 
 - The compile cache keeps one compiled site for `sheaf dev` and one for
-  `sheaf build`, so switching between them no longer compiles Elm each time.
+  `sheaf build` and `sheaf check`, so switching between them no longer compiles Elm each time.
 - The starter's links to the older and newer post carry `rel="prev"` and
   `rel="next"`.
 - A group's feeds link to the group's page instead of the home page: the
@@ -32,7 +32,9 @@ numbers are those of the npm package `elm-sheaf`.
 ### Fixed
 
 - Numbered code blocks of 1,000 lines or more line up: the starter's stylesheet
-  reads the width the block asks for.
+  reads the width the block asks for from `--line-number-width`. A site made
+  from an earlier starter has its own copy of `style.css` and can use the
+  variable in it the same way.
 - A heading inside a footnote is listed in a table of contents where the
   footnote is rendered, after the body's headings, instead of where it is
   written.

@@ -236,6 +236,7 @@ describe("the Elm compile cache", () => {
         join(root, ".sheaf/compile.json"),
       );
 
+      expect(await compileStep(root, { optimize: false })).toBe("Compile Elm");
       expect(await compileStep(root, { optimize: true })).toBe("Compile Elm");
       expect(await compileStep(root, { optimize: true })).toBe(
         "Compile Elm (cached)",

@@ -1528,7 +1528,7 @@ describe("the Elm compile cache", () => {
   const changes: [
     string,
     (root: string, optimize: boolean) => void,
-    Partial<BuildOptions>?,
+    ((optimize: boolean) => Partial<BuildOptions>)?,
   ][] = [
     ["nothing", () => {}],
     [
@@ -1547,7 +1547,7 @@ describe("the Elm compile cache", () => {
           "---\ntitle: Second\n---\n\nMore.\n",
         ),
     ],
-    ["--optimize", () => {}, { optimize: false }],
+    ["--optimize", () => {}, (optimize) => ({ optimize: !optimize })],
     [
       "a module in an absolute source directory",
       (root) =>
@@ -1574,7 +1574,7 @@ describe("the Elm compile cache", () => {
   ];
 
   for (const optimize of [true, false]) {
-    for (const [what, change, overrides = {}] of changes) {
+    for (const [what, change, overrides = () => ({})] of changes) {
       test(
         `writes the same site as a fresh build after a change to ${what} (optimize: ${optimize})`,
         async () => {
@@ -1584,7 +1584,7 @@ describe("the Elm compile cache", () => {
           change(root, optimize);
           clean(root);
 
-          const settings = { optimize, ...overrides };
+          const settings = { optimize, ...overrides(optimize) };
           const rebuilt = await build(root, options(root, settings));
           const incremental = contentsUnder(join(root, "dist"));
           rmSync(join(root, ".sheaf"), { recursive: true });

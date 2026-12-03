@@ -306,7 +306,8 @@ greet name =
 
 A marked line is a `mark` element, an inserted one an `ins` and a deleted one
 a `del`, each with the class `line` like every other line, and line numbers add
-the class `line-numbers` to the `pre`. The starter's stylesheet styles them all.
+the class `line-numbers` to the `pre`, and the variable `--line-number-width`
+holds the width of the numbers. The starter's stylesheet styles them all.
 Options also work without a language, as in ```` ``` {2} ````. A line that the
 block doesn't have, a line in more than one option, or an option Sheaf doesn't
 know is `BAD CODE OPTIONS`.
