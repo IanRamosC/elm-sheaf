@@ -46,8 +46,8 @@ brew install ianramosc/tap/sheaf
 ```
 
 Homebrew installs the standalone binary below, so it needs no Bun. It doesn't
-install Elm: Elm 0.19.3 must be on your `PATH`, as the note after the binary
-says. `sheaf --version` checks that your shell finds Sheaf.
+install Elm: Elm 0.19.3 must be on your `PATH`, as the standalone binary's
+section below says. `sheaf --version` checks that your shell finds Sheaf.
 
 ### With Scoop
 

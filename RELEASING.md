@@ -183,8 +183,9 @@ of their own.
    add the token as the secret `PACKAGES_TOKEN`.
 
 When the token expires, make a new one and replace the secret. Until then,
-`packages` fails naming the secret, and the release and the website are
-unaffected.
+`packages` fails with a message naming the secret when the secret is missing,
+and with git's authentication error when the token has expired. The release and
+the website are unaffected.
 
 ## Every later release
 
@@ -316,7 +317,8 @@ seven days, while the `binaries` job's files are kept.
   tag's job rolls the formula and the manifest back to that version.
 - **`packages` failed because its code is wrong.** Download the release's
   checksums, write the files and push them by hand to the tap and the bucket,
-  then fix the job on `main` for the next release:
+  then fix the job on `main` for the next release. Run this from the
+  repository's root:
 
   ```sh
   gh release download v1.1.0 --pattern SHA256SUMS

@@ -273,8 +273,7 @@ describe("the release workflow", () => {
     });
 
     test("fails with a message naming the secret when it is missing", () => {
-      expect(run).toContain("::error::");
-      expect(run).toContain("PACKAGES_TOKEN");
+      expect(run).toMatch(/::error::.*PACKAGES_TOKEN/);
       expect(run).toContain("exit 1");
     });
 
@@ -289,6 +288,9 @@ describe("the release workflow", () => {
 
     test("commits only when something changed, so a re-run pushes nothing", () => {
       expect(run).toContain("git status --porcelain");
+      expect(run.indexOf("git status --porcelain")).toBeLessThan(
+        run.indexOf("commit --message"),
+      );
     });
   });
 
