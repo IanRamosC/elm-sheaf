@@ -205,16 +205,18 @@ blockTests =
                             , "</code></pre>"
                             ]
                         )
-        , test "a code block with line numbers says so in its class" <|
+        , test "a code block with line numbers says so in its class and leaves room for three digits" <|
             \_ ->
-                Code
-                    { position = at 1
-                    , lang = Nothing
-                    , value = "x"
-                    , options = { lines = [], lineNumbers = True }
-                    , highlight = { style = blockStyle, lines = [ [ { content = "x", style = "" } ] ] }
-                    }
-                    |> rendersTo ("<pre class=\"shiki line-numbers\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code><span class=\"line\"><span>x</span></span></code></pre>")
+                numberedBlock 3
+                    |> rendersTo (numberedHtml 3 "3ch")
+        , test "a numbered code block of 999 lines still has room for three digits" <|
+            \_ ->
+                numberedBlock 999
+                    |> rendersTo (numberedHtml 999 "3ch")
+        , test "a numbered code block of 1,000 lines has room for four digits" <|
+            \_ ->
+                numberedBlock 1000
+                    |> rendersTo (numberedHtml 1000 "4ch")
         , test "a block quote" <|
             \_ ->
                 Blockquote { position = at 1, children = [ paragraph [ text "q" ] ] }
@@ -223,6 +225,26 @@ blockTests =
             \_ ->
                 ThematicBreak { position = at 1 }
                     |> rendersTo "<hr>"
+        ]
+
+
+numberedBlock : Int -> Node
+numberedBlock count =
+    Code
+        { position = at 1
+        , lang = Nothing
+        , value = ""
+        , options = { lines = [], lineNumbers = True }
+        , highlight = { style = blockStyle, lines = List.repeat count [ { content = "x", style = "" } ] }
+        }
+
+
+numberedHtml : Int -> String -> String
+numberedHtml count width =
+    String.concat
+        [ "<pre class=\"shiki line-numbers\" style=\"" ++ blockStyle ++ ";--line-number-width:" ++ width ++ "\" tabindex=\"0\"><code>"
+        , String.join "\n" (List.repeat count "<span class=\"line\"><span>x</span></span>")
+        , "</code></pre>"
         ]
 
 
@@ -928,7 +950,7 @@ allNodesHtml =
         , "<img src=\"/blog/_sheaf/images/36454e773ed1eac0-600.png\" srcset=\"/blog/_sheaf/images/36454e773ed1eac0-480.png 480w, /blog/_sheaf/images/36454e773ed1eac0-600.png 600w\" sizes=\"(min-width: 600px) 600px, 100vw\""
         , " width=\"600\" height=\"400\" alt=\"A cat\" loading=\"lazy\" decoding=\"async\" title=\"Cat\"></picture> note"
         , "<sup><a href=\"#user-content-fn-note\" id=\"user-content-fnref-note\" data-footnote-ref>1</a></sup></p>"
-        , "<pre class=\"shiki line-numbers\" style=\"" ++ blockStyle ++ "\" tabindex=\"0\"><code class=\"language-elm\"><mark class=\"line\">"
+        , "<pre class=\"shiki line-numbers\" style=\"" ++ blockStyle ++ ";--line-number-width:3ch\" tabindex=\"0\"><code class=\"language-elm\"><mark class=\"line\">"
         , "<span style=\"color:#6F42C1;--shiki-dark:#B392F0\">x</span><span style=\"color:#24292E;--shiki-dark:#E1E4E8\"> </span>"
         , "<span style=\"color:#D73A49;--shiki-dark:#F97583\">=</span><span style=\"color:#24292E;--shiki-dark:#E1E4E8\"> </span>"
         , "<span style=\"color:#005CC5;--shiki-dark:#79B8FF\">1</span></mark></code></pre>"

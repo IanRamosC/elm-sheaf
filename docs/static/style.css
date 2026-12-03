@@ -359,7 +359,7 @@ del.line::after {
 
 .line-numbers .line {
   counter-increment: line;
-  padding-left: calc(1rem + 5ch);
+  padding-left: calc(1rem + var(--line-number-width, 3ch) + 2ch);
 }
 
 .line-numbers .line::before {
@@ -368,14 +368,14 @@ del.line::after {
   content: counter(line) / "";
   position: absolute;
   left: 0.5rem;
-  width: 3ch;
+  width: var(--line-number-width, 3ch);
   color: var(--muted);
   text-align: right;
   user-select: none;
 }
 
 .line-numbers :is(ins, del).line::after {
-  left: calc(0.5rem + 3.75ch);
+  left: calc(0.5rem + var(--line-number-width, 3ch) + 0.75ch);
 }
 
 /* Landing page */
