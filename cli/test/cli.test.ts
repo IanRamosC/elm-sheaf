@@ -267,6 +267,9 @@ describe("sheaf", () => {
         const url = dev.output().match(/^Serving at (\S+)/m)?.[1] ?? "";
         expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/blog\/$/);
         await dev.waitFor(/^Rebuilt \d+ pages and 1 redirect in \d+\.\d+s/);
+        // The watchers report one change after they open, for an edit made
+        // while they were starting.
+        await dev.waitFor(/^Rebuilt/, 2);
 
         const home = await (await fetch(url)).text();
         expect(home).toContain("Plans");
@@ -277,13 +280,13 @@ describe("sheaf", () => {
           join(posts, "2026-11-01-hello-sheaf.md"),
           "\nA sentence added while serving.\n",
         );
-        await dev.waitFor(/^Rebuilt/, 2);
+        await dev.waitFor(/^Rebuilt/, 3);
         const post = await (await fetch(`${url}posts/hello-sheaf/`)).text();
         expect(post).toContain("A sentence added while serving.");
 
         // Every build rewrites .sheaf/, which must not start another one.
         await Bun.sleep(1000);
-        expect(dev.occurrences(/^Rebuilt/)).toBe(2);
+        expect(dev.occurrences(/^Rebuilt/)).toBe(3);
 
         const original = readFileSync(site, "utf8");
         writeFileSync(site, `${original}\nbroken =\n`);
@@ -293,7 +296,7 @@ describe("sheaf", () => {
         expect(await failed.text()).toContain("src/Site.elm");
 
         writeFileSync(site, original);
-        await dev.waitFor(/^Rebuilt/, 3);
+        await dev.waitFor(/^Rebuilt/, 4);
         expect((await fetch(url)).status).toBe(200);
 
         for (const name of [
@@ -305,9 +308,9 @@ describe("sheaf", () => {
         ]) {
           appendFileSync(join(posts, name), "\nOne more line.\n");
         }
-        await dev.waitFor(/^Rebuilt/, 4);
+        await dev.waitFor(/^Rebuilt/, 5);
         await Bun.sleep(1000);
-        expect(dev.occurrences(/^Rebuilt/)).toBe(4);
+        expect(dev.occurrences(/^Rebuilt/)).toBe(5);
 
         for (let edit = 0; edit < 10; edit++) {
           appendFileSync(

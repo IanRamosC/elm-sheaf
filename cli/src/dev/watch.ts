@@ -5,6 +5,13 @@ import { isObject } from "../json";
 
 const debounceMilliseconds = 100;
 
+/**
+ * How long after opening watchers one change is reported. A new watcher on
+ * macOS misses changes until it is running, so one rebuild after it opens
+ * covers an edit made meanwhile.
+ */
+const startupMilliseconds = 500;
+
 /** Folders that builds, Elm and package managers write to; a change there is never the author's. */
 const ignoredFolders = new Set([".sheaf", "elm-stuff", "node_modules", "dist"]);
 
@@ -81,12 +88,15 @@ function readWith<T>(
  * Folders are watched rather than files, because a watcher on a single file
  * loses it on Linux when an editor saves by writing a copy and renaming it.
  * A folder that doesn't exist yet is waited for by watching its nearest
- * existing parent, and gets its own watcher when it appears.
+ * existing parent, and gets its own watcher when it appears. Every time
+ * watchers open, one change is reported after `startupMilliseconds`.
  */
 export function watchSite(
   siteRoot: string,
   onChange: () => void,
+  options: { startupMilliseconds?: number } = {},
 ): { close(): void } {
+  const startupDelay = options.startupMilliseconds ?? startupMilliseconds;
   const root = resolve(siteRoot);
   const elmJsonPath = join(root, "elm.json");
   const sheafJsonPath = join(root, "sheaf.json");
@@ -98,6 +108,7 @@ export function watchSite(
   const named = () => [...sourceDirectories, ...highlightFiles];
   const watchers = new Map<string, FSWatcher>();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let startupTimer: ReturnType<typeof setTimeout> | undefined;
 
   function changed(): void {
     clearTimeout(timer);
@@ -128,6 +139,7 @@ export function watchSite(
       }
     }
     let vanished = false;
+    let opened = false;
     for (const [key, { folder, recursive }] of wanted) {
       if (!watchers.has(key)) {
         const watcher = open(key, folder, recursive);
@@ -135,8 +147,13 @@ export function watchSite(
           vanished ||= folder !== root;
         } else {
           watchers.set(key, watcher);
+          opened = true;
         }
       }
+    }
+    if (opened) {
+      clearTimeout(startupTimer);
+      startupTimer = setTimeout(changed, startupDelay);
     }
     // Looking again finds the folder missing, so its parent is watched instead.
     // Without the site root there is nothing left to wait on.
@@ -196,6 +213,7 @@ export function watchSite(
   return {
     close() {
       clearTimeout(timer);
+      clearTimeout(startupTimer);
       for (const watcher of watchers.values()) {
         watcher.close();
       }
