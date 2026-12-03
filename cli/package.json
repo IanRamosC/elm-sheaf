@@ -1,6 +1,6 @@
 {
   "name": "elm-sheaf",
-  "version": "1.1.0-dev",
+  "version": "1.1.0",
   "description": "A static site generator for blogs, with typed Elm templates and a build that checks the links between your pages.",
   "license": "BSD-3-Clause",
   "repository": {
