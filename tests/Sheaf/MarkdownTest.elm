@@ -324,6 +324,47 @@ headingTests =
                     |> Markdown.headings
                     |> List.map .id
                     |> Expect.equal [ "in-a-callout", "in-a-quote", "in-a-list" ]
+        , test "a footnote's headings follow the body's, where the footnote is rendered" <|
+            \_ ->
+                -- # One\n\n[^a]\n\n[^a]: ## Note\n\n# Two
+                root
+                    [ heading 1 "one" [ text "One" ]
+                    , paragraph [ reference "a" ]
+                    , FootnoteDefinition { position = at 9, identifier = "a", children = [ heading 2 "note" [ text "Note" ] ] }
+                    , heading 1 "two" [ text "Two" ]
+                    ]
+                    |> Markdown.headings
+                    |> List.map .text
+                    |> Expect.equal [ "One", "Two", "Note" ]
+        , test "footnote headings follow the order of first reference" <|
+            \_ ->
+                root
+                    [ FootnoteDefinition { position = at 9, identifier = "b", children = [ heading 2 "from-b" [ text "From b" ] ] }
+                    , FootnoteDefinition { position = at 9, identifier = "a", children = [ heading 2 "from-a" [ text "From a" ] ] }
+                    , paragraph [ reference "a", reference "b" ]
+                    ]
+                    |> Markdown.headings
+                    |> List.map .text
+                    |> Expect.equal [ "From a", "From b" ]
+        , test "an unreferenced footnote's headings are not listed" <|
+            \_ ->
+                root
+                    [ FootnoteDefinition { position = at 9, identifier = "a", children = [ heading 2 "note" [ text "Note" ] ] } ]
+                    |> Markdown.headings
+                    |> Expect.equal []
+        , test "a definition nested in another is listed only through its own footnote" <|
+            \_ ->
+                root
+                    [ paragraph [ reference "a" ]
+                    , FootnoteDefinition
+                        { position = at 9
+                        , identifier = "a"
+                        , children =
+                            [ FootnoteDefinition { position = at 9, identifier = "b", children = [ heading 2 "inner" [ text "Inner" ] ] } ]
+                        }
+                    ]
+                    |> Markdown.headings
+                    |> Expect.equal []
         , test "a heading without an id has no self-link" <|
             \_ ->
                 heading 2 "" [ text "!!!" ]

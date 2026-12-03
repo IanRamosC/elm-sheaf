@@ -1126,21 +1126,38 @@ topLevel tree =
 -- HEADINGS
 
 
-{-| Every heading of a tree, in the order they are written, at any depth and
-inside any block.
+{-| Every heading of a tree, at any depth and inside any block, in the order
+the page shows them: the body's first, then each footnote's, in the order the
+footnotes are rendered at the end of the page. A definition nobody references
+is not rendered, so its headings are not listed, and one nested in another
+definition is listed only through its own footnote.
 -}
 headings : Node -> List Document.Heading
 headings tree =
-    List.filterMap
+    headingsOutsideDefinitions (topLevel tree)
+        ++ (footnotesOf tree
+                |> Dict.values
+                |> List.sortBy .number
+                |> List.concatMap (.content >> headingsOutsideDefinitions)
+           )
+
+
+headingsOutsideDefinitions : List Node -> List Document.Heading
+headingsOutsideDefinitions nodes =
+    List.concatMap
         (\node ->
             case node of
+                FootnoteDefinition _ ->
+                    []
+
                 Heading heading ->
-                    Just { depth = heading.depth, id = heading.id, text = collapseWhitespace (plainText node) }
+                    { depth = heading.depth, id = heading.id, text = collapseWhitespace (plainText node) }
+                        :: headingsOutsideDefinitions (childrenOf node)
 
                 _ ->
-                    Nothing
+                    headingsOutsideDefinitions (childrenOf node)
         )
-        (descendants tree)
+        nodes
 
 
 {-| A heading's text as a reader sees it: trimmed, with each run of spaces and
