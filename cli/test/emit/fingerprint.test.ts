@@ -331,7 +331,7 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     );
   });
 
-  test("reports a target that does not exist, at its place, and still fingerprints the stylesheet", async () => {
+  test("warns about a target that does not exist, at its place, and leaves it as written", async () => {
     const css = "a {\n  color: red;\n}\nb { background: url(missing.png) }";
     const files = await staticFiles({ "css/style.css": css });
 
@@ -340,7 +340,7 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     expect(result.problems).toHaveLength(1);
     const [problem] = result.problems;
     expect(problem?.title).toBe("BROKEN LINK");
-    expect(problem?.severity).toBe("error");
+    expect(problem?.severity).toBe("warning");
     expect(problem?.sourcePath).toBe("static/css/style.css");
     expect(problem?.span).toEqual({
       start: { line: 4, column: 21 },
@@ -352,7 +352,7 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     ]);
   });
 
-  test("reports a target outside static/", async () => {
+  test("warns about a target outside static/", async () => {
     const files = await staticFiles({
       "css/style.css": "a { background: url(../../outside.png) }",
     });
@@ -360,10 +360,43 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     const { problems } = await fingerprintedCopies(files, atRoot);
 
     expect(problems.map(({ title }) => title)).toEqual(["BROKEN LINK"]);
+    expect(problems[0]?.severity).toBe("warning");
     expect(problems[0]?.message).toContain("outside `static/`");
   });
 
-  test("reports stylesheets that import each other, once, and rewrites neither", async () => {
+  test("rewrites the fonts that exist and leaves the missing ones as written", async () => {
+    const css =
+      "@font-face { src: url(a.woff2) format('woff2'), url(a.woff) format('woff'), url(a.ttf) format('truetype') }";
+    const files = await staticFiles({ "style.css": css, "a.woff2": "font" });
+
+    const result = await fingerprintedCopies(files, atRoot);
+
+    expect(
+      result.problems.map(({ title, severity, message }) => ({
+        title,
+        severity,
+        missing: message.match(/`(.*?)`/)?.[1],
+      })),
+    ).toEqual([
+      { title: "BROKEN LINK", severity: "warning", missing: "a.woff" },
+      { title: "BROKEN LINK", severity: "warning", missing: "a.ttf" },
+    ]);
+    expect(await hashedText(result, "style.css")).toBe(
+      css.replace("url(a.woff2)", `url(a.${hashOf("font")}.woff2)`),
+    );
+  });
+
+  test("leaves alone a target with a CSS escape, which it does not unescape", async () => {
+    const css = 'a { background: url(a\\ b.png); mask: url("caf\\e9.png") }';
+    const files = await staticFiles({ "style.css": css });
+
+    const result = await fingerprintedCopies(files, atRoot);
+
+    expect(result.problems).toEqual([]);
+    expect(await hashedText(result, "style.css")).toBe(css);
+  });
+
+  test("warns about stylesheets that import each other, once, and rewrites neither", async () => {
     const files = await staticFiles({
       "a.css": '@import "b.css";',
       "b.css": '@import "a.css";',
@@ -374,6 +407,7 @@ describe("fingerprintedCopies, for the files a stylesheet refers to", () => {
     expect(result.problems.map(({ title }) => title)).toEqual([
       "BAD STYLESHEET",
     ]);
+    expect(result.problems[0]?.severity).toBe("warning");
     expect(result.problems[0]?.message).toContain(
       "`a.css` → `b.css` → `a.css`",
     );

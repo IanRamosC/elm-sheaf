@@ -25,9 +25,12 @@ works as well. Full URLs, `data:` and other schemes, `//host` and `#fragment`
 targets are left as written, and so are images next to content and
 `robots.txt`, which aren't hashed. The copy at the original path keeps the
 stylesheet's text, so a page that links `/style.css` directly still works. A
-target that isn't a file in `static/` is `BROKEN LINK`, pointing at its line and
-column, and stylesheets that `@import` each other in a circle are
-`BAD STYLESHEET`. A stylesheet with nothing to rewrite is copied byte for byte.
+target that isn't a file in `static/` is a `BROKEN LINK` warning, pointing at
+its line and column, and is left as written, so a font stylesheet naming
+formats you don't copy still builds. Stylesheets that `@import` each other in a
+circle are a `BAD STYLESHEET` warning, and their imports are left as written.
+A target with a CSS escape, such as `url(a\ b.png)`, is left as written too.
+A stylesheet with nothing to rewrite is copied byte for byte.
 
 Symlinks in `static/` are followed only while they stay inside the site's
 folder, because everything in `static/` is published and a link out of it

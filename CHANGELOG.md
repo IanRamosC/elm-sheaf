@@ -15,8 +15,8 @@ numbers are those of the npm package `elm-sheaf`.
   a site built without the blog preset can link them too.
 - The hashed copy of a stylesheet refers to hashed copies of the local files
   its `url()` and `@import` name, so fonts and images can be cached as long as
-  the stylesheet. A missing file is `BROKEN LINK`, and an `@import` cycle is
-  `BAD STYLESHEET`.
+  the stylesheet. A missing file is a `BROKEN LINK` warning and is left as
+  written, as before, and an `@import` cycle is a `BAD STYLESHEET` warning.
 
 ### Changed
 
