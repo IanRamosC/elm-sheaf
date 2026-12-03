@@ -128,9 +128,9 @@ compiles once. Elm packages are taken to be what their version in `elm.json`
 says, so a package edited by hand in Elm's own cache (`ELM_HOME`) isn't
 noticed.
 
-The cache holds one compile, and `sheaf dev` compiles Elm without the
-optimizations that `build` and `check` ask for, so switching between
-`sheaf dev` and `sheaf build` compiles once on each switch. The Elm version
+`sheaf dev` compiles Elm without the optimizations that `build` and `check`
+ask for, so the cache keeps one compiled site for each, and switching between
+`sheaf dev` and `sheaf build` doesn't compile again. The Elm version
 is remembered in `.sheaf/cache/elm-version.json`, so a build that skips the
 compiler doesn't run `elm --version` either, unless `elm` is a version
 manager's script or shim, which is asked every time. Nothing in `.sheaf/`

@@ -16,6 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { type BuildOptions, build } from "../src/build";
+import { compileSlot } from "../src/elm/compile-cache";
 import { hashedPath } from "../src/emit/fingerprint";
 import { imageHash } from "../src/images/codec";
 import { initSite } from "../src/init/init";
@@ -1524,7 +1525,11 @@ describe("the Elm compile cache", () => {
     });
   }
 
-  const changes: [string, (root: string) => void, Partial<BuildOptions>?][] = [
+  const changes: [
+    string,
+    (root: string, optimize: boolean) => void,
+    Partial<BuildOptions>?,
+  ][] = [
     ["nothing", () => {}],
     [
       "an Elm file in src/",
@@ -1550,40 +1555,49 @@ describe("the Elm compile cache", () => {
           text.replace("42", "43"),
         ),
     ],
-    ["site.js, deleted", (root) => rmSync(join(root, ".sheaf/site.js"))],
     [
-      "site.js, replaced",
-      (root) => editFile(root, ".sheaf/site.js", (text) => `${text}\n`),
+      "the compiled site, deleted",
+      (root, optimize) => rmSync(join(root, compileSlot(optimize).output)),
     ],
     [
-      "compile.json, truncated",
-      (root) =>
-        editFile(root, ".sheaf/compile.json", (text) => text.slice(0, 5)),
+      "the compiled site, replaced",
+      (root, optimize) =>
+        editFile(root, compileSlot(optimize).output, (text) => `${text}\n`),
+    ],
+    [
+      "the compile record, truncated",
+      (root, optimize) =>
+        editFile(root, compileSlot(optimize).record, (text) =>
+          text.slice(0, 5),
+        ),
     ],
   ];
 
-  for (const [what, change, overrides = {}] of changes) {
-    test(
-      `writes the same site as a fresh build after a change to ${what}`,
-      async () => {
-        const root = copyFixture("minimal");
-        addOutsideModule(root);
-        await build(root, options(root));
-        change(root);
-        clean(root);
+  for (const optimize of [true, false]) {
+    for (const [what, change, overrides = {}] of changes) {
+      test(
+        `writes the same site as a fresh build after a change to ${what} (optimize: ${optimize})`,
+        async () => {
+          const root = copyFixture("minimal");
+          addOutsideModule(root);
+          await build(root, options(root, { optimize }));
+          change(root, optimize);
+          clean(root);
 
-        const rebuilt = await build(root, options(root, overrides));
-        const incremental = contentsUnder(join(root, "dist"));
-        rmSync(join(root, ".sheaf"), { recursive: true });
-        clean(root);
-        const fresh = await build(root, options(root, overrides));
+          const settings = { optimize, ...overrides };
+          const rebuilt = await build(root, options(root, settings));
+          const incremental = contentsUnder(join(root, "dist"));
+          rmSync(join(root, ".sheaf"), { recursive: true });
+          clean(root);
+          const fresh = await build(root, options(root, settings));
 
-        expect(titlesOf(rebuilt)).toEqual([]);
-        expect(titlesOf(fresh)).toEqual([]);
-        expect(incremental).toEqual(contentsUnder(join(root, "dist")));
-      },
-      SLOW,
-    );
+          expect(titlesOf(rebuilt)).toEqual([]);
+          expect(titlesOf(fresh)).toEqual([]);
+          expect(incremental).toEqual(contentsUnder(join(root, "dist")));
+        },
+        SLOW,
+      );
+    }
   }
 });
 

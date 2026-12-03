@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -12,7 +13,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BuildOptions, build } from "../../src/build";
 import { compileElm, findElm } from "../../src/elm/compile";
-import { fingerprint } from "../../src/elm/compile-cache";
+import {
+  cachedOutput,
+  compileSlot,
+  fingerprint,
+  saveRecord,
+} from "../../src/elm/compile-cache";
 import { createTimings } from "../../src/timings";
 import { copyFixture, removeFixtureCopies } from "../support/fixtures";
 
@@ -107,7 +113,7 @@ describe("the Elm compile cache", () => {
     SLOW,
   );
 
-  const invalidations: [string, (root: string) => void][] = [
+  const invalidations: [string, (root: string, optimize: boolean) => void][] = [
     [
       "an Elm file in src/",
       (root) =>
@@ -124,41 +130,140 @@ describe("the Elm compile cache", () => {
           "---\ntitle: Second\n---\n\nMore.\n",
         ),
     ],
-    ["the deleted site.js", (root) => rmSync(join(root, ".sheaf/site.js"))],
     [
-      "a replaced site.js",
-      (root) => editFile(root, ".sheaf/site.js", (text) => `${text}\n`),
+      "the deleted compiled site",
+      (root, optimize) => rmSync(join(root, compileSlot(optimize).output)),
     ],
     [
-      "a truncated compile.json",
-      (root) =>
-        editFile(root, ".sheaf/compile.json", (text) => text.slice(0, 5)),
+      "a replaced compiled site",
+      (root, optimize) =>
+        editFile(root, compileSlot(optimize).output, (text) => `${text}\n`),
+    ],
+    [
+      "a truncated record",
+      (root, optimize) =>
+        editFile(root, compileSlot(optimize).record, (text) =>
+          text.slice(0, 5),
+        ),
     ],
   ];
 
-  for (const [what, change] of invalidations) {
-    test(
-      `compiles again after a change to ${what}`,
-      async () => {
-        const root = copyFixture("minimal");
-        await compileStep(root);
-        change(root);
+  for (const optimize of [true, false]) {
+    for (const [what, change] of invalidations) {
+      test(
+        `compiles again after a change to ${what} (optimize: ${optimize})`,
+        async () => {
+          const root = copyFixture("minimal");
+          await compileStep(root, { optimize });
+          change(root, optimize);
 
-        expect(await compileStep(root)).toBe("Compile Elm");
-      },
-      SLOW,
-    );
+          expect(await compileStep(root, { optimize })).toBe("Compile Elm");
+        },
+        SLOW,
+      );
+    }
+  }
+
+  /** Compiles the minimal site with `optimize`, and returns whether it came from the cache with the code. */
+  async function compileWith(
+    root: string,
+    optimize: boolean,
+  ): Promise<{ cached: boolean; code: string }> {
+    const found = await findElm(root);
+    if (!found.ok) throw new Error("these tests need Elm 0.19.3 on PATH");
+    const compiled = await compileElm(root, { elm: found.value, optimize });
+    if (!compiled.ok) throw new Error("the compile failed");
+    return compiled.value;
   }
 
   test(
-    "compiles again when --optimize changes",
+    "keeps one compiled site for each --optimize setting",
+    async () => {
+      const root = copyFixture("minimal");
+      await compileStep(root);
+      await compileStep(root, { optimize: false });
+
+      const plain = await compileWith(root, false);
+      const optimized = await compileWith(root, true);
+
+      expect(plain.cached).toBe(true);
+      expect(optimized.cached).toBe(true);
+      expect(plain.code).not.toBe(optimized.code);
+      expect(readFileSync(join(root, ".sheaf/site.js"), "utf8")).toBe(
+        plain.code,
+      );
+      expect(readFileSync(join(root, ".sheaf/site.optimized.js"), "utf8")).toBe(
+        optimized.code,
+      );
+    },
+    SLOW,
+  );
+
+  test(
+    "compiles each setting once more after an edit to a template",
     async () => {
       const root = copyFixture("minimal");
       await compileStep(root, { optimize: true });
+      await compileStep(root, { optimize: false });
+      editFile(root, SITE_ELM, (text) =>
+        text.replace("Test site", "Another site"),
+      );
 
+      expect(await compileStep(root, { optimize: true })).toBe("Compile Elm");
       expect(await compileStep(root, { optimize: false })).toBe("Compile Elm");
+      expect(await compileStep(root, { optimize: true })).toBe(
+        "Compile Elm (cached)",
+      );
       expect(await compileStep(root, { optimize: false })).toBe(
         "Compile Elm (cached)",
+      );
+    },
+    SLOW,
+  );
+
+  test(
+    "leaves a compiled site from 1.0 to the setting that wrote it",
+    async () => {
+      const root = copyFixture("minimal");
+      await compileStep(root, { optimize: true });
+      // A 1.0 cache: the optimized compile in the only slot there was.
+      renameSync(
+        join(root, ".sheaf/site.optimized.js"),
+        join(root, ".sheaf/site.js"),
+      );
+      renameSync(
+        join(root, ".sheaf/compile.optimized.json"),
+        join(root, ".sheaf/compile.json"),
+      );
+
+      expect(await compileStep(root, { optimize: true })).toBe("Compile Elm");
+      expect(await compileStep(root, { optimize: true })).toBe(
+        "Compile Elm (cached)",
+      );
+    },
+    SLOW,
+  );
+
+  test(
+    "keeps the other setting's compiled site when a compile fails",
+    async () => {
+      const root = copyFixture("minimal");
+      await compileStep(root, { optimize: true });
+      const optimized = readFileSync(
+        join(root, ".sheaf/site.optimized.js"),
+        "utf8",
+      );
+      editFile(root, SITE_ELM, (text) => text.replace('"en"', "1"));
+
+      await expect(compileStep(root, { optimize: false })).rejects.toThrow(
+        "TYPE MISMATCH",
+      );
+
+      expect(readFileSync(join(root, ".sheaf/site.optimized.js"), "utf8")).toBe(
+        optimized,
+      );
+      expect(existsSync(join(root, ".sheaf/compile.optimized.json"))).toBe(
+        true,
       );
     },
     SLOW,
@@ -249,12 +354,39 @@ describe("the Elm compile cache", () => {
       });
 
       expect(compiled.ok && compiled.value.cached).toBe(false);
-      expect(existsSync(join(root, ".sheaf/compile.json"))).toBe(false);
-      expect(existsSync(join(root, ".sheaf/site.js"))).toBe(true);
+      expect(existsSync(join(root, ".sheaf/compile.optimized.json"))).toBe(
+        false,
+      );
+      expect(existsSync(join(root, ".sheaf/site.optimized.js"))).toBe(true);
       expect(await compileStep(root)).toBe("Compile Elm");
     },
     SLOW,
   );
+});
+
+describe("compileSlot", () => {
+  test("names the files of each setting", () => {
+    expect(compileSlot(false)).toEqual({
+      output: ".sheaf/site.js",
+      record: ".sheaf/compile.json",
+    });
+    expect(compileSlot(true)).toEqual({
+      output: ".sheaf/site.optimized.js",
+      record: ".sheaf/compile.optimized.json",
+    });
+  });
+
+  test("a slot's record never validates the other slot's output", async () => {
+    const root = scratchDirectory();
+    mkdirSync(join(root, ".sheaf"));
+    const code = "console.log(1);";
+    writeFileSync(join(root, compileSlot(true).output), code);
+    writeFileSync(join(root, compileSlot(false).output), code);
+    await saveRecord(root, compileSlot(true), "abc", code);
+
+    expect(await cachedOutput(root, compileSlot(true), "abc")).toBe(code);
+    expect(await cachedOutput(root, compileSlot(false), "abc")).toBeUndefined();
+  });
 });
 
 describe("fingerprint", () => {
