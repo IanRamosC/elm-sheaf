@@ -29,6 +29,11 @@ numbers are those of the npm package `elm-sheaf`.
   page of the `Route.groupedBy` route over the same collection in the feed's
   folder.
 
+### Fixed
+
+- Numbered code blocks of 1,000 lines or more line up: the starter's stylesheet
+  reads the width the block asks for.
+
 ## [1.0.0] - 2026-12-01
 
 The first release. Later releases list what is added, changed and fixed.

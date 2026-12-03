@@ -457,6 +457,18 @@ codeBlock language options highlight =
         codeLine : Int -> List Token -> Html
         codeLine index tokens =
             lineElement (Dict.get (index + 1) kinds) [ Attributes.class "line" ] (List.map codeToken tokens)
+
+        -- The stylesheet reads the width, so a block of 1,000 lines or more lines up.
+        preStyle : String
+        preStyle =
+            if options.lineNumbers then
+                highlight.style
+                    ++ ";--line-number-width:"
+                    ++ String.fromInt (max 3 (String.length (String.fromInt (List.length highlight.lines))))
+                    ++ "ch"
+
+            else
+                highlight.style
     in
     Html.pre
         [ Attributes.class
@@ -466,7 +478,7 @@ codeBlock language options highlight =
              else
                 "shiki"
             )
-        , Attributes.attribute "style" highlight.style
+        , Attributes.attribute "style" preStyle
         , Attributes.attribute "tabindex" "0"
         ]
         [ Html.code languageClass

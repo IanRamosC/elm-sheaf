@@ -23,7 +23,6 @@ In no particular order.
 
 ### Smaller things
 
-- **Wider line numbers.** Numbered code blocks leave room for three digits.
 - **Footnotes in a table of contents.** A heading inside a footnote is listed
   where the footnote is written, but rendered at the end of the page.
 - **Build times on Linux.** The numbers on [Performance](performance.md) come
