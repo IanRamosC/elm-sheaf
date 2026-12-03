@@ -7,6 +7,7 @@ const WORKFLOW = join(import.meta.dir, "../../.github/workflows/release.yml");
 
 type Step = {
   name?: string;
+  if?: string;
   env?: Record<string, string>;
   uses?: string;
   run?: string;
@@ -68,7 +69,7 @@ describe("the release workflow", () => {
       expect(Object.keys(workflow.on ?? {})).toContain("workflow_dispatch");
     });
 
-    test.each(["tag-check", "npm", "release", "docs"])(
+    test.each(["tag-check", "npm", "release", "packages", "docs"])(
       "skips %s, which needs a tag",
       (name) => {
         expect(jobs[name]?.if).toBe(onTagsOnly);
@@ -88,6 +89,18 @@ describe("the release workflow", () => {
       expect(jobs["intel-binary"]?.if).toContain(
         "needs.binaries.result == 'success'",
       );
+    });
+
+    test("prints the Homebrew formula and the Scoop manifest, without pushing them", () => {
+      const print = stepsOf(jobs.binaries).find(({ run }) =>
+        run?.includes("bun scripts/package-manifests.ts"),
+      );
+      expect(print?.if).toContain(`!${onTagsOnly}`);
+      expect(print?.run).toContain("$RUNNER_TEMP/packages");
+      expect(print?.run).toContain("cat ");
+      expect(print?.run).toContain("sheaf.rb");
+      expect(print?.run).toContain("sheaf.json");
+      expect(print?.run).not.toContain("git push");
     });
 
     test("checks the Intel binary's version against cli/package.json", () => {
@@ -117,7 +130,7 @@ describe("the release workflow", () => {
     expect(runs.some((run) => run.includes("GITHUB_REF_NAME"))).toBe(true);
   });
 
-  test("runs its jobs in order: ci and tag-check, binaries, intel-binary, npm, release, docs", () => {
+  test("runs its jobs in order: ci and tag-check, binaries, intel-binary, npm, release, then packages and docs", () => {
     expect(Object.keys(jobs).sort()).toEqual(
       [
         "binaries",
@@ -125,6 +138,7 @@ describe("the release workflow", () => {
         "docs",
         "intel-binary",
         "npm",
+        "packages",
         "release",
         "tag-check",
       ].sort(),
@@ -135,6 +149,7 @@ describe("the release workflow", () => {
     expect(needsOf(jobs["intel-binary"])).toEqual(["binaries"]);
     expect(needsOf(jobs.npm)).toEqual(["intel-binary"]);
     expect(needsOf(jobs.release)).toEqual(["npm"]);
+    expect(needsOf(jobs.packages)).toEqual(["release"]);
     expect(needsOf(jobs.docs)).toEqual(["release"]);
   });
 
@@ -230,6 +245,51 @@ describe("the release workflow", () => {
     expect(
       runs.some((run) => run.includes("gh release") && run.includes("out/*")),
     ).toBe(true);
+  });
+
+  describe("the packages job", () => {
+    const packages = jobs.packages;
+    const steps = stepsOf(packages);
+    const push = steps.find(({ env }) => env?.PACKAGES_TOKEN !== undefined);
+    const run = push?.run ?? "";
+
+    test("only reads this repository: the token is what writes to the tap and the bucket", () => {
+      expect(packages?.permissions).toEqual({ contents: "read" });
+    });
+
+    test("writes the formula and the manifest with the script, from cli/", () => {
+      const write = steps.find(({ run }) =>
+        run?.includes("bun scripts/package-manifests.ts"),
+      );
+      expect(write && folderOf(packages, write)).toBe("cli");
+      expect(write?.run).toContain("out/SHA256SUMS");
+    });
+
+    test("passes the token through the environment, never in a script", () => {
+      expect(push?.env?.PACKAGES_TOKEN).toContain("secrets.PACKAGES_TOKEN");
+      for (const step of steps) {
+        expect(step.run ?? "").not.toContain("secrets.");
+      }
+    });
+
+    test("fails with a message naming the secret when it is missing", () => {
+      expect(run).toContain("::error::");
+      expect(run).toContain("PACKAGES_TOKEN");
+      expect(run).toContain("exit 1");
+    });
+
+    test("pushes to the tap and the bucket, creating their folders", () => {
+      expect(run).toContain("IanRamosC/homebrew-tap");
+      expect(run).toContain("Formula/sheaf.rb");
+      expect(run).toContain("IanRamosC/scoop-bucket");
+      expect(run).toContain("bucket/sheaf.json");
+      expect(run.indexOf("mkdir -p")).toBeGreaterThanOrEqual(0);
+      expect(run.indexOf("mkdir -p")).toBeLessThan(run.indexOf("cp "));
+    });
+
+    test("commits only when something changed, so a re-run pushes nothing", () => {
+      expect(run).toContain("git status --porcelain");
+    });
   });
 
   test("grants each job only what it needs", () => {

@@ -98,6 +98,17 @@ jobs:
           mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS
           cat SHA256SUMS
 
+      # A rehearsal pushes no package, so the files the packages job would push
+      # are printed instead.
+      - name: Print the Homebrew formula and the Scoop manifest
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        working-directory: cli
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          bun scripts/package-manifests.ts "$VERSION" out/SHA256SUMS "$RUNNER_TEMP/packages"
+          cat "$RUNNER_TEMP/packages/sheaf.rb" "$RUNNER_TEMP/packages/sheaf.json"
+
       - uses: actions/upload-artifact@v7
         with:
           name: binaries
@@ -192,6 +203,62 @@ jobs:
             gh release create "$GITHUB_REF_NAME" cli/out/* \
               --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           fi
+
+  # Pushes the Homebrew formula and the Scoop manifest to the tap and the
+  # bucket, which are other repositories: the job's own token can't write to
+  # them, so PACKAGES_TOKEN does. The docs job doesn't wait for this one.
+  packages:
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: cli/package.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: binaries
+          path: cli/out
+
+      - name: Write the formula and the manifest
+        working-directory: cli
+        run: bun scripts/package-manifests.ts "$GITHUB_REF_NAME" out/SHA256SUMS "$RUNNER_TEMP/packages"
+
+      # A new tap or bucket holds only a README, hence the mkdir. A re-run
+      # writes the same files, and commits nothing.
+      - name: Push them to the tap and the bucket
+        env:
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$PACKAGES_TOKEN" ]; then
+            echo "::error::The PACKAGES_TOKEN secret is missing: RELEASING.md says how to create it."
+            exit 1
+          fi
+          # Each in a subshell, whose cd doesn't outlive it.
+          publish() (
+            repository=$1 path=$2 file=$3
+            clone="$RUNNER_TEMP/${repository#*/}"
+            git clone --depth 1 "https://x-access-token:${PACKAGES_TOKEN}@github.com/$repository.git" "$clone"
+            cd "$clone"
+            mkdir -p "$(dirname "$path")"
+            cp "$RUNNER_TEMP/packages/$file" "$path"
+            if [ -z "$(git status --porcelain)" ]; then
+              echo "$repository already has $path for ${GITHUB_REF_NAME#v}."
+              exit 0
+            fi
+            git add "$path"
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --message "sheaf ${GITHUB_REF_NAME#v}"
+            git push
+          )
+          publish IanRamosC/homebrew-tap Formula/sheaf.rb sheaf.rb
+          publish IanRamosC/scoop-bucket bucket/sheaf.json sheaf.json
 
   # Publishes the website from the tag, once the release it describes is out.
   docs:
