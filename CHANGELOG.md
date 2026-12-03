@@ -4,7 +4,7 @@ All notable changes to Sheaf are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version
 numbers are those of the npm package `elm-sheaf`.
 
-## Unreleased
+## [1.1.0] - 2026-12-03
 
 ### Added
 
@@ -12,7 +12,9 @@ numbers are those of the npm package `elm-sheaf`.
   attributes such as `aria-current` or `rel`.
 - `Head.groupRssFeed` and `Head.groupAtomFeed`: a group's pages link the
   group's feeds, given the `Feed.groupedBy` pattern and the group's name, so
-  a site built without the blog preset can link them too.
+  a site built without the blog preset can link them too. A pattern no feed
+  is grouped by, or a group with no pages, is an error, as with
+  `Head.rssFeed`; only these new functions can make it.
 - The hashed copy of a stylesheet refers to hashed copies of the local files
   its `url()` and `@import` name, so fonts and images can be cached as long as
   the stylesheet. A missing file is a `BROKEN LINK` warning and is left as

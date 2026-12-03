@@ -35,7 +35,7 @@ type Source
 -}
 sheafVersion : String
 sheafVersion =
-    "1.1.0-dev"
+    "1.1.0"
 
 
 repository : String
