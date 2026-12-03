@@ -121,7 +121,7 @@ export function scoopManifest(release: Release): string {
         "64bit": {
           url: `${downloadUrl("$version", SCOOP_BINARY)}#/sheaf.exe`,
           hash: {
-            url: `${downloadUrl("$version", "SHA256SUMS")}`,
+            url: downloadUrl("$version", "SHA256SUMS"),
             regex: "$sha256\\s+\\*?sheaf-windows-x64\\.exe",
           },
         },
