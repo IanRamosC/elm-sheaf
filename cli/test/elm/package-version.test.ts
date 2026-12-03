@@ -50,7 +50,7 @@ describe("isSupported", () => {
 });
 
 describe("checkElmPackage", () => {
-  test.each(["1.0.0", "1.4.2", "1.10.0"])("accepts version %s", (version) => {
+  test.each(["1.1.0", "1.4.2", "1.10.0"])("accepts version %s", (version) => {
     expect(checkElmPackage(elmJson(version), noLocal)).toEqual({
       ok: true,
       value: { kind: "published", version },
@@ -63,14 +63,14 @@ describe("checkElmPackage", () => {
     expect(diagnostic?.message).toContain(`${OLDEST_ELM_PACKAGE} <= v < 2.0.0`);
   });
 
-  test.each(["2.0.0", "1.0", "abc", "0.9.9"])(
+  test.each(["2.0.0", "1.0.0", "1.0", "abc", "0.9.9"])(
     "rejects version %s",
     (version) => {
       const result = checkElmPackage(elmJson(version), noLocal);
       expect(titles(result)).toEqual(["UNSUPPORTED SHEAF VERSION"]);
       const [diagnostic] = result.ok ? [] : result.error;
       expect(diagnostic?.message).toContain(version);
-      expect(diagnostic?.message).toContain("1.0.0 <= v < 2.0.0");
+      expect(diagnostic?.message).toContain("1.1.0 <= v < 2.0.0");
       expect(diagnostic?.hint).toContain(version);
     },
   );

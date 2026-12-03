@@ -139,6 +139,6 @@ your site, in `cli/templates/`, is also offered under the
 [security]: https://github.com/IanRamosC/elm-sheaf/blob/main/SECURITY.md
 [ci]: https://github.com/IanRamosC/elm-sheaf/actions/workflows/ci.yml
 [npm]: https://www.npmjs.com/package/elm-sheaf
-[elm-package]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/1.0.0/
+[elm-package]: https://package.elm-lang.org/packages/ianramosc/elm-sheaf/1.1.0/
 [license]: https://github.com/IanRamosC/elm-sheaf/blob/main/LICENSE
 [starter-license]: https://github.com/IanRamosC/elm-sheaf/blob/main/cli/templates/LICENSE
