@@ -21,11 +21,6 @@ In no particular order.
   with several widths; a template has no helper for writing one with the
   site's base path.
 
-### Smaller things
-
-- **Build times on Linux.** The numbers on [Performance](performance.md) come
-  from one Mac.
-
 ## Planned for 2.0
 
 These need a change to the package's API that only a major version may make.

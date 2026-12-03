@@ -102,6 +102,22 @@ times, without failing on them. The times above are from the machine and the
 day of the comparison below. Each command ran once, after the comparison,
 starting at a 1-minute load average of 2.79 and 2.73.
 
+### Linux (GitHub-hosted runner)
+
+The same two commands, run by the repository's `bench.yml` workflow on a
+GitHub-hosted Ubuntu runner on 3 December 2026
+([run](https://github.com/IanRamosC/elm-sheaf/actions/runs/47047611448)):
+
+| Posts | Pages written | First build | Clean build | Warm build (median of 5) |
+|---:|---:|---:|---:|---:|
+| 500 | 663 | 2.37 s | 2.06 s | 1.54 s |
+| 4,000 | 5,213 | 10.20 s | 9.11 s | 8.96 s |
+
+At 4,000 posts the warm build spends 5.2 s rendering, 2.2 s parsing Markdown,
+0.8 s reading content and 0.6 s writing `dist/`. A shared cloud machine's
+numbers vary from one run to the next, and they aren't comparable with the
+Mac's above.
+
 ## Compared with Eleventy, Astro and Hugo
 
 [bench-framework-markdown](https://github.com/zachleat/bench-framework-markdown)
