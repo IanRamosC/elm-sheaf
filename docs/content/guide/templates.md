@@ -201,8 +201,8 @@ and `text` is its plain text, with inline code kept and images and footnote
 references left out. Headings inside components, blockquotes and lists are
 listed too, so pick the depths you want. A footnote's headings come after the
 body's, in the order the footnotes are rendered, and an unreferenced footnote's
-headings are left out. A heading with no letters or digits,
-such as `## !!!`, has an empty `id`, so leave it out too:
+headings are left out. A heading with no letters or digits, such as `## !!!`,
+has an empty `id`, so leave it out too:
 
 ```elm
 tableOfContents : Document PostMeta -> Html
