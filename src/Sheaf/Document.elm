@@ -22,8 +22,8 @@ import Sheaf.Ref exposing (Ref)
   - `meta` is its frontmatter, decoded by its collection.
   - `image` comes from the `image` frontmatter key; see
     [`Sheaf.Image`](Sheaf-Image).
-  - `headings` are the headings of its body, in order; see
-    [`Heading`](#Heading).
+  - `headings` are the headings of its body, in order, then those of
+    its footnotes; see [`Heading`](#Heading).
   - `wordCount` is the number of words in its body, code included; its
     frontmatter, URLs and image descriptions are not counted. See
     [`readingTime`](#readingTime).
@@ -58,6 +58,9 @@ type alias Document meta =
 rendered body, so `"#" ++ id` links to it. `text` is its plain text: markup is
 dropped, inline code is kept as text, and images and footnote references are
 left out.
+
+A footnote's headings come after the body's, in the order the footnotes are
+rendered, and an unreferenced footnote's headings are left out.
 
 Every heading is listed, including those inside components, blockquotes and
 lists, so a table of contents keeps the depths it wants:

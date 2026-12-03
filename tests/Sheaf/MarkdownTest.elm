@@ -365,6 +365,20 @@ headingTests =
                     ]
                     |> Markdown.headings
                     |> Expect.equal []
+        , test "a definition nested in a referenced one is listed through its own reference" <|
+            \_ ->
+                root
+                    [ paragraph [ reference "a", reference "b" ]
+                    , FootnoteDefinition
+                        { position = at 9
+                        , identifier = "a"
+                        , children =
+                            [ FootnoteDefinition { position = at 9, identifier = "b", children = [ heading 2 "inner" [ text "Inner" ] ] } ]
+                        }
+                    ]
+                    |> Markdown.headings
+                    |> List.map .text
+                    |> Expect.equal [ "Inner" ]
         , test "a heading without an id has no self-link" <|
             \_ ->
                 heading 2 "" [ text "!!!" ]

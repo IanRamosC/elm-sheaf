@@ -199,7 +199,9 @@ preview document =
 `depth` is 1 for `#` to 6 for `######`, `id` is the heading's `id` on the page,
 and `text` is its plain text, with inline code kept and images and footnote
 references left out. Headings inside components, blockquotes and lists are
-listed too, so pick the depths you want. A heading with no letters or digits,
+listed too, so pick the depths you want. A footnote's headings come after the
+body's, in the order the footnotes are rendered, and an unreferenced footnote's
+headings are left out. A heading with no letters or digits,
 such as `## !!!`, has an empty `id`, so leave it out too:
 
 ```elm
