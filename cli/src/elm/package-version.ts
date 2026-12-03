@@ -10,7 +10,7 @@ const SUPPORTED_MAJOR = 1;
  * it, to the version of the Elm package that ships the new protocol, whenever
  * the protocol changes.
  */
-export const OLDEST_ELM_PACKAGE = "1.0.0";
+export const OLDEST_ELM_PACKAGE = "1.1.0";
 
 /**
  * The Elm package every site needs, and the versions this CLI works with: from

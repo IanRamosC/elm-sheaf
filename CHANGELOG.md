@@ -22,6 +22,9 @@ numbers are those of the npm package `elm-sheaf`.
 
 ### Changed
 
+- The CLI needs version 1.1.0 or later of the Elm package
+  `ianramosc/elm-sheaf`, which speaks the new protocol: a site that depends on
+  1.0.0 must raise it in `elm.json`, and `sheaf init` pins 1.1.0.
 - The compile cache keeps one compiled site for `sheaf dev` and one for
   `sheaf build` and `sheaf check`, so switching between them no longer
   compiles Elm each time.

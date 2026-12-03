@@ -153,6 +153,15 @@ describe("register", () => {
 });
 
 describe("installPublishedPackage", () => {
+  /** The version the script installs: the one in the repository's `elm.json`. */
+  const version: string = JSON.parse(
+    readFileSync(join(import.meta.dir, "../../../elm.json"), "utf8"),
+  ).version;
+  const installedSheaf = {
+    ...SHEAF,
+    versions: [version.split(".").map(Number)],
+  };
+
   function elmHomes(): { own: string; scratch: string } {
     const own = scratchDirectory();
     mkdirSync(join(own, "0.19.3/packages"), { recursive: true });
@@ -171,12 +180,12 @@ describe("installPublishedPackage", () => {
 
     const installed = join(
       scratch,
-      "0.19.3/packages/ianramosc/elm-sheaf/1.0.0",
+      `0.19.3/packages/ianramosc/elm-sheaf/${version}`,
     );
     expect(existsSync(join(installed, "src/Sheaf.elm"))).toBe(true);
     expect(existsSync(join(installed, "elm.json"))).toBe(true);
     expect(hexOf(join(scratch, "0.19.3/packages/registry.dat"))).toBe(
-      hexOf(registry([ELM_CORE, SHEAF])),
+      hexOf(registry([ELM_CORE, installedSheaf])),
     );
     expect(hexOf(join(own, "0.19.3/packages/registry.dat"))).toBe(
       hexOf(registry([ELM_CORE])),
@@ -188,7 +197,7 @@ describe("installPublishedPackage", () => {
     installPublishedPackage(scratch);
     const artifacts = join(
       scratch,
-      "0.19.3/packages/ianramosc/elm-sheaf/1.0.0/artifacts.dat",
+      `0.19.3/packages/ianramosc/elm-sheaf/${version}/artifacts.dat`,
     );
     writeFileSync(artifacts, "compiled");
 
@@ -201,7 +210,7 @@ describe("installPublishedPackage", () => {
     installPublishedPackage(scratch);
     const installed = join(
       scratch,
-      "0.19.3/packages/ianramosc/elm-sheaf/1.0.0",
+      `0.19.3/packages/ianramosc/elm-sheaf/${version}`,
     );
     writeFileSync(join(installed, "artifacts.dat"), "compiled");
     appendFileSync(join(installed, "src/Sheaf.elm"), "\n-- edited\n");

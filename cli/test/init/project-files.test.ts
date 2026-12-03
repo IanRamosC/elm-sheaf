@@ -9,7 +9,7 @@ describe("elmJson", () => {
       "elm/core": "1.0.5",
       "elm/json": "1.1.4",
       "elm/time": "1.0.0",
-      "ianramosc/elm-sheaf": "1.0.0",
+      "ianramosc/elm-sheaf": "1.1.0",
     });
   });
 
