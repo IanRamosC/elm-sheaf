@@ -183,7 +183,7 @@ export async function build(
 
   const request = encodeRequest(
     {
-      siteUrl: config.value.siteUrl.href,
+      origin: config.value.siteUrl.origin,
       basePath: config.value.basePath,
     },
     collections,
