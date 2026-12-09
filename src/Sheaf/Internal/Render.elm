@@ -16,7 +16,7 @@ import Sheaf.Internal.Component as Component exposing (Component)
 import Sheaf.Internal.Feed as Feed
 import Sheaf.Internal.Frontmatter as Frontmatter
 import Sheaf.Internal.Grouping as Grouping exposing (GroupPages, Grouped)
-import Sheaf.Internal.Head as Head exposing (FeedFormat(..))
+import Sheaf.Internal.Head as Head exposing (FeedFormat)
 import Sheaf.Internal.Hint as Hint
 import Sheaf.Internal.Html as Html exposing (Url(..))
 import Sheaf.Internal.Listing as Listing exposing (Body)
@@ -294,12 +294,13 @@ feedPaths files format =
     files
         |> List.filterMap
             (\output ->
-                case ( output, format ) of
-                    ( FeedFile "RSS" path, Rss ) ->
-                        Just path
+                case output of
+                    FeedFile fileFormat path ->
+                        if fileFormat == format then
+                            Just path
 
-                    ( FeedFile "Atom" path, Atom ) ->
-                        Just path
+                        else
+                            Nothing
 
                     _ ->
                         Nothing

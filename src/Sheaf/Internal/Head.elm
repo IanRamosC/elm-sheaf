@@ -1,5 +1,5 @@
 module Sheaf.Internal.Head exposing
-    ( Tag(..), OpenGraphType(..), TwitterCard(..), FeedFormat(..), Loading(..), CrossOrigin(..)
+    ( Tag(..), OpenGraphType(..), TwitterCard(..), FeedFormat(..), formatName, Loading(..), CrossOrigin(..)
     , Context, toHtml
     , PathProblem, problems, siteFeed, siteStylesheet, siteScript
     , ScriptProblem(..), scriptProblems
@@ -8,7 +8,7 @@ module Sheaf.Internal.Head exposing
 {-| The head tags behind [`Sheaf.Head`](Sheaf-Head), and how they are
 rendered.
 
-@docs Tag, OpenGraphType, TwitterCard, FeedFormat, Loading, CrossOrigin
+@docs Tag, OpenGraphType, TwitterCard, FeedFormat, formatName, Loading, CrossOrigin
 @docs Context, toHtml
 @docs PathProblem, problems, siteFeed, siteStylesheet, siteScript
 @docs ScriptProblem, scriptProblems
@@ -67,6 +67,18 @@ type TwitterCard
 type FeedFormat
     = Rss
     | Atom
+
+
+{-| The name of a format, as messages write it.
+-}
+formatName : FeedFormat -> String
+formatName format =
+    case format of
+        Rss ->
+            "RSS"
+
+        Atom ->
+            "Atom"
 
 
 {-| How a script loads: after the page is parsed, as soon as it arrives, or

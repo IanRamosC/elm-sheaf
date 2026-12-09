@@ -11,6 +11,7 @@ import Set exposing (Set)
 import Sheaf.Internal.AbsoluteUrl as AbsoluteUrl
 import Sheaf.Internal.Frontmatter exposing (Problem)
 import Sheaf.Internal.Grouping as Grouping exposing (Grouped)
+import Sheaf.Internal.Head exposing (FeedFormat(..))
 import Sheaf.Internal.Html as Html exposing (Url)
 import Sheaf.Internal.Listing as Listing exposing (Body)
 import Sheaf.Internal.Output exposing (Output(..))
@@ -237,12 +238,12 @@ groupedPatterns ((Feed declared) as feed) =
             []
 
 
-goodFiles : { a | rss : String, atom : String, grouping : Maybe grouping } -> List ( String, String )
+goodFiles : { a | rss : String, atom : String, grouping : Maybe grouping } -> List ( FeedFormat, String )
 goodFiles feed =
-    List.filter (\( format, path ) -> badFile feed format path == Nothing) [ ( "RSS", feed.rss ), ( "Atom", feed.atom ) ]
+    List.filter (\( format, path ) -> badFile feed format path == Nothing) [ ( Rss, feed.rss ), ( Atom, feed.atom ) ]
 
 
-badFile : { a | grouping : Maybe grouping } -> String -> String -> Maybe Diagnostic
+badFile : { a | grouping : Maybe grouping } -> FeedFormat -> String -> Maybe Diagnostic
 badFile feed =
     case feed.grouping of
         Just _ ->
@@ -254,8 +255,8 @@ badFile feed =
 
 fileProblems : Feed -> List (Maybe Diagnostic)
 fileProblems (Feed feed) =
-    [ badFile feed "RSS" feed.rss
-    , badFile feed "Atom" feed.atom
+    [ badFile feed Rss feed.rss
+    , badFile feed Atom feed.atom
     ]
 
 

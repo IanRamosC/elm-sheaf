@@ -490,7 +490,7 @@ unknownFeedDiagnostic repeated format path declared =
     let
         name : String
         name =
-            feedFormatName format
+            Head.formatName format
     in
     { severity = Error
     , title = "UNKNOWN FEED"
@@ -506,7 +506,7 @@ unknownGroupFeedDiagnostic repeated format pattern declared =
     let
         name : String
         name =
-            feedFormatName format
+            Head.formatName format
     in
     { severity = Error
     , title = "UNKNOWN FEED"
@@ -612,16 +612,6 @@ declaredHint name paths =
 codeList : List String -> String
 codeList items =
     String.join ", " (List.map (\item -> "`" ++ item ++ "`") items)
-
-
-feedFormatName : FeedFormat -> String
-feedFormatName format =
-    case format of
-        Rss ->
-            "RSS"
-
-        Atom ->
-            "Atom"
 
 
 groupLinkDiagnostic : String -> GroupLink -> GroupLinkProblem -> Diagnostic

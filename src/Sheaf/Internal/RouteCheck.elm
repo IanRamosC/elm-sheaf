@@ -8,19 +8,20 @@ follow the same rules for their paths, and a feed keeps at least one item.
 
 -}
 
+import Sheaf.Internal.Head as Head exposing (FeedFormat)
 import Sheaf.Internal.Pattern as Pattern
 import Sheaf.Internal.Protocol exposing (Diagnostic, Severity(..))
 import Sheaf.Internal.Site as Site exposing (Route)
 
 
 {-| What breaks a rule: a route, the file of a feed in one of its formats,
-such as `RSS`, the file of a feed for each group in a format, or a whole feed,
+the file of a feed for each group in a format, or a whole feed,
 named by its RSS file.
 -}
 type Subject
     = RouteSubject Route
-    | FeedFile String String
-    | GroupedFeedFile String String
+    | FeedFile FeedFormat String
+    | GroupedFeedFile FeedFormat String
     | FeedSubject String
 
 
@@ -87,10 +88,10 @@ badRoute route =
 
 {-| Why a feed's file in `format` cannot be written at `path`, if it cannot.
 
-    badFeedFile "RSS" "/feed.xml" == Nothing
+    badFeedFile Rss "/feed.xml" == Nothing
 
 -}
-badFeedFile : String -> String -> Maybe Diagnostic
+badFeedFile : FeedFormat -> String -> Maybe Diagnostic
 badFeedFile format path =
     Pattern.problem Pattern.File path
         |> Maybe.map (BadPattern >> diagnostic (FeedFile format path))
@@ -99,10 +100,10 @@ badFeedFile format path =
 {-| Why the files of a feed for each group in `format` cannot be written at
 `path`, which needs `:group` once, if they cannot.
 
-    badGroupedFeedFile "RSS" "/tags/:group/feed.xml" == Nothing
+    badGroupedFeedFile Rss "/tags/:group/feed.xml" == Nothing
 
 -}
-badGroupedFeedFile : String -> String -> Maybe Diagnostic
+badGroupedFeedFile : FeedFormat -> String -> Maybe Diagnostic
 badGroupedFeedFile format path =
     Pattern.problem Pattern.GroupedFile path
         |> Maybe.map (BadPattern >> diagnostic (GroupedFeedFile format path))
@@ -137,10 +138,10 @@ diagnostic subject problem =
                     ( "The route `" ++ Site.nameOf route ++ "`", "its pages" )
 
                 FeedFile format path ->
-                    ( "The " ++ format ++ " feed `" ++ path ++ "`", "it" )
+                    ( "The " ++ Head.formatName format ++ " feed `" ++ path ++ "`", "it" )
 
                 GroupedFeedFile format path ->
-                    ( "The " ++ format ++ " feed `" ++ path ++ "`", "it" )
+                    ( "The " ++ Head.formatName format ++ " feed `" ++ path ++ "`", "it" )
 
                 FeedSubject rss ->
                     ( "The feed `" ++ rss ++ "`", "it" )
