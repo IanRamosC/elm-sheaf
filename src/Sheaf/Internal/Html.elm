@@ -29,13 +29,11 @@ import Sheaf.Internal.Utf16 as Utf16
 import Sheaf.Ref exposing (Ref)
 
 
-{-| A piece of a page: text, an element, a link whose URL is not known
-until the whole site is rendered, or a `<script>` that links a file.
+{-| A piece of a page: text, an element, or a `<script>` that links a file.
 -}
 type Html
     = Text String
     | Element String (List Attribute) (List Html)
-    | Link Url (List Html)
     | Script (List Attribute)
 
 
@@ -142,8 +140,8 @@ siteSrcset =
 [`resolveUrls`](#resolveUrls).
 -}
 link : Ref -> List Html -> Html
-link ref =
-    Link (DocumentUrl ref)
+link =
+    linkWith []
 
 
 {-| A link to a document that carries attributes. Its `href` is always the
@@ -160,8 +158,8 @@ linkWith attributes ref =
 [`resolveUrls`](#resolveUrls).
 -}
 groupLink : String -> String -> List Html -> Html
-groupLink pattern value =
-    Link (GroupUrl { pattern = pattern, value = value })
+groupLink =
+    groupLinkWith []
 
 
 {-| [`linkWith`](#linkWith) for the page of a group.
@@ -237,14 +235,6 @@ addLinks html found =
         Element _ attributes children ->
             List.foldr addAttributeLinks (List.foldr addLinks found children) attributes
 
-        Link url children ->
-            let
-                inside : Links
-                inside =
-                    List.foldr addLinks found children
-            in
-            { inside | deferred = url :: inside.deferred }
-
         Script _ ->
             found
 
@@ -290,14 +280,6 @@ resolveUrls resolve html =
                 (List.map (resolveAttribute resolve) attributes)
                 (List.map (resolveUrls resolve) children)
 
-        Link url children ->
-            case resolve url of
-                Just href ->
-                    Element "a" [ Valued "href" href ] (List.map (resolveUrls resolve) children)
-
-                Nothing ->
-                    Link url (List.map (resolveUrls resolve) children)
-
         Script _ ->
             html
 
@@ -334,9 +316,6 @@ rewriteUrls rewrite html =
             Element tag
                 (List.map (rewriteAttribute rewrite) attributes)
                 (List.map (rewriteUrls rewrite) children)
-
-        Link url children ->
-            Link url (List.map (rewriteUrls rewrite) children)
 
         Script _ ->
             html
@@ -448,9 +427,6 @@ withoutHeadingLinks html =
             else
                 Element tag attributes (List.map withoutHeadingLinks children)
 
-        Link url children ->
-            Link url (List.map withoutHeadingLinks children)
-
         Script _ ->
             html
 
@@ -524,9 +500,6 @@ problems html =
                         else
                             List.concatMap problems children
                        )
-
-        Link _ children ->
-            List.concatMap problems children
 
         Script attributes ->
             List.filterMap (attributeProblem "script") attributes
@@ -684,9 +657,6 @@ toString html =
 
             else
                 "<" ++ tag ++ renderAttributes attributes ++ ">" ++ renderAll children ++ "</" ++ tag ++ ">"
-
-        Link _ children ->
-            "<a>" ++ renderAll children ++ "</a>"
 
         Script attributes ->
             "<script" ++ renderAttributes attributes ++ "></script>"
