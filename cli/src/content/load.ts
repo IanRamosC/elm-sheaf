@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import type { Config } from "../config/config";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import { elmModuleName } from "../elm/names";
+import { isObject } from "../json";
 import { err, ok, type Result } from "../result";
 import { URL_SCHEMES } from "../url-schemes";
 import { type DocumentDate, publicationDate } from "./dates";
@@ -347,7 +348,7 @@ const IMAGE_FORMS =
 
 function parseImage(value: unknown): Result<CoverImage, string> {
   if (typeof value === "string") return parseImageSource(value, "");
-  if (!isRecord(value)) return err(IMAGE_FORMS);
+  if (!isObject(value)) return err(IMAGE_FORMS);
   const { src, alt = "", ...others } = value;
   if (
     typeof src !== "string" ||
@@ -357,10 +358,6 @@ function parseImage(value: unknown): Result<CoverImage, string> {
     return err(IMAGE_FORMS);
   }
   return parseImageSource(src, alt);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**

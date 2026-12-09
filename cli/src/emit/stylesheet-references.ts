@@ -1,4 +1,5 @@
 import type { Position, Span } from "../diagnostics/diagnostic";
+import { URL_SCHEME } from "../url-schemes";
 
 /** One `url(...)` or `@import` target, as written, and where its text is. */
 export type Reference = {
@@ -8,8 +9,6 @@ export type Reference = {
   span: Span;
 };
 
-const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-
 /**
  * Whether a target names a file of the site: not a URL with a scheme
  * (`https:`, `data:`), not protocol-relative, not a `#fragment` of the
@@ -18,7 +17,7 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 export function isLocal(target: string): boolean {
   return (
     target !== "" &&
-    !SCHEME.test(target) &&
+    !URL_SCHEME.test(target) &&
     !target.startsWith("//") &&
     !target.startsWith("#")
   );

@@ -1,5 +1,6 @@
 import packageJson from "../../package.json";
 import type { Diagnostic } from "../diagnostics/diagnostic";
+import { isObject } from "../json";
 import { err, ok, type Result } from "../result";
 import { PROTOCOL_VERSION } from "./protocol";
 
@@ -64,13 +65,13 @@ function parseElmJson(text: string): Result<ElmJson, Diagnostic[]> {
     const reason = error instanceof Error ? error.message : String(error);
     return err([badElmJson(`This file is not valid JSON: ${reason}`)]);
   }
-  if (!isRecord(json)) {
+  if (!isObject(json)) {
     return err([
       badElmJson("The top level of this file must be a JSON object."),
     ]);
   }
-  const dependencies = isRecord(json.dependencies) ? json.dependencies : {};
-  const direct = isRecord(dependencies.direct) ? dependencies.direct : {};
+  const dependencies = isObject(json.dependencies) ? json.dependencies : {};
+  const direct = isObject(dependencies.direct) ? dependencies.direct : {};
   const version = direct[SUPPORTED_ELM_PACKAGE.name];
   if (version !== undefined && typeof version !== "string") {
     return err([
@@ -86,10 +87,6 @@ function parseElmJson(text: string): Result<ElmJson, Diagnostic[]> {
       ? directories.filter((entry) => typeof entry === "string")
       : [],
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 type Version = [major: number, minor: number, patch: number];

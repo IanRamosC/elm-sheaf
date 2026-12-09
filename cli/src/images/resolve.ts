@@ -15,9 +15,11 @@ import type { SourceDocument } from "../content/document";
 import { type ContentFiles, isErrno } from "../content/files";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import type { DocumentImage } from "../elm/protocol";
+import { decode } from "../markdown/links";
 import type { LocalImage, Node } from "../markdown/tree";
 import { err, ok, type Recovered, type Result } from "../result";
 import { suggestions } from "../suggest";
+import { URL_SCHEME } from "../url-schemes";
 import {
   type CodecFailure,
   checkDecodes,
@@ -47,7 +49,6 @@ type Published = { local: LocalImage; files: ImageFile[] };
 const CACHE_FOLDER = ".sheaf/cache/images";
 const PASSES_THROUGH = /^(?:https?:|data:|\/\/)/i;
 const REMOTE_COVER = /^https?:/i;
-const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const PUBLISHED_FORMATS = "JPEG, PNG, WebP, GIF or SVG";
 
 /**
@@ -177,7 +178,7 @@ async function locateImage(
   siteRoot: string,
   files: ContentFiles,
 ): Promise<Result<string, Problem>> {
-  if (SCHEME.test(url)) {
+  if (URL_SCHEME.test(url)) {
     return err({
       title: "UNSUPPORTED IMAGE",
       message: `The image \`${url}\` is neither a file of this site nor an http or https URL.`,
@@ -454,13 +455,5 @@ async function isReadable(path: string): Promise<boolean> {
     return true;
   } catch {
     return false;
-  }
-}
-
-function decode(text: string): string | undefined {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return undefined;
   }
 }
