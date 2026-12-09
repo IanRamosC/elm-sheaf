@@ -124,7 +124,7 @@ addField name readValue (Frontmatter previous) =
         { names = addName name previous.names
         , read =
             \values ->
-                andMap (readValue (Dict.get name values)) (previous.read values)
+                Results.andMap (readValue (Dict.get name values)) (previous.read values)
         }
 
 
@@ -159,30 +159,6 @@ readField name (Field field) value =
 isEmpty : Value -> Bool
 isEmpty value =
     Decode.decodeValue (Decode.null ()) value == Ok ()
-
-
-{-| Apply a result of a function to a result of its argument, keeping the
-errors of both.
--}
-andMap : Result (List e) a -> Result (List e) (a -> b) -> Result (List e) b
-andMap argument function =
-    case ( function, argument ) of
-        ( Ok apply, Ok value ) ->
-            Ok (apply value)
-
-        ( Err functionErrors, Err argumentErrors ) ->
-            Err (functionErrors ++ argumentErrors)
-
-        ( Err errors, Ok _ ) ->
-            Err errors
-
-        ( Ok _, Err errors ) ->
-            Err errors
-
-
-collect : List (Result (List e) a) -> Result (List e) (List a)
-collect =
-    List.foldr (\result rest -> andMap rest (Result.map (::) result)) (Ok [])
 
 
 
@@ -266,7 +242,7 @@ list (Field item) =
                     Ok items ->
                         items
                             |> List.indexedMap (\index element -> item.read element |> Result.mapError (List.map (inItem index singular)))
-                            |> collect
+                            |> Results.combine
         }
 
 

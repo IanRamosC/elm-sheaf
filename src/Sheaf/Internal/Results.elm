@@ -1,11 +1,11 @@
-module Sheaf.Internal.Results exposing (combine, errors, error, unique)
+module Sheaf.Internal.Results exposing (combine, andMap, errors, error, unique)
 
 {-| Gathering the problems of many results, so that one build reports all of
 them, and reporting each once.
 
     combine [ Ok 1, Err [ "a" ], Err [ "b" ] ] == Err [ "a", "b" ]
 
-@docs combine, errors, error, unique
+@docs combine, andMap, errors, error, unique
 
 -}
 
@@ -22,6 +22,28 @@ combine results =
             Ok (List.filterMap Result.toMaybe results)
 
         problems ->
+            Err problems
+
+
+{-| Apply a result of a function to a result of its argument, keeping the
+problems of both.
+
+    Ok (+) |> andMap (Err [ "a" ]) |> andMap (Err [ "b" ]) == Err [ "a", "b" ]
+
+-}
+andMap : Result (List e) a -> Result (List e) (a -> b) -> Result (List e) b
+andMap argument function =
+    case ( function, argument ) of
+        ( Ok apply, Ok value ) ->
+            Ok (apply value)
+
+        ( Err functionProblems, Err argumentProblems ) ->
+            Err (functionProblems ++ argumentProblems)
+
+        ( Err problems, Ok _ ) ->
+            Err problems
+
+        ( Ok _, Err problems ) ->
             Err problems
 
 
