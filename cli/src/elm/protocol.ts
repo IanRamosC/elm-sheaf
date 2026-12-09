@@ -11,11 +11,6 @@ import { err, ok, type Result } from "../result";
 /** Bumped whenever the JSON exchanged with the Elm worker changes shape. */
 export const PROTOCOL_VERSION = 10;
 
-export type BuildInfo = {
-  siteUrl: string;
-  basePath: string;
-};
-
 /**
  * What the worker is told about the build. `origin` has no trailing slash, so
  * an absolute URL is `origin + url`, where `url` already has the base path.
@@ -139,7 +134,7 @@ export type ParsedDocument = {
 };
 
 export function encodeRequest(
-  build: BuildInfo,
+  build: WireBuild,
   collections: string[],
   documents: ParsedDocument[],
   slugs: GroupSlug[],
@@ -148,10 +143,7 @@ export function encodeRequest(
 ): Request {
   return {
     protocolVersion: PROTOCOL_VERSION,
-    build: {
-      origin: new URL(build.siteUrl).origin,
-      basePath: build.basePath,
-    },
+    build,
     slugs,
     stylesheets,
     scripts,

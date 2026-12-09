@@ -516,7 +516,7 @@ async function generateSite(siteRoot: string): Promise<Request> {
 
   return encodeRequest(
     {
-      siteUrl: config.value.siteUrl.href,
+      origin: config.value.siteUrl.origin,
       basePath: config.value.basePath,
     },
     collections,

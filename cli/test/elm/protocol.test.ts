@@ -7,7 +7,6 @@ import type { SourceDocument } from "../../src/content/document";
 import { ContentFiles } from "../../src/content/files";
 import { countWords, textOf } from "../../src/content/words";
 import {
-  type BuildInfo,
   decodeResponse,
   encodeRequest,
   type Feed,
@@ -58,21 +57,13 @@ function sourcesOf(request: Request) {
   );
 }
 
-/** The build settings a fixture's `build` was encoded from. */
-function buildOf({ build }: Request): BuildInfo {
-  return {
-    siteUrl: build.origin + build.basePath,
-    basePath: build.basePath,
-  };
-}
-
 describe("encodeRequest", () => {
   for (const name of ["minimal-request", "all-nodes-request"]) {
     test(`produces the ${name} fixture`, () => {
       const expected = fixture(name) as Request;
       expect(
         encodeRequest(
-          buildOf(expected),
+          expected.build,
           expected.collections,
           sourcesOf(expected),
           expected.slugs,
@@ -83,25 +74,10 @@ describe("encodeRequest", () => {
     });
   }
 
-  test("sends the origin of the site URL, without its base path", () => {
-    const request = encodeRequest(
-      {
-        siteUrl: "https://example.com/blog/",
-        basePath: "/blog/",
-      },
-      [],
-      [],
-      [],
-      { stylesheets: [], scripts: [] },
-      { files: [], uncheckedPaths: [] },
-    );
-    expect(request.build.origin).toBe("https://example.com");
-  });
-
   test("speaks protocol version 10, without the site URL or the build mode, and sends every document's aliases", () => {
     const expected = fixture("minimal-request") as Request;
     const request = encodeRequest(
-      buildOf(expected),
+      expected.build,
       expected.collections,
       sourcesOf(expected),
       expected.slugs,
@@ -127,7 +103,7 @@ describe("encodeRequest", () => {
     if (parsed.problems.length > 0)
       throw new Error(JSON.stringify(parsed.problems));
     const request = encodeRequest(
-      buildOf(fixture("minimal-request") as Request),
+      (fixture("minimal-request") as Request).build,
       ["posts"],
       [{ source: expected.source, tree: parsed.value, recovered: false }],
       [],
