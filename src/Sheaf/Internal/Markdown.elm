@@ -198,23 +198,12 @@ reports every problem.
 -}
 merge : Rendered -> Rendered -> Rendered
 merge left right =
-    case ( left, right ) of
-        ( Ok first, Ok second ) ->
-            Ok (first ++ second)
-
-        ( Err first, Err second ) ->
-            Err (first ++ second)
-
-        ( Err problems, Ok _ ) ->
-            Err problems
-
-        ( Ok _, Err problems ) ->
-            Err problems
+    combine [ left, right ]
 
 
 combine : List Rendered -> Rendered
 combine =
-    List.foldl (\next soFar -> merge soFar next) (Ok [])
+    Results.combine >> Result.map List.concat
 
 
 renderNodes : Scope -> List Node -> Rendered

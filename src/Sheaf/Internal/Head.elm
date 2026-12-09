@@ -19,6 +19,7 @@ import Dict exposing (Dict)
 import Sheaf.Internal.Date as Date exposing (Date)
 import Sheaf.Internal.Html as Html exposing (Html)
 import Sheaf.Internal.Path as Path
+import Sheaf.Internal.Results as Results
 
 
 {-| A tag in a page's `<head>`, kept as what the template asked for, because
@@ -493,7 +494,7 @@ scriptProblems tag =
                         |> List.indexedMap (\index name -> ( index, name ))
                         |> List.filter (\( index, name ) -> isValidDataName name && List.member name (List.take index names))
                         |> List.map Tuple.second
-                        |> unique
+                        |> Results.unique
 
                 moduleProblem : List ScriptProblem
                 moduleProblem =
@@ -549,16 +550,3 @@ isModulePath src =
         |> Maybe.withDefault src
         |> String.toLower
         |> String.endsWith ".mjs"
-
-
-unique : List String -> List String
-unique =
-    List.foldl
-        (\item kept ->
-            if List.member item kept then
-                kept
-
-            else
-                kept ++ [ item ]
-        )
-        []

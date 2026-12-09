@@ -174,7 +174,7 @@ addAttribute name readWritten (Attributes previous) =
 
             else
                 previous.names ++ [ name ]
-        , read = \written -> andMap (readWritten (Dict.get name written)) (previous.read written)
+        , read = \written -> Results.andMap (readWritten (Dict.get name written)) (previous.read written)
         }
 
 
@@ -199,25 +199,6 @@ readValue name (Value value) written =
 
         Err (Refused message) ->
             Err [ Rejected message ]
-
-
-{-| Apply a result of a function to a result of its argument, keeping the
-failures of both.
--}
-andMap : Result (List e) a -> Result (List e) (a -> b) -> Result (List e) b
-andMap argument function =
-    case ( function, argument ) of
-        ( Ok apply, Ok value ) ->
-            Ok (apply value)
-
-        ( Err functionFailures, Err argumentFailures ) ->
-            Err (functionFailures ++ argumentFailures)
-
-        ( Err failures, Ok _ ) ->
-            Err failures
-
-        ( Ok _, Err failures ) ->
-            Err failures
 
 
 
