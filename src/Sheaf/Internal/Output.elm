@@ -9,17 +9,18 @@ each other.
 
 import Dict exposing (Dict)
 import Sheaf.Internal.Check as Check exposing (Location, UncheckedPage)
+import Sheaf.Internal.Head as Head exposing (FeedFormat)
 import Sheaf.Internal.Path as Path
 import Sheaf.Internal.Protocol exposing (Diagnostic, Severity(..))
 import Sheaf.Internal.Redirect as Redirect exposing (Redirect)
 
 
-{-| A file of the site: a page, a feed's file in a format such as `RSS` at
-its path as written, the sitemap, or a redirect from a document's alias.
+{-| A file of the site: a page, a feed's file in a format at its path as
+written, the sitemap, or a redirect from a document's alias.
 -}
 type Output
     = PageFile UncheckedPage
-    | FeedFile String String
+    | FeedFile FeedFormat String
     | Sitemap
     | RedirectFile Redirect
 
@@ -354,7 +355,7 @@ nameOf output =
             "route `" ++ page.routeName ++ "`"
 
         FeedFile format path ->
-            format ++ " feed `" ++ path ++ "`"
+            Head.formatName format ++ " feed `" ++ path ++ "`"
 
         Sitemap ->
             "sitemap `/sitemap.xml`"
