@@ -1,3 +1,5 @@
+import { decode } from "../markdown/links";
+
 export type Resolved =
   | { kind: "file"; path: string }
   | { kind: "redirect"; location: string }
@@ -30,17 +32,6 @@ export function resolveRequest(basePath: string, pathname: string): Resolved {
   const path =
     decoded === "" || decoded.endsWith("/") ? `${decoded}index.html` : decoded;
   return { kind: "file", path };
-}
-
-function decode(requested: string): string | undefined {
-  try {
-    return decodeURIComponent(requested);
-  } catch (error) {
-    if (error instanceof URIError) {
-      return undefined;
-    }
-    throw error;
-  }
 }
 
 function escapesFolder(decoded: string): boolean {

@@ -4,13 +4,12 @@ import type { ContentFiles } from "../content/files";
 import type { Diagnostic, Position, Span } from "../diagnostics/diagnostic";
 import { err, ok, type Recovered, type Result } from "../result";
 import { suggestions } from "../suggest";
-import { URL_SCHEMES } from "../url-schemes";
+import { URL_SCHEME, URL_SCHEMES } from "../url-schemes";
 import type { Node } from "./tree";
 
 type Link = Extract<Node, { type: "link" }>;
 
 const MAX_SUGGESTIONS = 3;
-const SCHEME_PREFIX = /^([A-Za-z][A-Za-z0-9+.-]*):/;
 
 /**
  * Checks every Markdown link that points at another document, either as
@@ -168,7 +167,7 @@ export function checkLinks(
   }
 
   function checkLink(link: Link): Result<Node, Diagnostic[]> {
-    const scheme = SCHEME_PREFIX.exec(link.url)?.[1];
+    const scheme = URL_SCHEME.exec(link.url)?.[1];
     if (scheme !== undefined) {
       return URL_SCHEMES.includes(scheme.toLowerCase())
         ? ok({ ...link, destination: source.destinationSpan(link) })

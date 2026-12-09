@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isErrno } from "../content/files";
 import type { Diagnostic } from "../diagnostics/diagnostic";
+import { isObject } from "../json";
 import type { Highlight, HighlightToken } from "../markdown/tree";
 import { err, ok, type Result } from "../result";
 
@@ -58,7 +59,7 @@ export async function loadHighlightCache(
   } catch {
     return new HighlightCache();
   }
-  if (!isRecord(parsed)) return new HighlightCache();
+  if (!isObject(parsed)) return new HighlightCache();
   const entries = new Map<string, Highlight>();
   for (const [key, value] of Object.entries(parsed)) {
     if (isHighlight(value)) entries.set(key, value);
@@ -100,13 +101,9 @@ export async function saveHighlightCache(
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isHighlight(value: unknown): value is Highlight {
   return (
-    isRecord(value) &&
+    isObject(value) &&
     typeof value.style === "string" &&
     Array.isArray(value.lines) &&
     value.lines.every(
@@ -117,7 +114,7 @@ function isHighlight(value: unknown): value is Highlight {
 
 function isToken(value: unknown): value is HighlightToken {
   return (
-    isRecord(value) &&
+    isObject(value) &&
     typeof value.content === "string" &&
     typeof value.style === "string"
   );

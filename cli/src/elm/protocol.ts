@@ -4,6 +4,7 @@ import type { GroupSlug } from "../content/slug";
 import { countWords, textOf } from "../content/words";
 import type { Diagnostic, Span } from "../diagnostics/diagnostic";
 import type { Fingerprinted, Fingerprints } from "../emit/fingerprint";
+import { isObject } from "../json";
 import type { LocalImage, Node } from "../markdown/tree";
 import { err, ok, type Result } from "../result";
 
@@ -182,10 +183,6 @@ export function encodeRequest(
 
 type Decoded<T> = Result<T, string>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function decodeText(value: unknown, path: string): Decoded<string> {
   return typeof value === "string"
     ? ok(value)
@@ -210,7 +207,7 @@ function decodeRecord(
   value: unknown,
   path: string,
 ): Decoded<Record<string, unknown>> {
-  return isRecord(value) ? ok(value) : err(`${path} must be an object`);
+  return isObject(value) ? ok(value) : err(`${path} must be an object`);
 }
 
 function decodeList<T>(

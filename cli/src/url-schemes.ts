@@ -13,3 +13,6 @@ export const URL_SCHEMES = [
   "data",
   "file",
 ];
+
+/** The scheme a URL starts with, such as `https` in `https://example.com`. */
+export const URL_SCHEME = /^([A-Za-z][A-Za-z0-9+.-]*):/;
